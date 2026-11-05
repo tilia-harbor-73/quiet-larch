@@ -18,15 +18,15 @@
 'use strict';
 
 // ---- АВТОМАТИЧНИЙ БЛОК (instrumenty/make-sw.js) ----
-const VERSION = '2026.11.05-1';
-const BUILD = '1e29733aee03';
+const VERSION = '2026.11.05-2';
+const BUILD = '1889377c412f';
 const FILES = {
   'css/base.css': '4c041eda5a3a1513',
   'css/clients.css': '1a59a6a706690621',
   'css/components.css': '26e6ad6a553b83ff',
   'css/forms.css': '7a179bdb52b1b0cf',
-  'css/layout.css': '578a35169106bce2',
-  'css/orders.css': '0c9eb88068735455',
+  'css/layout.css': '57e00f938f706500',
+  'css/orders.css': '7c17ca10c2a619b6',
   'icons/apple-touch-icon.png': 'a0253179ca938ac3',
   'icons/icon-192.png': 'b8aeabad102b0394',
   'icons/icon-512.png': 'ea594dee9e605ffc',
@@ -55,10 +55,10 @@ const FILES = {
   'js/pages/client-card.js': 'f45854a680c612a7',
   'js/pages/clients.js': '23e99be342ba5faa',
   'js/pages/later.js': '3acb31f3548e4b1f',
-  'js/pages/order-card.js': '9b241a911c0ff82c',
+  'js/pages/order-card.js': '94f6b5c5d16c9b79',
   'js/pages/orders.js': 'ef6f6607efe3f5ae',
   'js/pages/settings.js': 'a84300dc19525533',
-  'js/pwa.js': '0fbd4bf6ae3c7eac',
+  'js/pwa.js': '809512783fea5ed4',
   'js/router.js': '40705de3cdd7b113',
   'js/search.js': '899a3ffcb3f7a239',
   'js/shell.js': 'dd5cae0061120899',

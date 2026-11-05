@@ -89,7 +89,8 @@
 .split-part .mono { color: var(--text); }
 .warn-line { margin-top: 4px; color: var(--hot-text); font-size: 12.5px; }
 .pay-list { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.pay-row { display: flex; align-items: center; gap: 10px; }
+.pay-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pay-row > * { white-space: nowrap; }
 .pay-amount { min-width: 64px; }
 .pay-by { display: inline-flex; }
 .pay-total { font-size: 13px; }
@@ -147,9 +148,11 @@
   .order-row { grid-template-columns: 34px minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, .9fr); gap: 12px; }
 }
 
-/* ---------- Телефон (ТЗ 2.10) ---------- */
-@media (max-width: 899px) {
-  .order-tabs { gap: 22px; margin-bottom: 16px; }
+/* ---------- Вузьке місце: вужче вікно на комп’ютері або телефон ----------
+   Рахується від ширини самого списку чи картки, а не екрана: так і у вузькому
+   вікні браузера, і в картці клієнта рядки й колонки не налазять одне на одне. */
+.order-list { container-type: inline-size; container-name: olist; }
+@container olist (max-width: 660px) {
   .order-row, .order-list-client .order-row {
     grid-template-columns: 32px minmax(0, 1fr) auto;
     grid-template-areas: 'exec main money' 'exec status dl';
@@ -162,7 +165,22 @@
   .order-status { grid-area: status; }
   .order-dl { grid-area: dl; align-items: flex-end; font-size: 12.5px; }
   .order-hot { justify-content: flex-end; }
+}
+
+.order-card { container-type: inline-size; container-name: ocard; }
+@container ocard (max-width: 880px) {
+  .order-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .order-grid .client-col-side { order: 0; padding: 18px 18px 4px; }
+}
+@container ocard (max-width: 560px) {
   .order-head { grid-template-columns: 52px minmax(0, 1fr); }
+  .order-head .client-head-actions { grid-column: 1 / -1; }
+  .order-head .client-head-actions .btn { flex: 1; }
   .kv-stack { display: flex; flex-direction: column; gap: 6px; }
+}
+
+/* ---------- Телефон (ТЗ 2.10) ---------- */
+@media (max-width: 899px) {
+  .order-tabs { gap: 22px; margin-bottom: 16px; }
   .popover-notif { width: min(380px, calc(100vw - 16px)); }
 }

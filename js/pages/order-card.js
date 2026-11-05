@@ -274,12 +274,13 @@ window.NG = window.NG || {};
         h('div', { class: 'client-head-actions' },
           statusBtn,
           NG.ui.button({ label: 'Редагувати', icon: 'pencil', onClick: () => NG.orderForm.open(NG.store.get('orders', id)) })));
-      NG.ui.mount(container, back, head,
-        h('div', { class: 'client-grid' },
+      // .order-card — «контейнер»: якщо картка вузька (вузьке вікно), колонки стають одна під одною
+      NG.ui.mount(container, h('div', { class: 'order-card' }, back, head,
+        h('div', { class: 'client-grid order-grid' },
           h('div', { class: 'client-col-main' },
             money(o), work(o),
             section('Історія змін', NG.history.block(o, { fields: NG.orderForm.HIST_FIELDS, types: HIST_TYPES }), { className: 'csec-history' })),
-          h('div', { class: 'client-col-side' }, side(o, c))));
+          h('div', { class: 'client-col-side' }, side(o, c)))));
     }
 
     draw();
