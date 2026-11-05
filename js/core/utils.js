@@ -1,8 +1,9 @@
 /* ==========================================================================
    js/core/utils.js — дрібні помічники: дати за київським часом (ТЗ 26.4),
    номер тижня, форматування дат, навчальний рік, ініціали, відмінки чисел,
-   нормалізація тексту для пошуку, localStorage без помилок.
-   Оновлено: 30.10.2026 · Етап 1, крок 2
+   нормалізація тексту для пошуку, localStorage без помилок; суми грошей,
+   момент часу «дата + година за Києвом», різниця днів.
+   Оновлено: 05.11.2026 · Етап 1, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -149,11 +150,48 @@ window.NG = window.NG || {};
     return Array.from(a, (x) => x.toString(36).padStart(2, '0')).join('').slice(0, 16);
   }
 
+  /** '2026-10-30' + 2 дні → '2026-11-01'. */
+  function addDays(iso, n) {
+    const t = toUTC(iso);
+    t.setUTCDate(t.getUTCDate() + n);
+    return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`;
+  }
+
+  /** Скільки днів від дати a до дати b ('2026-10-30' → '2026-11-01' = 2). */
+  const daysBetween = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 86400000);
+
+  /** Момент часу (мс) для дати й години за Києвом: kyivMoment('2026-11-05', '18:00'). */
+  function kyivMoment(iso, time) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const [hh, mm] = String(time || '00:00').split(':').map(Number);
+    const want = Date.UTC(y, m - 1, d, hh || 0, mm || 0);
+    let guess = want;
+    for (let i = 0; i < 3; i++) {
+      const p = kyivParts(new Date(guess));
+      const diff = want - Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
+      if (!diff) break;
+      guess += diff;
+    }
+    return guess;
+  }
+
+  /** Сума у валюті: money(1234.5, 'USD') → '$1 234,50', money(6817, 'UAH') → '6 817 грн'. */
+  function money(v, cur) {
+    if (v == null || v === '' || isNaN(Number(v))) return '';
+    const n = Math.round(Number(v) * 100) / 100;
+    const s = n.toLocaleString('uk-UA', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+    return cur === 'USD' ? '$' + s : s + ' грн';
+  }
+
+  /** Число з комою: 93.3 → '93,3'. */
+  const num = (v, digits) => Number(v).toLocaleString('uk-UA', { maximumFractionDigits: digits == null ? 2 : digits });
+
   const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
   const isFile = () => location.protocol === 'file:';
 
   NG.utils = {
     TZ, pad, kyivParts, today, isoWeek, dateHeading, dateLong, weekLabel, cap, initial, ls, isMac, isFile,
-    kyivDay, academicYear, addMonths, dateShort, dateTimeShort, plural, norm, digits, uid
+    kyivDay, academicYear, addMonths, dateShort, dateTimeShort, plural, norm, digits, uid,
+    addDays, daysBetween, kyivMoment, money, num
   };
 })(window.NG);

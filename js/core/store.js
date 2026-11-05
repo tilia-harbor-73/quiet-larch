@@ -1,6 +1,6 @@
 /* ==========================================================================
-   js/core/store.js — спільні дані CRM (клієнти, далі — замовлення й задачі)
-   з бази Firestore.
+   js/core/store.js — спільні дані CRM (клієнти, замовлення, сповіщення,
+   далі — задачі) з бази Firestore.
 
    Як економимо читання бази (ТЗ 26.9, рішення кроку 1):
    • при відкритті CRM усе, що пристрій уже бачив, береться з локальної
@@ -19,7 +19,7 @@
 
    Зміни показуються на екрані одразу, не чекаючи відповіді бази; без
    інтернету вони чекають у Firestore і надсилаються, щойно з’явиться зв’язок.
-   Оновлено: 30.10.2026 · Етап 1, крок 2
+   Оновлено: 05.11.2026 · Етап 1, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -189,16 +189,26 @@ window.NG = window.NG || {};
     return ref.id;
   }
 
-  /** Змінити поля запису й додати запис в історію (hist може бути масивом). */
-  function update(name, id, changes, hist) {
+  /**
+   * Змінити поля запису й додати запис в історію (hist може бути масивом).
+   * opts.union = { поле: [елементи] } — додати до масиву, не затираючи
+   * одночасних змін партнера (напр., оплати в замовленні).
+   */
+  function update(name, id, changes, hist, opts) {
     const st = state(name);
     const me = NG.session.state.person;
     const cur = st.map.get(id) || { id };
     const hs = hist ? (Array.isArray(hist) ? hist : [hist]) : [];
+    const union = (opts && opts.union) || {};
     const now = new Date().toISOString();
     const remote = Object.assign({}, changes, { updatedAt: NG.fb.serverTime(), updatedBy: me });
+    const local = Object.assign({}, changes);
+    Object.keys(union).forEach((k) => {
+      remote[k] = NG.fb.arrayUnion(...union[k]);
+      local[k] = (Array.isArray(cur[k]) ? cur[k] : []).concat(union[k]);
+    });
     if (hs.length) remote.history = NG.fb.arrayUnion(...hs);
-    st.map.set(id, Object.assign({}, cur, changes, { updatedAt: now, updatedBy: me, history: (cur.history || []).concat(hs) }));
+    st.map.set(id, Object.assign({}, cur, local, { updatedAt: now, updatedBy: me, history: (cur.history || []).concat(hs) }));
     emit(st);
     const p = NG.fb.api.db.collection(name).doc(id).update(remote);
     p.catch((e) => { writeError(e, 'зміни'); reread(name, id); });

@@ -1,0 +1,168 @@
+/* ==========================================================================
+   css/orders.css — «Замовлення»: вкладки, групи, рядки списку, статуси,
+   «горить» (ТЗ 2.8 — колір «горить» кожен обирає собі), картка замовлення,
+   оплати, форма (До сплати, поділ), меню статусу, сповіщення в дзвіночку,
+   замовлення в картці клієнта й у Ctrl K.
+   Стиль — як макет «Темний 2.0» (ТЗ 2.1, 2.6).
+   Оновлено: 05.11.2026 · Етап 1, крок 3
+   ========================================================================== */
+
+/* ---------- Вкладки й групи ---------- */
+.order-tabs { margin-bottom: 22px; }
+.tab-count { margin-left: 7px; font-size: 12px; color: var(--text-3); }
+.tab-link.is-active .tab-count { color: var(--accent-text); }
+
+.order-group { margin-bottom: 30px; }
+.order-group-title { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; font-size: 15px; font-weight: 600; }
+.order-group-count { font-size: 12.5px; font-weight: 400; color: var(--text-3); }
+
+/* ---------- Рядок замовлення ---------- */
+.order-list { border-top: 1px solid var(--line); }
+.order-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 2.2fr) minmax(0, 1.25fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text);
+  transition: background .12s var(--ease);
+}
+.order-row:hover { background: color-mix(in srgb, var(--surface-2) 70%, transparent); text-decoration: none; }
+.order-row:focus-visible { border-radius: var(--r); }
+.order-row.is-hot { box-shadow: inset 3px 0 0 var(--hot); background: color-mix(in srgb, var(--hot-soft) 45%, transparent); }
+.order-row.is-hot:hover { background: var(--hot-soft); }
+.order-row.is-dim { opacity: .58; }
+.order-row.is-dim:hover { opacity: .85; }
+.order-exec { display: flex; }
+.order-main { display: flex; flex-direction: column; min-width: 0; }
+.order-client { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order-sub { font-size: 13px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order-status { min-width: 0; }
+.order-dl { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 13.5px; min-width: 0; }
+.order-hot { display: flex; flex-wrap: wrap; gap: 4px; }
+.order-money { display: flex; flex-direction: column; align-items: flex-end; font-size: 14px; text-align: right; }
+.order-pay { font-size: 12.5px; color: var(--text-3); }
+.order-pay-partial { color: var(--text-2); }
+.order-pay-paid { color: var(--accent-text); }
+
+/* ---------- Статус (ТЗ 8.7) ---------- */
+.ostatus {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-full);
+  color: var(--text-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ostatus-agreed { color: var(--text); }
+.ostatus-in_work, .ostatus-revisions { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); font-weight: 500; }
+.ostatus-waiting { border-style: dashed; border-color: var(--accent-line); color: var(--text); }
+.ostatus-submitted, .ostatus-paid { background: var(--surface-3); border-color: transparent; color: var(--text); }
+.ostatus-closed, .ostatus-postponed, .ostatus-cancelled, .ostatus-failed { border-color: var(--line); color: var(--text-3); }
+
+.ostatus-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: var(--line-strong); }
+.ostatus-dot.ostatus-in_work, .ostatus-dot.ostatus-revisions, .ostatus-dot.ostatus-waiting { background: var(--accent); }
+.ostatus-dot.ostatus-submitted, .ostatus-dot.ostatus-paid, .ostatus-dot.ostatus-agreed { background: var(--text-2); }
+
+.popover-status { width: 260px; }
+.status-menu { border: 0; padding: 0; }
+.status-menu .menu-item { height: 36px; }
+.status-menu .menu-item.is-current { font-weight: 600; }
+.menu-check { margin-left: auto; color: var(--accent-text); }
+.menu-sep { height: 1px; margin: 6px 4px; background: var(--line); }
+
+/* ---------- Картка замовлення ---------- */
+.order-head { grid-template-columns: auto minmax(0, 1fr) auto; }
+.order-head-exec .avatar-lg { width: 52px; height: 52px; font-size: 19px; }
+.client-link { color: var(--text); font-weight: 500; }
+.btn-status { gap: 6px; }
+.topay-val { font-size: 16px; }
+.split-line { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.split-part { white-space: nowrap; color: var(--text-2); }
+.split-part .mono { color: var(--text); }
+.warn-line { margin-top: 4px; color: var(--hot-text); font-size: 12.5px; }
+.pay-list { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.pay-row { display: flex; align-items: center; gap: 10px; }
+.pay-amount { min-width: 64px; }
+.pay-by { display: inline-flex; }
+.pay-total { font-size: 13px; }
+.kv-v .segmented-form button { height: 30px; padding: 0 11px; font-size: 13px; }
+.modal-narrow { width: min(560px, 100%); }
+
+/* ---------- Форма ---------- */
+.topay { font-size: 14px; }
+.topay strong { margin: 0 2px; font-size: 15px; }
+.split-hint.is-warn { color: var(--hot-text); }
+.locked-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r);
+  font-size: 14px;
+}
+.grade-pct { margin-left: 6px; color: var(--accent-text); }
+.form .callout { align-items: center; }
+
+/* ---------- Замовлення в картці клієнта ---------- */
+.client-orders-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 12px; }
+.client-orders-empty { margin-top: 4px; }
+.order-list-client .order-row { grid-template-columns: 34px minmax(0, 1.6fr) minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1fr); padding: 11px 6px; }
+
+/* ---------- Сповіщення в дзвіночку (ТЗ 5.1) ---------- */
+.popover-notif { width: 380px; }
+.notif-list { max-height: min(62vh, 520px); overflow-y: auto; gap: 2px; }
+.notif-link { display: block; color: var(--text); }
+.notif-link:hover { background: var(--surface-2); text-decoration: none; }
+.notif-link.is-unread:hover { background: color-mix(in srgb, var(--accent-soft) 100%, var(--surface-2)); }
+.notif-head { display: flex; align-items: center; gap: 8px; }
+.notif-title { min-width: 0; }
+.notif-time { margin-left: auto; flex-shrink: 0; font-size: 11.5px; color: var(--text-3); }
+.notif-text { margin-top: 3px; overflow-wrap: anywhere; }
+
+/* ---------- Ctrl K ---------- */
+.search-ico {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+/* ---------- Вужчий комп’ютер ---------- */
+@media (max-width: 1180px) {
+  .order-row { grid-template-columns: 34px minmax(0, 2fr) minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, .9fr); gap: 12px; }
+}
+
+/* ---------- Телефон (ТЗ 2.10) ---------- */
+@media (max-width: 899px) {
+  .order-tabs { gap: 22px; margin-bottom: 16px; }
+  .order-row, .order-list-client .order-row {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    grid-template-areas: 'exec main money' 'exec status dl';
+    gap: 6px 12px;
+    padding: 12px 6px;
+  }
+  .order-exec { grid-area: exec; align-self: start; padding-top: 2px; }
+  .order-main { grid-area: main; }
+  .order-money { grid-area: money; font-size: 13.5px; }
+  .order-status { grid-area: status; }
+  .order-dl { grid-area: dl; align-items: flex-end; font-size: 12.5px; }
+  .order-hot { justify-content: flex-end; }
+  .order-head { grid-template-columns: 52px minmax(0, 1fr); }
+  .kv-stack { display: flex; flex-direction: column; gap: 6px; }
+  .popover-notif { width: min(380px, calc(100vw - 16px)); }
+}

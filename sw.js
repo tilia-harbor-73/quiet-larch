@@ -13,49 +13,54 @@
    Блок між позначками нижче генерує скрипт instrumenty/make-sw.js: він рахує
    sha256 кожного файлу сайту. Будь-яка зміна файлу → новий sw.js → браузер
    помічає нову версію. Вручну цей блок не правити.
-   Оновлено: 29.10.2026 · Етап 1, крок 1
+   Оновлено: 05.11.2026 · Етап 1, крок 3 (автоматичний блок — instrumenty/make-sw.js)
    ========================================================================== */
 'use strict';
 
 // ---- АВТОМАТИЧНИЙ БЛОК (instrumenty/make-sw.js) ----
-const VERSION = '2026.10.30-1';
-const BUILD = 'be268ae97eb3';
+const VERSION = '2026.11.05-1';
+const BUILD = '1e29733aee03';
 const FILES = {
   'css/base.css': '4c041eda5a3a1513',
   'css/clients.css': '1a59a6a706690621',
   'css/components.css': '26e6ad6a553b83ff',
   'css/forms.css': '7a179bdb52b1b0cf',
   'css/layout.css': '578a35169106bce2',
+  'css/orders.css': '0c9eb88068735455',
   'icons/apple-touch-icon.png': 'a0253179ca938ac3',
   'icons/icon-192.png': 'b8aeabad102b0394',
   'icons/icon-512.png': 'ea594dee9e605ffc',
   'icons/icon-maskable-512.png': '1fe217c64cfa2d7f',
   'icons/icon.svg': 'fba4f098f7cdc55b',
-  'index.html': '02b7e377dbdec0af',
-  'js/app.js': '791dd83d07421314',
+  'index.html': '454f4355d183fcbe',
+  'js/app.js': '5c0a64da062b351e',
   'js/auth-screens.js': 'ff77b657ebaa4d55',
   'js/clients/form.js': '10e52db2b347ceb7',
-  'js/clients/model.js': '1ff97bbca64d4788',
+  'js/clients/model.js': '3958c1fb6506c7f9',
   'js/clients/rollover.js': '0dffe4a2ce92c403',
-  'js/core/dict.js': '55ab031dccafc2a8',
+  'js/core/dict.js': 'c877f7aae3d795fc',
   'js/core/fb.js': '6f072d98d8f737af',
-  'js/core/form.js': 'e541e969b3949c28',
+  'js/core/form.js': '71d2db89bfd7d485',
   'js/core/history.js': '2bcff67a7d368228',
-  'js/core/icons.js': '1c9353127c1c9a5b',
+  'js/core/icons.js': 'a29912cf702ec778',
   'js/core/session.js': '6503be98767c4f77',
-  'js/core/store.js': 'f3357ee61f297cef',
+  'js/core/store.js': 'b3a4ef2173bed709',
   'js/core/ui.js': 'b24c3e41432705e3',
-  'js/core/utils.js': 'f6137284b595a538',
+  'js/core/utils.js': '9bc58c51047f805e',
   'js/firebase-config.js': '41548494439653a1',
   'js/look.js': 'b4add8f5c387ee07',
-  'js/notify.js': '824ea5deff38a5ba',
-  'js/pages/client-card.js': '3c5d76826c8e8f98',
-  'js/pages/clients.js': '34ce8565dff985c8',
+  'js/notify.js': 'cb13224537770efd',
+  'js/orders/form.js': '0041d0ee990ce2fa',
+  'js/orders/model.js': '0532f692fad7951e',
+  'js/pages/client-card.js': 'f45854a680c612a7',
+  'js/pages/clients.js': '23e99be342ba5faa',
   'js/pages/later.js': '3acb31f3548e4b1f',
+  'js/pages/order-card.js': '9b241a911c0ff82c',
+  'js/pages/orders.js': 'ef6f6607efe3f5ae',
   'js/pages/settings.js': 'a84300dc19525533',
-  'js/pwa.js': '1c43487509f0ac0d',
+  'js/pwa.js': '0fbd4bf6ae3c7eac',
   'js/router.js': '40705de3cdd7b113',
-  'js/search.js': '42121f3ff985d9e5',
+  'js/search.js': '899a3ffcb3f7a239',
   'js/shell.js': 'dd5cae0061120899',
   'manifest.json': 'bdfb9b4064a61657'
 };

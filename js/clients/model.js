@@ -17,13 +17,13 @@
      problem — { reason, by, at } або null (9.4, поки лише вручну)
      history — історія змін (1.5), createdAt / updatedAt / deletedAt — службові
 
-   Замовлення з’являться на кроці 3. Щоб статуси вже зараз рахувалися
-   правильно, тут домовлено про їхні поля: clientId, status (new, agreed,
-   in_work, waiting, revisions, submitted, paid, closed, postponed,
-   cancelled, failed — 8.7), cancelledAfterStart, recordDate (дата запису),
-   kind (course — курсова чи диплом, science — наукова), dueBy («Здача до»),
-   topic (тема), payments ([{ amount, currency }]).
-   Оновлено: 30.10.2026 · Етап 1, крок 2
+   Статуси рахуються за замовленнями (повний опис полів — js/orders/model.js):
+   clientId, status (new, agreed, in_work, waiting, revisions, submitted, paid,
+   closed, postponed, cancelled, failed — 8.7), cancelledAfterStart,
+   recordDate (дата запису), kind (course — курсова чи диплом, science —
+   наукова), payments ([{ amount, currency, … }]); dueBy («Здача до») і
+   topic (тема) — з кроку 4.
+   Оновлено: 05.11.2026 · Етап 1, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 

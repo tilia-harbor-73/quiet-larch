@@ -1,0 +1,163 @@
+/* ==========================================================================
+   js/pages/orders.js — розділ «Замовлення» (ТЗ 8.1, 8.7):
+   • «Поточні»: до здачі (за дедлайном), здано (спершу неоплачені),
+     відкладено — унизу, приглушені (рішення К3-5);
+   • «Не відбулись» — запити, що не стали замовленнями, з причиною;
+   • «Архів» — закриті й скасовані (з позначкою «до / після початку роботи»).
+   «Горить» (2.8): дедлайн у найближчі 48 годин, прострочене, не оплачено (К3-6).
+   Лічильник біля «Замовлень» у меню — скільки в роботі (рішення П4).
+   Картка замовлення — js/pages/order-card.js (адреса #/orders/<id>).
+   Оновлено: 05.11.2026 · Етап 1, крок 3
+   ========================================================================== */
+window.NG = window.NG || {};
+
+(function (NG) {
+  'use strict';
+
+  const { h } = NG.ui;
+  const U = NG.utils;
+  const O = () => NG.orders;
+  const C = () => NG.clients;
+  const TAB_KEY = 'orders.tab';
+  const TABS = [
+    { id: 'current', label: 'Поточні' },
+    { id: 'failed', label: 'Не відбулись' },
+    { id: 'archive', label: 'Архів' }
+  ];
+
+  // ---------- Дрібні частини (їх бере й картка клієнта) ----------
+  function statusChip(o) {
+    return h('span', { class: 'ostatus ostatus-' + (o.status || 'new') }, O().statusText(o));
+  }
+
+  function hotChips(list) {
+    return list.map((x) => h('span', { class: 'chip-hot chip-sm', dataset: { hot: x.id } }, x.text));
+  }
+
+  function deadlineText(o) {
+    if (!o.deadline) return null;
+    return U.dateShort(o.deadline) + (o.deadlineTime ? ', ' + o.deadlineTime : '');
+  }
+
+  function payLine(o) {
+    const pay = O().toPay(o);
+    return [
+      h('span', { class: 'mono' }, pay == null ? '—' : U.money(pay, o.currency)),
+      h('span', { class: 'order-pay order-pay-' + (o.payStatus || 'unpaid') }, O().label(O().PAY, o.payStatus || 'unpaid'))
+    ];
+  }
+
+  /** Рядок замовлення. opts.inClient — у картці клієнта (замість імені — тип). */
+  function row(o, opts) {
+    const op = opts || {};
+    const now = op.now == null ? Date.now() : op.now;
+    const hot = O().hot(o, now);
+    const c = O().clientOf(o);
+    const main = op.inClient
+      ? [h('span', { class: 'order-client' }, O().kindLabel(o.kind)),
+        h('span', { class: 'order-sub' }, 'записано ' + U.dateShort(o.recordDate))]
+      : [h('span', { class: 'order-client' }, O().clientName(o), c && c.personal ? h('span', { class: 'tag-personal', title: 'Особистий клієнт Марка' }, 'особистий') : null),
+        h('span', { class: 'order-sub' }, O().kindShort(o.kind) + ' · записано ' + U.dateShort(o.recordDate))];
+    return h('a', {
+      class: 'order-row' + (hot.length ? ' is-hot' : '') + (o.status === 'postponed' ? ' is-dim' : ''),
+      href: '#/orders/' + o.id, dataset: { id: o.id }
+    },
+    h('span', { class: 'order-exec' }, NG.dict.people[o.executor] ? NG.ui.avatar(o.executor, { title: 'Виконує ' + NG.dict.people[o.executor].name }) : null),
+    h('span', { class: 'order-main' }, main),
+    h('span', { class: 'order-status' }, statusChip(o)),
+    h('span', { class: 'order-dl' },
+      h('span', { class: 'mono' + (o.deadline ? '' : ' muted') }, deadlineText(o) || 'без дедлайну'),
+      hot.length ? h('span', { class: 'order-hot' }, hotChips(hot)) : null),
+    h('span', { class: 'order-money' }, payLine(o)));
+  }
+
+  // ---------- Лічильник у меню (П4) ----------
+  function updateNav() {
+    const n = NG.store.loaded('orders') ? O().inWorkCount() : 0;
+    document.querySelectorAll('[data-count="orders"]').forEach((el) => {
+      el.textContent = n ? String(n) : '';
+      el.title = n ? `${n} в роботі` : '';
+    });
+  }
+  NG.store.on('orders', updateNav);
+  NG.router.onRender(updateNav);
+
+  // ---------- Сторінка ----------
+  function group(title, list, now, note) {
+    if (!list.length) return null;
+    return h('section', { class: 'order-group' },
+      h('h2', { class: 'order-group-title' }, title, h('span', { class: 'order-group-count mono' }, String(list.length)), note ? h('span', { class: 'csec-note' }, note) : null),
+      h('div', { class: 'order-list', role: 'list' }, list.map((o) => row(o, { now }))));
+  }
+
+  function renderList(container) {
+    let tab = TABS.some((t) => t.id === U.ls.get(TAB_KEY)) ? U.ls.get(TAB_KEY) : 'current';
+    const subEl = h('p', { class: 'page-sub' });
+    const tabsEl = h('div', { class: 'tabs order-tabs', role: 'tablist', 'aria-label': 'Списки замовлень' });
+    const listEl = h('div', { class: 'orders-body' });
+
+    function draw() {
+      const now = Date.now();
+      const all = NG.store.list('orders');
+      const by = { current: [], failed: [], archive: [] };
+      all.forEach((o) => by[O().tabOf(o)].push(o));
+      const hotN = by.current.filter((o) => O().hot(o, now).length).length;
+      const work = all.filter(O().inWork).length;
+      subEl.textContent = NG.store.loaded('orders') ? [`${work} в роботі`, hotN ? `${hotN} ${U.plural(hotN, ['горить', 'горять', 'горять'])}` : ''].filter(Boolean).join(' · ') : 'Завантажую…';
+
+      NG.ui.mount(tabsEl, TABS.map((t) => h('button', {
+        type: 'button', role: 'tab', class: 'tab-link' + (t.id === tab ? ' is-active' : ''), 'aria-selected': t.id === tab ? 'true' : 'false', dataset: { tab: t.id },
+        onClick: () => { tab = t.id; U.ls.set(TAB_KEY, tab); draw(); }
+      }, t.label, h('span', { class: 'tab-count mono' }, String(by[t.id].length)))));
+
+      if (!NG.store.loaded('orders')) {
+        NG.ui.mount(listEl, h('div', { class: 'empty-small' }, NG.icon('loader', { size: 'lg', className: 'spin' }), h('div', null, 'Завантажую замовлення…')));
+        return;
+      }
+      const list = by[tab];
+      if (!list.length) {
+        const err = NG.store.error('orders');
+        const empty = {
+          current: ['Поточних замовлень немає', 'Нове — кнопка «Замовлення» вгорі. Реальні дані вносимо після кроку 5 (копії й кошик).'],
+          failed: ['Запитів, що не відбулись, немає', 'Сюди потрапляють запити, які не стали замовленнями, — з причиною, щоб до них можна було повернутися.'],
+          archive: ['Архів порожній', 'Сюди потрапляють закриті й скасовані замовлення.']
+        }[tab];
+        NG.ui.mount(listEl, h('div', { class: 'empty' },
+          h('div', { class: 'empty-title' }, err ? 'Не вдалося завантажити замовлення' : empty[0]),
+          h('p', { class: 'muted' }, err ? 'Перевір інтернет і онови сторінку.' : empty[1])));
+        return;
+      }
+      if (tab === 'current') {
+        const g = { toSubmit: [], done: [], postponed: [] };
+        list.forEach((o) => g[O().groupOf(o)].push(o));
+        NG.ui.mount(listEl,
+          group('До здачі', g.toSubmit.sort(O().byDeadline), now, 'за дедлайном'),
+          group('Здано', g.done.sort(O().byDone), now, 'спершу неоплачені'),
+          group('Відкладено', g.postponed.sort(O().byDeadline), now));
+        return;
+      }
+      const sorted = list.slice().sort(tab === 'failed' ? O().byRecordDesc : O().byStatusAtDesc);
+      NG.ui.mount(listEl, h('div', { class: 'order-list', role: 'list' }, sorted.map((o) => row(o, { now }))));
+    }
+
+    const head = h('header', { class: 'page-head page-head-row' },
+      h('div', null, h('h1', { class: 'page-title' }, 'Замовлення'), subEl),
+      NG.ui.button({ label: 'Замовлення', icon: 'plus', variant: 'primary', className: 'btn-add', onClick: () => NG.orderForm.open() }));
+    NG.ui.mount(container, head, tabsEl, listEl);
+    draw();
+
+    const offO = NG.store.on('orders', draw);
+    const offC = NG.store.on('clients', draw);
+    const timer = setInterval(draw, 5 * 60 * 1000); // «горить» залежить від часу
+    document.addEventListener('ng:daychange', draw);
+    return () => { offO(); offC(); clearInterval(timer); document.removeEventListener('ng:daychange', draw); };
+  }
+
+  function render(container, route) {
+    if (route.sub) return NG.orderCard.render(container, route.sub);
+    return renderList(container);
+  }
+
+  NG.router.register('orders', { render });
+  NG.ordersUi = { row, statusChip, hotChips, deadlineText, payLine, updateNav };
+})(window.NG);

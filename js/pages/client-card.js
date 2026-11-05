@@ -2,8 +2,9 @@
    js/pages/client-card.js — картка клієнта (#/clients/<id>): ТЗ 9.1–9.2,
    статуси 9.3, «Чому проблемний» 9.4 (поки без рейтингу — етап 4),
    курс і питання після 4 курсу 9.5, особистий клієнт Марка 1.9,
-   історія змін 1.5. Замовлення клієнта й сума оплат з’являться на кроці 3.
-   Оновлено: 30.10.2026 · Етап 1, крок 2
+   історія змін 1.5; замовлення клієнта, «Оплачено разом», нове замовлення
+   й «Повторити замовлення» (8.6, рішення П6) — з кроку 3.
+   Оновлено: 05.11.2026 · Етап 1, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -128,15 +129,21 @@ window.NG = window.NG || {};
   }
 
   function orders(c, s) {
+    const list = NG.orders.ofClient(c.id);
+    const last = NG.orders.lastOrder(c.id);
+    const now = Date.now();
+    const paid = [s.paid.USD ? U.money(s.paid.USD, 'USD') : '', s.paid.UAH ? U.money(s.paid.UAH, 'UAH') : ''].filter(Boolean).join(' · ');
     return section('Замовлення', h('div', null,
       h('div', { class: 'kv-list kv-inline' },
         kv('Замовлень', String(s.count)),
         kv('Останнє звернення', U.dateShort(s.lastContact)),
-        kv('Оплачено разом', s.paid.USD || s.paid.UAH
-          ? [s.paid.UAH ? s.paid.UAH + ' грн' : '', s.paid.USD ? '$' + s.paid.USD : ''].filter(Boolean).join(' · ')
-          : null, '—')),
-      h('div', { class: 'placeholder' }, NG.icon('orders', { size: 'sm' }),
-        h('span', null, 'Замовлення клієнта, «Повторити замовлення» й сума оплат з’являться на кроці 3 етапу 1.'))));
+        kv('Оплачено разом', paid || null, '—')),
+      h('div', { class: 'client-orders-actions' },
+        NG.ui.button({ label: 'Замовлення', icon: 'plus', size: 'sm', variant: 'primary', onClick: () => NG.orderForm.open(null, { clientId: c.id }) }),
+        last ? NG.ui.button({ label: 'Повторити замовлення', icon: 'refresh', size: 'sm', title: 'Тип, хто виконує й хто привів — з останнього замовлення', onClick: () => NG.orderForm.open(null, NG.orders.repeatDraft(last)) }) : null),
+      list.length
+        ? h('div', { class: 'order-list order-list-client', role: 'list' }, list.map((o) => NG.ordersUi.row(o, { inClient: true, now })))
+        : h('p', { class: 'muted client-orders-empty' }, 'Замовлень і запитів ще немає.')));
   }
 
   // ---------- Сторінка ----------
