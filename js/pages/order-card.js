@@ -3,6 +3,8 @@
    частина 8.2, статуси 8.7 (скасування «до / після початку роботи»,
    «не відбулось» з причиною), «горить» 2.8, оплати (рішення К3-3),
    клік на клієнта — його картка (8.2, 9.1), історія змін 1.5.
+   Поза ТЗ, за згодою Марка (05.11.2026): підказка, якщо оплачено не стільки,
+   скільки «До сплати» (у вікні оплати й у картці), — нічого не блокує.
    Оновлено: 05.11.2026 · Етап 1, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
@@ -115,6 +117,36 @@ window.NG = window.NG || {};
       O().FLOW.map(item), h('div', { class: 'menu-sep', role: 'separator' }), O().SIDE.map(item)), { align: 'left', className: 'popover-status' });
   }
 
+  // ---------- Звірка оплат із «До сплати» (поза ТЗ, за згодою Марка) ----------
+  /**
+   * Що сказати про суму оплат: null — нічого; інакше { text, warn }.
+   * extra — нова оплата, яку ще записують (у вікні оплати); status — статус оплати, який обрано.
+   */
+  function payHint(o, extra, status) {
+    const pay = O().toPay(o);
+    if (pay == null) return null;
+    const cur = o.currency;
+    const list = (o.payments || []).concat(extra ? [extra] : []);
+    if (!list.length) return null;
+    const got = O().round2(list.filter((p) => p.currency === cur).reduce((a, p) => a + (Number(p.amount) || 0), 0));
+    const other = list.some((p) => p.currency !== cur);
+    if (extra && extra.currency !== cur) return { text: 'Валюта не та, що в замовленні: звірити з «До сплати» CRM зможе на етапі 3 (курс НБУ).', warn: false };
+    if (!got && other) return { text: 'Оплата в іншій валюті: звірити з «До сплати» CRM зможе на етапі 3 (курс НБУ).', warn: false };
+    const diff = O().round2(pay - got);
+    const lead = extra ? `Разом з цією оплатою — ${U.money(got, cur)}` : `Оплачено ${U.money(got, cur)}`;
+    if (diff > 0) {
+      return status === 'paid'
+        ? { text: `${lead}, а до сплати ${U.money(pay, cur)}: бракує ${U.money(diff, cur)}, хоча статус «оплачено». Перевір суму.`, warn: true }
+        : { text: `${lead} з ${U.money(pay, cur)}: до сплати ще ${U.money(diff, cur)}.`, warn: false };
+    }
+    if (diff < 0) return { text: `${lead} — це на ${U.money(-diff, cur)} більше, ніж «До сплати» (${U.money(pay, cur)}). Перевір суму.`, warn: true };
+    return status === 'paid' ? { text: `${lead}: оплачено повністю.`, warn: false }
+      : { text: `${lead}: оплачено повністю — можна поставити статус «оплачено».`, warn: false };
+  }
+  function hintEl(x) {
+    return x ? h('div', { class: 'pay-hint' + (x.warn ? ' is-warn' : '') }, x.warn ? NG.icon('alert', { size: 'sm' }) : null, h('span', null, x.text)) : null;
+  }
+
   // ---------- Оплата (К3-3) ----------
   function setPayStatus(o, to) {
     if (to === (o.payStatus || 'unpaid')) return;
@@ -126,7 +158,12 @@ window.NG = window.NG || {};
     const amount = F.input({ name: 'payAmount', inputmode: 'decimal', placeholder: pay != null ? String(pay) : 'напр., 152', 'data-autofocus': '' });
     const currency = F.segmented({ value: o.currency || 'USD', options: [{ id: 'USD', label: '$ долари' }, { id: 'UAH', label: 'грн гривні' }], label: 'Валюта', onChange: guess });
     const date = F.input({ type: 'date', name: 'payDate', value: U.today() });
-    const status = F.segmented({ value: '', options: O().PAY.filter((x) => x.id !== 'unpaid'), label: 'Статус оплати', onChange: () => { if (toPaid) toPaid.hidden = status.value !== 'paid'; } });
+    const status = F.segmented({ value: '', options: O().PAY.filter((x) => x.id !== 'unpaid'), label: 'Статус оплати', onChange: () => { if (toPaid) toPaid.hidden = status.value !== 'paid'; hint(); } });
+    const hintBox = h('div', { class: 'pay-hint-box' });
+    function hint() {
+      const a = O().parseAmount(amount.value);
+      NG.ui.mount(hintBox, a == null || isNaN(a) || !(a > 0) ? null : hintEl(payHint(o, { amount: a, currency: currency.value }, status.value)));
+    }
     const fA = F.field({ label: 'Сума', control: amount, required: true });
     const fD = F.field({ label: 'Дата оплати', control: date, required: true });
     const fS = F.field({ label: 'Статус оплати після цього', control: status, required: true, hint: 'CRM підказує за сумою; перевір.' });
@@ -138,8 +175,9 @@ window.NG = window.NG || {};
       const sum = O().round2((O().paidSum(o)[cur] || 0) + a);
       status.value = pay != null && cur === o.currency && sum >= pay ? 'paid' : 'partial';
       if (toPaid) toPaid.hidden = status.value !== 'paid';
+      hint();
     }
-    amount.addEventListener('input', guess);
+    amount.addEventListener('input', () => { guess(); hint(); });
     if (toPaid) toPaid.hidden = true;
     const save = () => {
       [fA, fD, fS].forEach((f) => f.setError(''));
@@ -164,7 +202,7 @@ window.NG = window.NG || {};
       title: 'Записати оплату', className: 'modal-form modal-narrow',
       text: pay != null ? `До сплати — ${U.money(pay, o.currency)}. Хто взяв гроші, курс НБУ й поділ — на етапі 3.` : 'Хто взяв гроші, курс НБУ й поділ — на етапі 3.',
       body: h('form', { class: 'form', novalidate: true, onSubmit: (e) => { e.preventDefault(); save(); } },
-        h('div', { class: 'form-grid' }, fA.el, F.field({ label: 'Валюта', control: currency }).el, fD.el), fS.el, toPaid,
+        h('div', { class: 'form-grid' }, fA.el, F.field({ label: 'Валюта', control: currency }).el, fD.el), hintBox, fS.el, toPaid,
         h('button', { type: 'submit', hidden: true, tabIndex: -1 })),
       footer: [NG.ui.button({ label: 'Скасувати', onClick: () => m.close() }), NG.ui.button({ label: 'Записати', variant: 'primary', onClick: save })]
     });
@@ -206,6 +244,7 @@ window.NG = window.NG || {};
           NG.dict.people[p.by] ? h('span', { class: 'pay-by' }, NG.ui.avatar(p.by, { size: 'sm' })) : null,
           h('button', { type: 'button', class: 'tag-x', 'aria-label': 'Видалити запис оплати', title: 'Видалити запис оплати', onClick: () => removePayment(o, p) }, NG.icon('x', { size: 'sm' })))) : h('span', { class: 'muted' }, 'ще немає'),
         payments.length ? h('div', { class: 'pay-total muted' }, 'Разом: ' + [paid.USD ? U.money(paid.USD, 'USD') : '', paid.UAH ? U.money(paid.UAH, 'UAH') : ''].filter(Boolean).join(' · ')) : null,
+        hintEl(payHint(o, null, o.payStatus || 'unpaid')),
         payBtn))));
   }
 

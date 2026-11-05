@@ -94,6 +94,11 @@
 .pay-amount { min-width: 64px; }
 .pay-by { display: inline-flex; }
 .pay-total { font-size: 13px; }
+/* Підказка «оплачено не стільки, скільки до сплати» (поза ТЗ, за згодою Марка) */
+.pay-hint { display: flex; align-items: flex-start; gap: 6px; max-width: 460px; font-size: 13px; color: var(--text-2); }
+.pay-hint.is-warn { color: var(--hot-text); }
+.pay-hint .icon { flex-shrink: 0; margin-top: 2px; }
+.pay-hint-box:empty { display: none; }
 .kv-v .segmented-form button { height: 30px; padding: 0 11px; font-size: 13px; }
 .modal-narrow { width: min(560px, 100%); }
 
