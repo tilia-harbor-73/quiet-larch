@@ -1,8 +1,9 @@
 /* ==========================================================================
-   js/pages/settings.js — Налаштування (ТЗ 25). Зараз вкладка «Вигляд»
-   (ТЗ 25.1, 2.2–2.3, 2.7–2.8); інші вкладки з’являться разом зі своїми
+   js/pages/settings.js — Налаштування (ТЗ 25). Вкладки «Вигляд»
+   (ТЗ 25.1, 2.2–2.3, 2.7–2.8) і з кроку 5 — «Копії» (копії, відновлення,
+   кошик — js/pages/copies.js); інші вкладки з’являться разом зі своїми
    етапами (рішення П12). Кожен налаштовує вигляд для себе (рішення П11).
-   Оновлено: 29.10.2026 · Етап 1, крок 1
+   Оновлено: 28.11.2026 · Етап 1, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -12,8 +13,10 @@ window.NG = window.NG || {};
   const { h } = NG.ui;
   const D = () => NG.dict;
 
+  // Порядок — як на макеті налаштувань (Вигляд, Прайс, Націнки, Поділ, Каса, Шаблони, Копії)
   const TABS = [
-    { id: 'vyhliad', label: 'Вигляд', render: renderLook }
+    { id: 'vyhliad', label: 'Вигляд', render: renderLook },
+    { id: 'kopii', label: 'Копії', render: () => NG.copiesPage.render() }
   ];
 
   function row(title, desc, control, extra) {
@@ -108,9 +111,12 @@ window.NG = window.NG || {};
         'aria-selected': t === tab ? 'true' : 'false'
       }, t.label)));
 
+    let node = null;
     function draw() {
       const focusKey = document.activeElement && body.contains(document.activeElement) ? document.activeElement.dataset.key : null;
-      NG.ui.mount(body, tab.render());
+      if (node && node._destroy) node._destroy();
+      node = tab.render();
+      NG.ui.mount(body, node);
       if (focusKey) {
         const again = body.querySelector(`[data-key="${focusKey}"]`) || body.querySelector('.is-active');
         if (again) again.focus();
@@ -123,7 +129,7 @@ window.NG = window.NG || {};
     const onLook = () => draw();
     document.addEventListener('ng:look', onLook);
     const off = NG.session.on((st, what) => { if (what === 'people') draw(); });
-    return () => { document.removeEventListener('ng:look', onLook); off(); };
+    return () => { document.removeEventListener('ng:look', onLook); off(); if (node && node._destroy) node._destroy(); };
   }
 
   NG.router.register('settings', { render });

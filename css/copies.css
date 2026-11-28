@@ -1,0 +1,90 @@
+/* ==========================================================================
+   css/copies.css — копії на Google Диск, відновлення й кошик (ТЗ 24):
+   плашка «Сьогоднішня копія ще не зроблена» під верхньою панеллю,
+   Налаштування → «Копії», кнопка «Видалити» й плашка «у кошику» в картках.
+   Оновлено: 28.11.2026 · Етап 1, крок 5
+   ========================================================================== */
+
+/* ---------- Плашка під верхньою панеллю (рішення К5-1) ---------- */
+.top-banner { width: 100%; max-width: calc(var(--page-max) + 72px); padding: 14px 36px 0; }
+.backup-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 10px 10px 10px 14px;
+  border-radius: var(--r-lg);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  font-size: 14px;
+}
+.backup-banner > .icon { color: var(--accent-text); }
+.backup-banner.is-error { border-color: color-mix(in srgb, var(--hot) 45%, transparent); background: var(--hot-soft); }
+.backup-banner.is-error > .icon { color: var(--hot-text); }
+.backup-banner-text { flex: 1 1 260px; min-width: 0; }
+.backup-banner-x { width: 32px; height: 32px; }
+
+/* ---------- Налаштування → Копії ---------- */
+.copy-block { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.copy-state { display: flex; align-items: flex-start; gap: 9px; font-size: 14px; }
+.copy-state .icon { margin-top: 2px; color: var(--text-3); }
+.copy-state.is-done .icon { color: var(--accent-text); }
+.copy-state.is-waiting .icon, .copy-state.is-error .icon { color: var(--hot-text); }
+.copy-sub { font-size: 13.5px; overflow-wrap: anywhere; }
+.copy-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.copy-actions a.btn { text-decoration: none; color: var(--text); }
+.copy-hint { margin: 0; font-size: 13px; }
+
+.copy-list { border-top: 1px solid var(--line); }
+.copy-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.copy-item-main { flex: 1; min-width: 0; }
+.copy-item-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; font-size: 14px; }
+.copy-item-sub { margin-top: 2px; font-size: 13px; }
+.copy-item-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.copy-item-actions a.btn { color: var(--text-2); text-decoration: none; }
+.copy-kind { margin-left: 6px; height: 22px; font-size: 12px; }
+.restore-last { align-items: center; flex-wrap: wrap; color: var(--text); }
+
+/* Вікно «Відновити дані з копії?»: у копії / зараз */
+.restore-body { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+.restore-compare { width: 100%; border-collapse: collapse; font-size: 14px; }
+.restore-compare th, .restore-compare td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.restore-compare thead th { color: var(--text-3); font-weight: 500; font-size: 13px; }
+.restore-compare tbody th { font-weight: 400; color: var(--text-2); }
+.restore-compare td.is-diff { color: var(--hot-text); font-weight: 600; }
+.restore-note { margin: 0; font-size: 13px; }
+.modal-wait .modal-text { margin-bottom: 0; }
+
+/* Кошик */
+.trash-list { border-top: 1px solid var(--line); }
+.trash-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.trash-ico { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r); background: var(--surface-2); color: var(--text-3); flex: none; }
+.trash-main { flex: 1; min-width: 0; }
+.trash-title { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+.trash-sub { margin-top: 2px; font-size: 13px; }
+.trash-empty { margin: 0; }
+
+/* ---------- Картки: «Видалити» і «у кошику» ---------- */
+.btn-delete:hover:not(:disabled) { color: var(--hot-text); }
+.callout-trash { align-items: center; flex-wrap: wrap; margin: 6px 0 18px; color: var(--text); }
+.callout-trash .icon { color: var(--hot-text); }
+
+/* ---------- Телефон ---------- */
+@media (max-width: 899px) {
+  .top-banner { padding: 12px 16px 0; }
+  .copy-item, .trash-item { flex-wrap: wrap; }
+  .copy-item-actions { width: 100%; justify-content: flex-start; }
+  .trash-item .btn-untrash { margin-left: 44px; }
+}

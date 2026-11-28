@@ -21,7 +21,14 @@
    інтернету вони чекають у Firestore і надсилаються, щойно з’явиться зв’язок.
    З кроку 4: у update() ключ із крапкою ('stages.theory.done') змінює лише
    вкладене поле — як update() у Firestore, щоб не затерти сусідні поля.
-   Оновлено: 05.11.2026 · Етап 1, крок 4
+   З кроку 5 (копії й кошик, ТЗ 24):
+   • removeHard() — остаточне видалення (кошик через 30 днів, відновлення
+     з копії); putAll() — записати записи цілком (відновлення з копії);
+   • resync() — перечитати всі колекції з бази (після відновлення з копії
+     на будь-якому пристрої: інший пристрій дочитує лише змінене й не
+     помітив би записів, яких у копії не було);
+   • повне звіряння прибирає з пам’яті записи, яких у базі вже немає.
+   Оновлено: 28.11.2026 · Етап 1, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -31,6 +38,7 @@ window.NG = window.NG || {};
   const U = NG.utils;
   const FULL_EVERY = 24 * 3600 * 1000;  // повне звіряння — раз на добу
   const MARGIN = 10 * 60 * 1000;        // запас для «змінено після…»
+  const BATCH = 400;                    // записів за один пакет (Firestore — до 500)
   const cols = new Map();               // назва колекції → стан
 
   // ---------- Перетворення даних із бази ----------
@@ -77,6 +85,7 @@ window.NG = window.NG || {};
   function open(name) {
     const st = state(name);
     if (st.ready) return st.ready;
+    const gen = (st.gen = (st.gen || 0) + 1); // після resync() відповіді старого слухача не враховуються
     st.ready = (async () => {
       const { db } = await NG.fb.ready();
       const ref = db.collection(name);
@@ -96,7 +105,9 @@ window.NG = window.NG || {};
       const fullKey = `sync.${uid}.${name}`;
       const full = !maxMs || Date.now() - (U.ls.get(fullKey, 0) || 0) > FULL_EVERY;
       const q = full ? ref : ref.where('updatedAt', '>=', NG.fb.timestamp(maxMs - MARGIN));
+      let first = true;
       st.unsub = q.onSnapshot({ includeMetadataChanges: true }, (snap) => {
+        if (st.gen !== gen) return;
         let changed = false;
         snap.docChanges().forEach((c) => {
           if (c.type === 'removed') {
@@ -107,14 +118,22 @@ window.NG = window.NG || {};
           st.map.set(c.doc.id, fromDoc(c.doc));
           changed = true;
         });
-        if (!snap.metadata.fromCache && !st.synced) {
+        if (!snap.metadata.fromCache && first) {
+          first = false;
+          // Повне звіряння: чого немає у відповіді бази, того немає й у базі
+          // (видалено назавжди з кошика чи під час відновлення з копії)
+          if (full) {
+            const ids = new Set(snap.docs.map((d) => d.id));
+            Array.from(st.map.keys()).forEach((id) => { if (!ids.has(id)) st.map.delete(id); });
+          }
+          if (!st.synced) changed = true;
           st.synced = true;
           st.error = null;
           if (full) U.ls.set(fullKey, Date.now());
-          changed = true;
         }
         if (changed) emit(st);
       }, (e) => {
+        if (st.gen !== gen) return;
         console.error(name, e);
         st.error = e;
         emit(st);
@@ -230,5 +249,61 @@ window.NG = window.NG || {};
     return p;
   }
 
-  NG.store = { open, stopAll, list, get, on, loaded, synced, error, entry, create, update, plain, getPath, setPath };
+  // ---------- Копії й кошик (крок 5) ----------
+  /** Остаточно видалити записи (кошик через 30 днів, відновлення з копії) — пакетами. */
+  async function removeHard(name, ids) {
+    if (!ids.length) return;
+    const st = state(name);
+    const { db } = NG.fb.api;
+    for (let i = 0; i < ids.length; i += BATCH) {
+      const b = NG.fb.batch();
+      ids.slice(i, i + BATCH).forEach((id) => b.delete(db.collection(name).doc(id)));
+      await b.commit();
+    }
+    ids.forEach((id) => st.map.delete(id));
+    emit(st);
+  }
+
+  /**
+   * Записати записи цілком (відновлення з копії). recs — записи з копії (з id);
+   * createdAt — як у копії, updatedAt — час сервера (щоб інший пристрій їх дочитав);
+   * hist — запис історії змін, що додається до історії з копії.
+   */
+  async function putAll(name, recs, hist) {
+    const st = state(name);
+    const me = NG.session.state.person || 'auto';
+    const { db } = NG.fb.api;
+    const now = new Date().toISOString();
+    for (let i = 0; i < recs.length; i += BATCH) {
+      const b = NG.fb.batch();
+      recs.slice(i, i + BATCH).forEach((r) => {
+        const data = Object.assign({}, r);
+        delete data.id;
+        data.history = (Array.isArray(r.history) ? r.history : []).concat(hist ? [hist] : []);
+        data.createdAt = r.createdAt ? NG.fb.fromIso(r.createdAt) : NG.fb.serverTime();
+        data.updatedAt = NG.fb.serverTime();
+        data.updatedBy = me;
+        if (data.deletedAt === undefined) data.deletedAt = null;
+        b.set(db.collection(name).doc(r.id), data);
+        st.map.set(r.id, Object.assign({}, r, { history: data.history, updatedAt: now, updatedBy: me, deletedAt: data.deletedAt }));
+      });
+      await b.commit();
+    }
+    emit(st);
+  }
+
+  /** Перечитати всі відкриті колекції з бази (після відновлення з копії). Підписки розділів лишаються. */
+  function resync() {
+    const uid = (NG.session.state.user || {}).uid || 'x';
+    const names = Array.from(cols.keys());
+    cols.forEach((st) => {
+      if (st.unsub) { try { st.unsub(); } catch (e) { /* уже зупинено */ } }
+      Object.assign(st, { unsub: null, ready: null, loaded: false, synced: false, error: null, map: new Map() });
+      U.ls.set(`sync.${uid}.${st.name}`, 0);
+      emit(st);
+    });
+    names.forEach((n) => open(n).catch((e) => console.error(n, e)));
+  }
+
+  NG.store = { open, stopAll, list, get, on, loaded, synced, error, entry, create, update, plain, getPath, setPath, removeHard, putAll, resync, BATCH };
 })(window.NG);

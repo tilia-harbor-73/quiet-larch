@@ -8,7 +8,9 @@
    Крок 4: блоки «Робота», «Етапи», «Респонденти» — js/pages/order-work.js;
    у повних пакетах гроші, статус оплати й оплати — окремо для теорії й
    емпірики (8.4, рішення К4-2); «Здача до» й «Тема й методичка» — збоку.
-   Оновлено: 05.11.2026 · Етап 1, крок 4
+   Крок 5: «Видалити» — у кошик (24.6); замовлення в кошику — плашка з
+   «Відновити»; в історії — кошик і відновлення з копії.
+   Оновлено: 28.11.2026 · Етап 1, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -36,7 +38,10 @@ window.NG = window.NG || {};
       const name = W().stageLabel(e.stage);
       return c.to ? `позначив етап «${name}» виконаним` : `зняв «виконано» з етапу «${name}»`;
     },
-    respondents: () => 'змінив кількість респондентів'
+    respondents: () => 'змінив кількість респондентів',
+    trash: (e) => (e.withClient ? 'видалив у кошик разом із клієнтом' : 'видалив у кошик'),
+    untrash: () => 'відновив з кошика',
+    restore: (e) => 'відновлено з копії' + (e.fromAt ? ` від ${U.dateTimeShort(e.fromAt)}` : '')
   };
 
   function section(title, body, opts) {
@@ -340,6 +345,14 @@ window.NG = window.NG || {};
     function draw() {
       const o = NG.store.get('orders', id);
       const back = h('a', { class: 'back-link', href: '#/orders' }, NG.icon('arrowLeft', { size: 'sm' }), 'Замовлення');
+      if (o && o.deletedAt && !NG.trash.expired(o)) {
+        const cl = O().clientOf(o);
+        NG.ui.mount(container, back, h('h1', { class: 'page-title client-title' }, O().title(o)),
+          h('div', { class: 'callout callout-trash' }, NG.icon('trash', { size: 'sm' }),
+            h('span', { class: 'callout-text' }, 'Замовлення в кошику: ' + NG.trash.note(o) + (cl && cl.deletedAt ? '. Клієнт теж у кошику — відновиться разом.' : '.')),
+            h('span', { class: 'callout-actions' }, NG.ui.button({ label: 'Відновити', icon: 'undo', size: 'sm', variant: 'primary', className: 'btn-untrash', onClick: () => NG.trash.restore('order', o.id) }))));
+        return;
+      }
       if (!o || o.deletedAt) {
         NG.ui.mount(container, back, NG.store.loaded('orders') && (NG.store.synced('orders') || o)
           ? h('div', { class: 'empty' }, h('div', { class: 'empty-title' }, 'Замовлення не знайдено'), h('p', { class: 'muted' }, 'Можливо, його видалили або посилання неправильне.'))
@@ -361,7 +374,8 @@ window.NG = window.NG || {};
             c && c.personal ? h('span', { class: 'tag-personal' }, 'особистий клієнт Марка') : null)),
         h('div', { class: 'client-head-actions' },
           statusBtn,
-          NG.ui.button({ label: 'Редагувати', icon: 'pencil', onClick: () => NG.orderForm.open(NG.store.get('orders', id)) })));
+          NG.ui.button({ label: 'Редагувати', icon: 'pencil', onClick: () => NG.orderForm.open(NG.store.get('orders', id)) }),
+          NG.ui.button({ label: 'Видалити', icon: 'trash', className: 'btn-quiet btn-delete', title: 'Видалити в кошик', onClick: () => NG.trash.deleteOrder(NG.store.get('orders', id)) })));
       // .order-card — «контейнер»: якщо картка вузька (вузьке вікно), колонки стають одна під одною
       NG.ui.mount(container, h('div', { class: 'order-card' }, back, head,
         h('div', { class: 'client-grid order-grid' },

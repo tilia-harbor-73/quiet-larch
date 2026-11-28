@@ -5,7 +5,9 @@
      тижня, пошук (Ctrl K), тема, дзвіночок, «+ Замовлення» (ТЗ 2.4);
    • телефон: меню внизу (Головна, Задачі, Замовлення, Клієнти, Ще), кнопка
      «+» внизу справа, угорі — пошук, тема й дзвіночок (ТЗ 2.10).
-   Оновлено: 29.10.2026 · Етап 1, крок 1
+   Крок 5: під верхньою панеллю — місце для плашки «Сьогоднішня копія ще
+   не зроблена · Зробити копію» (js/backup/backup.js, рішення К5-1).
+   Оновлено: 28.11.2026 · Етап 1, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -202,9 +204,10 @@ window.NG = window.NG || {};
   function mount(app) {
     el.page = h('main', { class: 'page', id: 'page', tabIndex: -1 });
     el.fab = h('button', { type: 'button', class: 'fab', 'aria-label': 'Нове замовлення', onClick: () => NG.app.newOrder() }, NG.icon('plus', { size: 'lg', stroke: 2.2 }));
+    el.banner = h('div', { class: 'top-banner', hidden: true });
     el.app = h('div', { class: 'app' },
       buildSidebar(),
-      h('div', { class: 'main' }, buildTopbar(), el.page),
+      h('div', { class: 'main' }, buildTopbar(), el.banner, el.page),
       buildTabbar(),
       el.fab);
     NG.ui.mount(app, el.app);
@@ -218,10 +221,12 @@ window.NG = window.NG || {};
     unsubs.push(() => document.removeEventListener('ng:look', onLook));
     unsubs.push(NG.session.on((st, what) => { if (what === 'people') updateProfile(); }));
     timer = setInterval(updateDate, 60 * 1000);
+    if (NG.backup) NG.backup.mountBanner(el.banner);
     NG.router.start(el.page);
   }
 
   function unmount() {
+    if (NG.backup) NG.backup.mountBanner(null);
     unsubs.forEach((f) => f());
     unsubs = [];
     clearInterval(timer);

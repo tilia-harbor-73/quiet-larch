@@ -6,13 +6,15 @@
    На етапі 1 сповіщень лише два (рішення П2):
    • «партнер вручну змінив ціну чи поділ у замовленні» — з кроку 3
      (лише зміна в уже створеному замовленні — рішення К3-1);
-   • «щоденна копія не зробилася» — з’явиться на кроці 5.
+   • «щоденна копія не зробилася» — з кроку 5 (js/backup/backup.js,
+     рішення К5-3); клік відкриває Налаштування → Копії.
    Решта сповіщень 5.2 — на етапі 2.
 
-   Сповіщення — колекція notifications: { to: marko | nazik, type, title,
-   text, orderId, at, readAt }. Для сповіщення «обом» пишеться по одному
-   запису кожному, щоб у кожного була своя позначка «прочитано».
-   Оновлено: 05.11.2026 · Етап 1, крок 3
+   Сповіщення — колекція notifications: { to: marko | nazik, by (хто —
+   marko | nazik | auto), type, title, text, orderId або href, at, readAt }.
+   Для сповіщення «обом» пишеться по одному запису кожному, щоб у кожного
+   була своя позначка «прочитано».
+   Оновлено: 28.11.2026 · Етап 1, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -71,8 +73,9 @@ window.NG = window.NG || {};
       n.text ? h('div', { class: 'notif-text' }, n.text) : null
     ];
     const cls = 'notif' + (n.readAt ? '' : ' is-unread');
-    if (!n.orderId) return h('div', { class: cls }, body);
-    return h('a', { class: cls + ' notif-link', href: '#/orders/' + n.orderId, onClick: () => close() }, body);
+    const href = n.orderId ? '#/orders/' + n.orderId : (n.href && /^#\//.test(n.href) ? n.href : null);
+    if (!href) return h('div', { class: cls }, body);
+    return h('a', { class: cls + ' notif-link', href, onClick: () => close() }, body);
   }
 
   function open(anchor) {
@@ -88,7 +91,7 @@ window.NG = window.NG || {};
     { align: 'right', className: 'popover-notif', onClose: () => { pop = null; markRead(fresh); } });
   }
 
-  /** Надіслати сповіщення: send('nazik', { type, title, text, orderId }). */
+  /** Надіслати сповіщення: send('nazik', { type, title, text, orderId | href, by }). by — за замовчуванням я. */
   function send(to, data) {
     if (!NG.dict.people[to]) return null;
     return NG.store.create('notifications', Object.assign({ to, by: me(), at: new Date().toISOString(), readAt: null }, data));

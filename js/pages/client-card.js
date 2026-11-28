@@ -4,7 +4,9 @@
    курс і питання після 4 курсу 9.5, особистий клієнт Марка 1.9,
    історія змін 1.5; замовлення клієнта, «Оплачено разом», нове замовлення
    й «Повторити замовлення» (8.6, рішення П6) — з кроку 3.
-   Оновлено: 05.11.2026 · Етап 1, крок 4
+   Крок 5: «Видалити» — у кошик разом із замовленнями (24.6, рішення П7);
+   клієнт у кошику — плашка з «Відновити»; в історії — кошик і відновлення з копії.
+   Оновлено: 28.11.2026 · Етап 1, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -24,8 +26,18 @@ window.NG = window.NG || {};
     'course-auto': (e) => `перевів на наступний курс · 1 вересня, ${e.year}`,
     'course-skip': (e) => `не перевів: стояла галочка «Не переводити» · 1 вересня, ${e.year}`,
     'course-ask': (e) => `після 4 курсу — питання: магістратура чи випустився · ${e.year}`,
-    'course-answer': () => 'відповів на питання після 4 курсу'
+    'course-answer': () => 'відповів на питання після 4 курсу',
+    trash: () => 'видалив у кошик',
+    untrash: () => 'відновив з кошика',
+    restore: (e) => 'відновлено з копії' + (e.fromAt ? ` від ${U.dateTimeShort(e.fromAt)}` : '')
   };
+
+  /** Клієнт у кошику (24.6): коли й хто видалив, скільки ще лежатиме, «Відновити». */
+  function trashNote(c) {
+    return h('div', { class: 'callout callout-trash' }, NG.icon('trash', { size: 'sm' }),
+      h('span', { class: 'callout-text' }, 'Клієнт у кошику: ' + NG.trash.note(c) + '. Разом із ним — замовлення, видалені з ним.'),
+      h('span', { class: 'callout-actions' }, NG.ui.button({ label: 'Відновити', icon: 'undo', size: 'sm', variant: 'primary', className: 'btn-untrash', onClick: () => NG.trash.restore('client', c.id) })));
+  }
 
   function personLine(by, at) {
     const p = NG.dict.people[by];
@@ -153,6 +165,10 @@ window.NG = window.NG || {};
     function draw() {
       const c = NG.store.get('clients', id);
       const back = h('a', { class: 'back-link', href: '#/clients' }, NG.icon('arrowLeft', { size: 'sm' }), 'Клієнти');
+      if (c && c.deletedAt && !NG.trash.expired(c)) {
+        NG.ui.mount(container, back, h('h1', { class: 'page-title client-title' }, C().fullName(c)), trashNote(c));
+        return;
+      }
       if (!c || c.deletedAt) {
         NG.ui.mount(container, back, NG.store.loaded('clients') && (NG.store.synced('clients') || c)
           ? h('div', { class: 'empty' }, h('div', { class: 'empty-title' }, 'Клієнта не знайдено'), h('p', { class: 'muted' }, 'Можливо, його видалили або посилання неправильне.'))
@@ -176,7 +192,8 @@ window.NG = window.NG || {};
             (c.tags || []).map((t) => h('span', { class: 'tag tag-plain' }, t)))),
         h('div', { class: 'client-head-actions' },
           NG.ui.button({ label: 'Редагувати', icon: 'pencil', onClick: () => NG.clientForm.open(c) }),
-          !c.problem ? NG.ui.button({ label: '«Проблемний»', icon: 'alert', className: 'btn-quiet', title: 'Позначити «проблемний»', onClick: () => setProblem(c) }) : null));
+          !c.problem ? NG.ui.button({ label: '«Проблемний»', icon: 'alert', className: 'btn-quiet', title: 'Позначити «проблемний»', onClick: () => setProblem(c) }) : null,
+          NG.ui.button({ label: 'Видалити', icon: 'trash', className: 'btn-quiet btn-delete', title: 'Видалити в кошик разом із замовленнями', onClick: () => NG.trash.deleteClient(NG.store.get('clients', id)) })));
 
       const ask = c.promoteAsk ? h('div', { class: 'callout callout-ask' }, NG.icon('info'),
         h('span', { class: 'callout-text' }, '1 вересня клієнт закінчив 4 курс. Вступив у магістратуру чи випустився?'),

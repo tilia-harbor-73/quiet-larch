@@ -6,7 +6,9 @@
    так база не перечитується при кожному відкритті (ТЗ 26.9). Розмір кешу
    не обмежений, щоб браузер не викидав із нього записи (js/core/store.js
    бере звідти все, що вже бачив, і дочитує з бази лише змінене).
-   Оновлено: 30.10.2026 · Етап 1, крок 2
+   Крок 5: fromIso() — мітка часу з дати копії (відновлення), batch() —
+   кілька записів одним пакетом (кошик, відновлення з копії).
+   Оновлено: 28.11.2026 · Етап 1, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -88,8 +90,14 @@ window.NG = window.NG || {};
   /** Мітка часу Firestore з мілісекунд (для запитів «змінено після…»). */
   function timestamp(ms) { return api.firebase.firestore.Timestamp.fromMillis(ms); }
 
+  /** Мітка часу Firestore з ISO-рядка (createdAt записів, відновлених з копії). */
+  function fromIso(iso) { return api.firebase.firestore.Timestamp.fromDate(new Date(iso)); }
+
+  /** Пакет записів (до 500 дій за раз). */
+  function batch() { return api.db.batch(); }
+
   NG.fb = {
-    configured, ready, loadSdk, serverTime, arrayUnion, timestamp,
+    configured, ready, loadSdk, serverTime, arrayUnion, timestamp, fromIso, batch,
     get api() { return api; },
     get projectId() { return config().projectId; }
   };

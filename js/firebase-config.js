@@ -8,7 +8,14 @@
 
    Бібліотека Firebase 12.19.0 (збірки «compat») — з jsDelivr з перевіркою
    цілісності файлів (integrity), як в особистій CRM.
-   Оновлено: 29.10.2026 · Етап 1, крок 1
+
+   googleClientId — номер вебклієнта Google («Web client (auto created by
+   Google Service)» у проєкті tilia-harbor) для вікна Google, через яке CRM
+   отримує доступ до Google Диска бізнес-акаунта (копії, ТЗ 24, рішення П8).
+   Теж НЕ секретний: секрет клієнта (Client secret) сюди не потрапляє й не
+   потрібен. Вікно Google працює лише з адреси, дозволеної в Google Cloud
+   (Authorized JavaScript origins: https://tilia-harbor-73.github.io).
+   Оновлено: 28.11.2026 · Етап 1, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -23,6 +30,8 @@ NG.FIREBASE = {
     messagingSenderId: '14542777363',
     appId: '1:14542777363:web:94ef6b416cc4c273c763e6'
   },
+  // Google Cloud → Google Auth Platform → Clients (вписано 28.11.2026)
+  googleClientId: '14542777363-eiubmd5h1nlal05rbf4ei25f5ef0dp90.apps.googleusercontent.com',
   sdkBase: 'https://cdn.jsdelivr.net/npm/firebase@12.19.0/',
   sdkFiles: [
     { name: 'firebase-app-compat.js', integrity: 'sha384-aUtWR1iCiOCHS8pn1nKNXMZm3I/eDrV63IXWXgE+mHHqJfYTWYV+jGk0sCXz57+U' },

@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- index.html — точка входу: каркас сторінки, стилі, скрипти.
-     Оновлено: 05.11.2026 · Етап 1, крок 4 -->
+     Оновлено: 28.11.2026 · Етап 1, крок 5 -->
 <html lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
 <head>
   <meta charset="utf-8">
@@ -56,6 +56,7 @@
   <link rel="stylesheet" href="css/clients.css">
   <link rel="stylesheet" href="css/orders.css">
   <link rel="stylesheet" href="css/order-work.css">
+  <link rel="stylesheet" href="css/copies.css">
 </head>
 <body>
   <div id="app"></div>
@@ -93,11 +94,18 @@
   <script src="js/notify.js"></script>
   <script src="js/search.js"></script>
   <script src="js/pwa.js"></script>
+  <!-- Копії на Google Диск, відновлення, кошик (крок 5) -->
+  <script src="js/backup/trash.js"></script>
+  <script src="js/backup/google.js"></script>
+  <script src="js/backup/sheet.js"></script>
+  <script src="js/backup/backup.js"></script>
+  <script src="js/backup/restore.js"></script>
   <script src="js/auth-screens.js"></script>
   <script src="js/shell.js"></script>
 
   <!-- Розділи -->
   <script src="js/pages/later.js"></script>
+  <script src="js/pages/copies.js"></script>
   <script src="js/pages/settings.js"></script>
   <script src="js/pages/clients.js"></script>
   <script src="js/pages/client-card.js"></script>
