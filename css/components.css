@@ -1,7 +1,9 @@
 /* ==========================================================================
    css/components.css — кнопки, поля, кружечки з ініціалами, налаштування,
    вікна, меню, сповіщення, екрани входу.
-   Оновлено: 29.10.2026 · Етап 1, крок 1
+   Крок 6 (телефон): вікна й шторки не заходять у безпечні зони екрана,
+   не більше двох коротких повідомлень одночасно, більші місця для пальця.
+   Оновлено: 28.11.2026 · Етап 1, крок 6
    ========================================================================== */
 
 /* ---------- Кнопки ---------- */
@@ -424,6 +426,17 @@
 
 @media (max-width: 899px) {
   .toasts, .pwa-bar { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 86px); }
+  .toasts { width: min(520px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))); }
+  .pwa-bar { width: min(560px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right))); }
+  /* Не більше двох коротких повідомлень одночасно — інакше вони закривають пів екрана */
+  .toasts .toast:nth-last-child(n+3) { display: none; }
+  /* Вікна не заходять під «острівець» угорі, смужку внизу й заокруглені краї */
+  .overlay {
+    padding: calc(env(safe-area-inset-top) + 12px) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  }
+  .modal { max-height: calc(100dvh - env(safe-area-inset-top) - 12px - max(12px, env(safe-area-inset-bottom))); padding: 22px 18px; }
+  .overlay-sheet { padding: calc(env(safe-area-inset-top) + 8px) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  .sheet { max-height: min(86dvh, calc(100dvh - env(safe-area-inset-top) - 8px)); }
   .set-row { grid-template-columns: 1fr; gap: 14px; padding: 22px 0; }
   .set-desc { max-width: none; }
   .page-title { font-size: 26px; }
@@ -497,3 +510,12 @@
 .pwa-bar, .toasts .toast { animation-name: fade-in; }
 @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
 @keyframes breathe { 50% { opacity: .55; transform: scale(.96); } }
+
+/* ---------- Сенсорний екран: кнопки й посилання під палець (крок 6) ----------
+   Видимий розмір майже не змінюється — більшає місце, куди можна натиснути. */
+@media (pointer: coarse) {
+  .segmented button { height: 38px; }
+  .link-btn { padding: 7px 4px; margin: -7px -4px; }
+  .toast-close { width: 36px; height: 36px; }
+  .search-input { min-height: 38px; }
+}

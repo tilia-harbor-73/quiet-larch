@@ -3,8 +3,12 @@
    спільні дані (клієнти, замовлення, сповіщення) і перехід курсу 1 вересня.
    Крок 5: кошик (видалення назавжди через 30 днів) і щоденна копія на
    Google Диск — теж коли хтось відкриває CRM (ТЗ 3.9).
+   Крок 6: перед запуском перевіряє, що сторінка зібрана з однієї версії
+   (ТЗ 1.8, рішення К6-2): якщо після оновлення відкрилась «змішана»
+   сторінка — сама перезавантажує її один раз, а якщо не допомогло —
+   показує «CRM оновилась не повністю · Оновити сторінку».
    Підключається останнім.
-   Оновлено: 28.11.2026 · Етап 1, крок 5
+   Оновлено: 28.11.2026 · Етап 1, крок 6
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -14,6 +18,66 @@ window.NG = window.NG || {};
   const root = document.getElementById('app');
   let shellOn = false;
   let dataOn = false;
+
+  // ---------- Сторінка з однієї версії (ТЗ 1.8, рішення К6-2) ----------
+  // Буває, що нова версія помічника у фоні вмикається посеред завантаження:
+  // index.html — від однієї версії, а скрипти — від іншої. Номер версії
+  // сторінки (<html data-ng-version>, його вписує instrumenty/make-sw.js)
+  // має збігатися з номером у js/pwa.js, і всі частини CRM мають бути на місці.
+  const PARTS = ['utils', 'icon', 'logo', 'ui', 'dict', 'fb', 'session', 'store', 'history', 'form', 'look', 'router',
+    'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderWorkForm', 'orderForm',
+    'notify', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
+    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderCard'];
+  const RELOAD_KEY = 'ng.mixedReload';
+
+  function mismatch() {
+    const missing = PARTS.filter((k) => !NG[k]);
+    if (missing.length) return 'бракує частин: ' + missing.join(', ');
+    const pageV = document.documentElement.getAttribute('data-ng-version');
+    if (pageV !== NG.pwa.VERSION) return `сторінка — ${pageV || 'без номера версії'}, частини — ${NG.pwa.VERSION}`;
+    return '';
+  }
+
+  /** Один раз перезавантажити сторінку; якщо щойно перезавантажували (або немає де це запам’ятати) — екран із кнопкою. */
+  function recover(why) {
+    console.warn('NewGen: сторінка зібрана з різних версій (' + why + ')');
+    let reloaded = false;
+    try {
+      const last = Number(sessionStorage.getItem(RELOAD_KEY)) || 0;
+      if (Date.now() - last > 60 * 1000) {
+        const mark = String(Date.now());
+        sessionStorage.setItem(RELOAD_KEY, mark);
+        if (sessionStorage.getItem(RELOAD_KEY) === mark) { reloaded = true; location.reload(); }
+      }
+    } catch (e) { /* немає сховища — без автоматичного перезавантаження, щоб не піти по колу */ }
+    if (reloaded) return;
+    // Без NG.ui: частини саме цієї версії може не бути
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-primary';
+    btn.textContent = 'Оновити сторінку';
+    btn.addEventListener('click', () => location.reload());
+    const card = document.createElement('div');
+    card.className = 'gate-card';
+    card.setAttribute('role', 'alert');
+    const title = document.createElement('h1');
+    title.className = 'gate-title';
+    title.textContent = 'CRM оновилась не повністю';
+    const text = document.createElement('p');
+    text.className = 'gate-text';
+    text.textContent = 'Частина сторінки — від попередньої версії. Онови сторінку. Якщо не допоможе — закрий CRM повністю й відкрий знову.';
+    const actions = document.createElement('div');
+    actions.className = 'gate-actions';
+    actions.appendChild(btn);
+    card.append(title, text, actions);
+    const gate = document.createElement('div');
+    gate.className = 'gate';
+    gate.appendChild(card);
+    if (root) root.replaceChildren(gate);
+  }
+
+  const why = mismatch();
+  if (why) { recover(why); return; }
 
   /** Спільні дані — щойно відомо, хто увійшов (ТЗ 3.9: автоматичні дії — коли хтось відкриває CRM). */
   function startData() {

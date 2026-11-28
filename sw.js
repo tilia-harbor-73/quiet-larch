@@ -13,29 +13,29 @@
    Блок між позначками нижче генерує скрипт instrumenty/make-sw.js: він рахує
    sha256 кожного файлу сайту. Будь-яка зміна файлу → новий sw.js → браузер
    помічає нову версію. Вручну цей блок не правити.
-   Оновлено: 28.11.2026 · Етап 1, крок 5 (автоматичний блок — instrumenty/make-sw.js)
+   Оновлено: 28.11.2026 · Етап 1, крок 6 (автоматичний блок — instrumenty/make-sw.js)
    ========================================================================== */
 'use strict';
 
 // ---- АВТОМАТИЧНИЙ БЛОК (instrumenty/make-sw.js) ----
-const VERSION = '2026.11.28-1';
-const BUILD = '71b919fd9cb6';
+const VERSION = '2026.11.28-2';
+const BUILD = '289e1069ec56';
 const FILES = {
   'css/base.css': '4c041eda5a3a1513',
-  'css/clients.css': '1a59a6a706690621',
-  'css/components.css': '26e6ad6a553b83ff',
-  'css/copies.css': '0a6d034ec43190cd',
-  'css/forms.css': '7a179bdb52b1b0cf',
-  'css/layout.css': '57e00f938f706500',
-  'css/order-work.css': 'c19b3e64c0dd4ea7',
-  'css/orders.css': 'e332539ab27b48ef',
+  'css/clients.css': '044f03be7e5be044',
+  'css/components.css': 'e6bd8829d7a54c8b',
+  'css/copies.css': 'd6d33f6e0ca42415',
+  'css/forms.css': '68d4e989540e2aa0',
+  'css/layout.css': '01a06b1614ae9a15',
+  'css/order-work.css': 'ebc827c6551fc167',
+  'css/orders.css': 'a95dfedde45b7b7d',
   'icons/apple-touch-icon.png': 'a0253179ca938ac3',
   'icons/icon-192.png': 'b8aeabad102b0394',
   'icons/icon-512.png': 'ea594dee9e605ffc',
   'icons/icon-maskable-512.png': '1fe217c64cfa2d7f',
   'icons/icon.svg': 'fba4f098f7cdc55b',
-  'index.html': '29b27897fade441c',
-  'js/app.js': '53aed9078a739e85',
+  'index.html': 'dbcf0621fd00dca1',
+  'js/app.js': '4578096d426705d8',
   'js/auth-screens.js': 'ff77b657ebaa4d55',
   'js/backup/backup.js': 'aea19157c5b378ce',
   'js/backup/google.js': 'f7a0f8c8d07b2cab',
@@ -70,7 +70,7 @@ const FILES = {
   'js/pages/order-work.js': 'f2500cbad6df1464',
   'js/pages/orders.js': '9447796642bbd0ed',
   'js/pages/settings.js': '17b36eee339b194e',
-  'js/pwa.js': 'f67775db324ae969',
+  'js/pwa.js': 'cb1b9f171cb9f6a0',
   'js/router.js': '40705de3cdd7b113',
   'js/search.js': 'ef15ef02f9c2939f',
   'js/shell.js': 'f9b9e7425c034f62',

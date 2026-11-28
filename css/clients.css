@@ -3,7 +3,9 @@
    картка клієнта, «Чому проблемний», історія змін, результати Ctrl K.
    Стиль — як макет «Темний 2.0»: частина блоків на картці, частина просто
    на фоні з тонкими лініями (ТЗ 2.1, 2.6).
-   Оновлено: 30.10.2026 · Етап 1, крок 2
+   Крок 6 (телефон): пошук і «Фільтри» — в один рядок, сортування — на всю
+   ширину (текст не обрізається); більші місця для пальця.
+   Оновлено: 28.11.2026 · Етап 1, крок 6
    ========================================================================== */
 
 /* ---------- Заголовок і панель ---------- */
@@ -245,9 +247,9 @@
   .page-head-row { align-items: center; }
   .page-head-row .page-sub { margin-top: 2px; }
   .list-toolbar { gap: 8px; }
-  .searchbox { flex-basis: 100%; }
-  .btn-filter { flex: 1; }
-  .select-sort { flex: 1; max-width: none; min-width: 0; }
+  .searchbox { flex: 1 1 180px; min-width: 0; }
+  .btn-filter { flex: 0 0 auto; }
+  .select-sort { flex: 1 1 100%; max-width: none; min-width: 0; }
 
   .client-row {
     grid-template-columns: 40px minmax(0, 1fr) auto;
@@ -272,4 +274,11 @@
   .client-col-side { order: -1; padding: 18px 16px 4px; }
   .kv { grid-template-columns: 118px minmax(0, 1fr); }
   .hist-time { margin-left: 0; flex-basis: 100%; padding-left: 29px; }
+}
+
+/* ---------- Сенсорний екран (крок 6) ---------- */
+@media (pointer: coarse) {
+  .back-link { padding: 8px 0; margin-top: -8px; margin-bottom: 10px; }
+  .kv-v a { padding: 6px 0; }
+  .chip-saved { height: 34px; }
 }

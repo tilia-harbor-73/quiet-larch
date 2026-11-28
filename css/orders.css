@@ -4,7 +4,9 @@
    оплати, форма (До сплати, поділ), меню статусу, сповіщення в дзвіночку,
    замовлення в картці клієнта й у Ctrl K.
    Стиль — як макет «Темний 2.0» (ТЗ 2.1, 2.6).
-   Оновлено: 05.11.2026 · Етап 1, крок 3
+   Крок 6 (телефон): у вузькому списку позначки «горить» — окремим рядком під
+   іменем (ім’я не стискається), довгий статус переноситься, кнопки більші.
+   Оновлено: 28.11.2026 · Етап 1, крок 6
    ========================================================================== */
 
 /* ---------- Вкладки й групи ---------- */
@@ -170,7 +172,17 @@
   .order-status { grid-area: status; }
   .order-dl { grid-area: dl; align-items: flex-end; font-size: 12.5px; }
   .order-hot { justify-content: flex-end; }
+  /* Позначки «горить» — окремим рядком на всю ширину: інакше колонка справа
+     розтягується й ім’я клієнта стискається до кількох літер */
+  .order-row.is-hot { grid-template-areas: 'exec main money' 'exec status dl' 'exec hot hot'; }
+  .order-row.is-hot .order-dl { display: contents; }
+  .order-row.is-hot .order-dl > .mono { grid-area: dl; justify-self: end; align-self: center; }
+  .order-row.is-hot .order-hot { grid-area: hot; justify-content: flex-start; }
 }
+/* Довгий статус у рядку («скасовано після початку роботи», «не відбулось · причина») — переноситься, а не обрізається */
+.order-status .ostatus { height: auto; min-height: 24px; padding-top: 3px; padding-bottom: 3px; line-height: 1.3; white-space: normal; }
+/* Позначка «горить» з довгим текстом переноситься всередині себе, а не вилазить за край */
+.order-hot .chip-hot { height: auto; min-height: 22px; padding-top: 2px; padding-bottom: 2px; line-height: 1.3; }
 
 .order-card { container-type: inline-size; container-name: ocard; }
 @container ocard (max-width: 880px) {
@@ -188,4 +200,10 @@
 @media (max-width: 899px) {
   .order-tabs { gap: 22px; margin-bottom: 16px; }
   .popover-notif { width: min(380px, calc(100vw - 16px)); }
+}
+
+/* ---------- Сенсорний екран (крок 6) ---------- */
+@media (pointer: coarse) {
+  .kv-v .segmented-form button { height: 36px; }
+  .client-link { padding: 6px 0; }
 }
