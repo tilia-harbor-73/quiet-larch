@@ -3,7 +3,9 @@
    • diff() — які поля змінилися (для запису в історію);
    • block() — блок «Історія змін» у картці (клієнта, далі — замовлення, задачі).
    Підписи полів і вигляд значень дає розділ (fields: { поле: { label, fmt } }).
-   Оновлено: 30.10.2026 · Етап 1, крок 2
+   З кроку 4 поле може бути вкладеним: 'stages.theory.done' (у prev — за шляхом,
+   у next — ключ як є).
+   Оновлено: 05.11.2026 · Етап 1, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -22,11 +24,12 @@ window.NG = window.NG || {};
     return v == null ? null : v;
   }
 
-  /** Змінені поля: diff(старий, новий, ['phone', 'course']) → [{ f, from, to }]. */
+  /** Змінені поля: diff(старий, новий, ['phone', 'course', 'stages.plan.deadline']) → [{ f, from, to }]. */
   function diff(prev, next, fields) {
     const out = [];
+    const get = (o, f) => (f.includes('.') ? NG.store.getPath(o, f) : o[f]);
     fields.forEach((f) => {
-      const a = prev ? prev[f] : null;
+      const a = prev ? get(prev, f) : null;
       const b = next[f];
       if (same(a, b) || (empty(a) && empty(b))) return;
       out.push({ f, from: cut(a), to: cut(b) });

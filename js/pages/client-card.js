@@ -4,7 +4,7 @@
    курс і питання після 4 курсу 9.5, особистий клієнт Марка 1.9,
    історія змін 1.5; замовлення клієнта, «Оплачено разом», нове замовлення
    й «Повторити замовлення» (8.6, рішення П6) — з кроку 3.
-   Оновлено: 05.11.2026 · Етап 1, крок 3
+   Оновлено: 05.11.2026 · Етап 1, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -140,7 +140,7 @@ window.NG = window.NG || {};
         kv('Оплачено разом', paid || null, '—')),
       h('div', { class: 'client-orders-actions' },
         NG.ui.button({ label: 'Замовлення', icon: 'plus', size: 'sm', variant: 'primary', onClick: () => NG.orderForm.open(null, { clientId: c.id }) }),
-        last ? NG.ui.button({ label: 'Повторити замовлення', icon: 'refresh', size: 'sm', title: 'Тип, хто виконує й хто привів — з останнього замовлення', onClick: () => NG.orderForm.open(null, NG.orders.repeatDraft(last)) }) : null),
+        last ? NG.ui.button({ label: 'Повторити замовлення', icon: 'refresh', size: 'sm', title: 'Тип, рівень і пакет (у наукової — тип і дисципліна), хто виконує й хто привів — з останнього замовлення', onClick: () => NG.orderForm.open(null, NG.orders.repeatDraft(last)) }) : null),
       list.length
         ? h('div', { class: 'order-list order-list-client', role: 'list' }, list.map((o) => NG.ordersUi.row(o, { inClient: true, now })))
         : h('p', { class: 'muted client-orders-empty' }, 'Замовлень і запитів ще немає.')));

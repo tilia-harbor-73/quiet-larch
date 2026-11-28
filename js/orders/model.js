@@ -16,8 +16,11 @@
      rulesAgreed — { date, version } або null (для особистих клієнтів не показується — К3-4)
      status (8.7), statusAt; cancelledAfterStart — скасовано після початку роботи;
      failReason (expensive | late | gone | other), failNote — чому «не відбулось»
-   Поля курсової/диплома й наукової (рівень, пакет, тема, «Здача до» тощо) — крок 4.
-   Оновлено: 05.11.2026 · Етап 1, крок 3
+   Поля курсової/диплома й наукової (рівень, пакет, тема, «Здача до», етапи,
+   дві частини тощо) — js/orders/work.js (крок 4). У повних пакетах бакалаврської
+   й магістерської ціна, знижка, поділ і статус оплати — у кожній частині
+   (parts.theory, parts.empirics, рішення К4-2), оплата має позначку part.
+   Оновлено: 05.11.2026 · Етап 1, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -26,6 +29,7 @@ window.NG = window.NG || {};
 
   const U = NG.utils;
   const C = () => NG.clients;
+  const W = () => NG.work;
 
   const KINDS = [
     { id: 'course', label: 'Курсова чи диплом', short: 'Курсова / диплом' },
@@ -100,8 +104,8 @@ window.NG = window.NG || {};
     const c = clientOf(o);
     return c && !c.deletedAt ? C().fullName(c) : 'Клієнт не знайдений';
   }
-  /** «Курсова / диплом · Коваль Олена Петрівна» */
-  const title = (o) => kindShort(o.kind) + ' · ' + clientName(o);
+  /** «3 курс standart · Коваль Олена Петрівна» (рівень і пакет, тип наукової — крок 4) */
+  const title = (o) => W().workLabel(o) + ' · ' + clientName(o);
 
   // ---------- Гроші ----------
   const round2 = (n) => Math.round(Number(n) * 100) / 100;
@@ -115,23 +119,52 @@ window.NG = window.NG || {};
   }
 
   /** «До сплати» = ціна − знижка, округлення вниз до цілого (26.2, К3-2). */
-  function toPay(o) {
-    if (o.price == null || o.price === '') return null;
-    const v = Number(o.price) - (Number(o.discount) || 0);
+  function toPayOne(x) {
+    if (!x || x.price == null || x.price === '') return null;
+    const v = Number(x.price) - (Number(x.discount) || 0);
     return Math.max(0, Math.floor(round2(v) + 1e-9));
   }
+  /** «До сплати» замовлення; у повних пакетах — разом за обидві частини (К4-2). part — лише одна частина. */
+  function toPay(o, part) {
+    if (part) return toPayOne(W().partOf(o, part));
+    if (!W().isTwoPart(o)) return toPayOne(o);
+    const a = W().PARTS.map((p) => toPayOne(W().partOf(o, p.id)));
+    return a.every((x) => x == null) ? null : a.reduce((s, x) => s + (x || 0), 0);
+  }
+  /** Ціна (і знижка) замовлення; у повних пакетах — сума частин. */
+  function priceOf(o, part) {
+    if (part) return W().partOf(o, part);
+    if (!W().isTwoPart(o)) return o;
+    const ps = W().PARTS.map((p) => W().partOf(o, p.id));
+    const sum = (k) => (ps.every((x) => x[k] == null || x[k] === '') ? null : round2(ps.reduce((a, x) => a + (Number(x[k]) || 0), 0)));
+    return { price: sum('price'), discount: sum('discount') };
+  }
+  /** Статус оплати; у повних пакетах — за частинами: обидві оплачені → «оплачено», жодної — «не оплачено», інакше — «частково». */
+  function payStatusOf(o, part) {
+    if (part) return W().partOf(o, part).payStatus || 'unpaid';
+    if (!W().isTwoPart(o)) return o.payStatus || 'unpaid';
+    const a = W().PARTS.map((p) => W().partOf(o, p.id).payStatus || 'unpaid');
+    if (a.every((x) => x === 'paid')) return 'paid';
+    if (a.every((x) => x === 'unpaid')) return 'unpaid';
+    return 'partial';
+  }
 
-  function paidSum(o) {
+  /** Оплачено: { USD, UAH }; part — лише оплати цієї частини. */
+  function paidSum(o, part) {
     const sum = { USD: 0, UAH: 0 };
-    (o.payments || []).forEach((p) => { if (p && sum[p.currency] != null) sum[p.currency] = round2(sum[p.currency] + (Number(p.amount) || 0)); });
+    (o.payments || []).forEach((p) => {
+      if (!p || sum[p.currency] == null || (part && p.part !== part)) return;
+      sum[p.currency] = round2(sum[p.currency] + (Number(p.amount) || 0));
+    });
     return sum;
   }
 
-  function splitSum(o) {
-    const s = o.split || {};
+  /** Поділ: x — замовлення або частина ({ split }). */
+  function splitSum(x) {
+    const s = x.split || {};
     return round2((Number(s.marko) || 0) + (Number(s.nazik) || 0) + (Number(s.cash) || 0));
   }
-  const hasSplit = (o) => !!(o.split && ['marko', 'nazik', 'cash'].some((k) => o.split[k] != null && o.split[k] !== ''));
+  const hasSplit = (x) => !!(x && x.split && ['marko', 'nazik', 'cash'].some((k) => x.split[k] != null && x.split[k] !== ''));
 
   /** Оцінка у відсотках: 14 з 15 → 93.3 (20.3). */
   function gradePct(o) {
@@ -142,29 +175,60 @@ window.NG = window.NG || {};
 
   // ---------- «Горить» (2.8, рішення К3-6) ----------
   const H48 = 48 * 3600 * 1000;
+  const WORDS = ['сьогодні', 'завтра', 'післязавтра'];
+
+  /** Дедлайн у найближчі 48 годин чи прострочений: { id, text } або null. pre — «теорія: ». */
+  function deadlineHot(date, time, now, pre) {
+    const days = U.daysBetween(U.kyivDay(now), date);
+    const p = pre || '';
+    if (time) {
+      const left = U.kyivMoment(date, time) - now;
+      if (left < 0) return { id: 'overdue', text: p + 'прострочено' };
+      if (left <= H48) return { id: 'soon', text: `${p}дедлайн ${WORDS[days] || U.dateShort(date)} о ${time}` };
+      return null;
+    }
+    if (days < 0) return { id: 'overdue', text: p + 'прострочено' };
+    if (days <= 2) return { id: 'soon', text: p + 'дедлайн ' + WORDS[days] };
+    return null;
+  }
+  const unpaidText = (st, pre) => (pre || '') + (st === 'partial' ? 'оплачено частково' : 'не оплачено');
 
   /**
-   * Чому замовлення «горить»: [{ id: 'overdue' | 'soon' | 'unpaid', text }].
+   * Чому замовлення «горить»: [{ id: 'overdue' | 'soon' | 'unpaid' | 'urgent', text }].
    * • дедлайн у найближчі 48 годин (дата без часу — сьогодні, завтра чи післязавтра) або прострочений —
-   *   поки роботу ще не здано;
-   * • не оплачено — роботу здано, а оплати ще немає (або оплачено частково).
+   *   поки роботу ще не здано; у повних пакетах так само й дедлайн теорії, поки її не здано (8.4);
+   * • не оплачено — роботу здано, а оплати ще немає (або оплачено частково); у повних пакетах —
+   *   окремо теорія (щойно етап «теорія» виконано) й емпірика (статус «здано»);
+   * • «терміново» / «дуже терміново» — терміновість наукової, поки роботу не здано (2.8, 8.5).
    */
   function hot(o, nowIn) {
     const now = nowIn == null ? Date.now() : nowIn;
     const out = [];
-    if (TO_SUBMIT.includes(o.status) && o.deadline) {
-      const today = U.kyivDay(now);
-      const days = U.daysBetween(today, o.deadline);
-      const words = ['сьогодні', 'завтра', 'післязавтра'];
-      if (o.deadlineTime) {
-        const left = U.kyivMoment(o.deadline, o.deadlineTime) - now;
-        if (left < 0) out.push({ id: 'overdue', text: 'прострочено' });
-        else if (left <= H48) out.push({ id: 'soon', text: `дедлайн ${words[days] || U.dateShort(o.deadline)} о ${o.deadlineTime}` });
-      } else if (days < 0) out.push({ id: 'overdue', text: 'прострочено' });
-      else if (days <= 2) out.push({ id: 'soon', text: 'дедлайн ' + words[days] });
+    const two = W().isTwoPart(o);
+    if (TO_SUBMIT.includes(o.status)) {
+      if (two && !W().partDone(o, 'theory') && W().partDeadline(o, 'theory')) {
+        const x = deadlineHot(W().partDeadline(o, 'theory'), '', now, 'теорія: ');
+        if (x) out.push(x);
+      }
+      if (o.deadline) {
+        const x = deadlineHot(o.deadline, o.deadlineTime, now, two ? 'емпірика: ' : '');
+        if (x) out.push(x);
+      }
+      if (o.kind === 'science' && (o.urgency === 'urgent' || o.urgency === 'very')) out.push({ id: 'urgent', text: W().label(W().URGENCY, o.urgency) });
     }
-    if (o.status === 'submitted' && o.payStatus !== 'paid') out.push({ id: 'unpaid', text: o.payStatus === 'partial' ? 'оплачено частково' : 'не оплачено' });
+    if (two) {
+      const th = payStatusOf(o, 'theory');
+      if (W().partDone(o, 'theory') && th !== 'paid' && (TO_SUBMIT.includes(o.status) || o.status === 'submitted')) out.push({ id: 'unpaid', text: unpaidText(th, 'теорія: ') });
+      const em = payStatusOf(o, 'empirics');
+      if (o.status === 'submitted' && em !== 'paid') out.push({ id: 'unpaid', text: unpaidText(em, 'емпірика: ') });
+    } else if (o.status === 'submitted' && payStatusOf(o) !== 'paid') out.push({ id: 'unpaid', text: unpaidText(payStatusOf(o)) });
     return out;
+  }
+
+  /** Найближчий дедлайн для списку: у повних пакетах, поки теорію не здано, — дедлайн теорії. */
+  function nextDeadline(o) {
+    if (W().isTwoPart(o) && !W().partDone(o, 'theory') && W().partDeadline(o, 'theory')) return { date: W().partDeadline(o, 'theory'), time: '', part: 'theory' };
+    return { date: o.deadline || '', time: o.deadlineTime || '', part: W().isTwoPart(o) ? 'empirics' : null };
   }
 
   // ---------- Розділ «Замовлення»: вкладки й групи (К3-5) ----------
@@ -181,12 +245,12 @@ window.NG = window.NG || {};
     return 'toSubmit';
   }
 
-  const dlKey = (o) => (o.deadline ? o.deadline + ' ' + (o.deadlineTime || '23:59') : '9999');
+  const dlKey = (o) => { const d = nextDeadline(o); return d.date ? d.date + ' ' + (d.time || '23:59') : '9999'; };
   const byDeadline = (a, b) => dlKey(a).localeCompare(dlKey(b)) || String(b.recordDate || '').localeCompare(String(a.recordDate || ''));
   const byRecordDesc = (a, b) => String(b.recordDate || '').localeCompare(String(a.recordDate || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
   const byStatusAtDesc = (a, b) => String(b.statusAt || b.updatedAt || '').localeCompare(String(a.statusAt || a.updatedAt || ''));
   /** Здано: спершу неоплачені, далі за дедлайном. */
-  const byDone = (a, b) => (a.status === 'submitted' && a.payStatus !== 'paid' ? 0 : 1) - (b.status === 'submitted' && b.payStatus !== 'paid' ? 0 : 1) || byDeadline(a, b);
+  const byDone = (a, b) => (a.status === 'submitted' && payStatusOf(a) !== 'paid' ? 0 : 1) - (b.status === 'submitted' && payStatusOf(b) !== 'paid' ? 0 : 1) || byDeadline(a, b);
 
   /** «Замовлення в роботі» — будь-яке незавершене (рішення П4): для лічильника в меню. */
   const inWork = (o) => C().IN_WORK.includes(o.status);
@@ -200,25 +264,31 @@ window.NG = window.NG || {};
   function lastOrder(clientId) {
     return ofClient(clientId).find((o) => o.status !== 'failed') || null;
   }
-  /** Що бере «Повторити замовлення» (рішення П6): тип, виконавця, «хто привів»; решта порожня. Рівень і пакет — крок 4. */
+  /**
+   * Що бере «Повторити замовлення» (рішення П6): тип, рівень і пакет (для наукової — тип і дисципліну),
+   * виконавця, «хто привів»; дати, ціна, тема, етапи, оплата й оцінка — порожні.
+   */
   function repeatDraft(o) {
-    return { clientId: o.clientId, kind: o.kind, executor: o.executor, broughtBy: o.broughtBy, referrerId: o.referrerId || null, repeatOf: o.id };
+    const d = { clientId: o.clientId, kind: o.kind, executor: o.executor, broughtBy: o.broughtBy, referrerId: o.referrerId || null, repeatOf: o.id };
+    if (o.kind === 'course') Object.assign(d, { level: o.level || '', pkg: o.pkg || '' });
+    if (o.kind === 'science') Object.assign(d, { sciType: o.sciType || '', sciTypeNote: o.sciType === 'other' ? o.sciTypeNote || '' : '', discipline: o.discipline || '' });
+    return d;
   }
 
   // ---------- Пошук (Ctrl K) ----------
-  /** Кожне слово має знайтися: у клієнті (ім’я, група, Telegram, телефон, пошта), темі, типі чи статусі. */
+  /** Кожне слово має знайтися: у клієнті (ім’я, група, Telegram, телефон, пошта), темі, типі, рівні й пакеті, дисципліні чи статусі. */
   function matches(o, query) {
     const q = U.norm(query);
     if (!q) return true;
     const c = clientOf(o);
-    const own = U.norm([kindLabel(o.kind), kindShort(o.kind), statusText(o), o.topic].filter(Boolean).join(' | '));
+    const own = U.norm([kindLabel(o.kind), kindShort(o.kind), W().workLabel(o), W().pkgNote(o.level, o.pkg), statusText(o), o.topic, o.discipline].filter(Boolean).join(' | '));
     return q.split(' ').every((w) => own.includes(w) || (c && !c.deletedAt && C().matches(c, w, [o])));
   }
 
   NG.orders = {
     KINDS, FLOW, SIDE, STATUSES, FAIL_REASONS, PAY, CURRENCIES, DEFAULT_CURRENCY, RULES_VERSIONS, TO_SUBMIT, DONE, ARCHIVE,
     label, kindLabel, kindShort, ruleLabel, statusText, clientOf, isPersonal, clientName, title,
-    round2, parseAmount, toPay, paidSum, splitSum, hasSplit, gradePct, hot, tabOf, groupOf,
+    round2, parseAmount, toPay, toPayOne, priceOf, payStatusOf, paidSum, splitSum, hasSplit, gradePct, hot, nextDeadline, tabOf, groupOf,
     byDeadline, byRecordDesc, byStatusAtDesc, byDone, inWork, inWorkCount, ofClient, lastOrder, repeatDraft, matches
   };
 })(window.NG);

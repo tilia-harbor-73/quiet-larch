@@ -7,7 +7,9 @@
    «Горить» (2.8): дедлайн у найближчі 48 годин, прострочене, не оплачено (К3-6).
    Лічильник біля «Замовлень» у меню — скільки в роботі (рішення П4).
    Картка замовлення — js/pages/order-card.js (адреса #/orders/<id>).
-   Оновлено: 05.11.2026 · Етап 1, крок 3
+   Крок 4: назва — рівень і пакет (тип наукової); у повних пакетах, поки теорію
+   не здано, у рядку — дедлайн теорії; статус оплати — за частинами.
+   Оновлено: 05.11.2026 · Етап 1, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -38,12 +40,19 @@ window.NG = window.NG || {};
     if (!o.deadline) return null;
     return U.dateShort(o.deadline) + (o.deadlineTime ? ', ' + o.deadlineTime : '');
   }
+  /** Для списку: найближчий дедлайн; у повних пакетах — «теорія 12.12», поки теорію не здано. */
+  function nextDeadlineText(o) {
+    const d = O().nextDeadline(o);
+    if (!d.date) return null;
+    return (d.part === 'theory' ? 'теорія ' : '') + U.dateShort(d.date) + (d.time ? ', ' + d.time : '');
+  }
 
   function payLine(o) {
     const pay = O().toPay(o);
+    const st = O().payStatusOf(o);
     return [
       h('span', { class: 'mono' }, pay == null ? '—' : U.money(pay, o.currency)),
-      h('span', { class: 'order-pay order-pay-' + (o.payStatus || 'unpaid') }, O().label(O().PAY, o.payStatus || 'unpaid'))
+      h('span', { class: 'order-pay order-pay-' + st }, O().label(O().PAY, st))
     ];
   }
 
@@ -54,10 +63,11 @@ window.NG = window.NG || {};
     const hot = O().hot(o, now);
     const c = O().clientOf(o);
     const main = op.inClient
-      ? [h('span', { class: 'order-client' }, O().kindLabel(o.kind)),
-        h('span', { class: 'order-sub' }, 'записано ' + U.dateShort(o.recordDate))]
+      ? [h('span', { class: 'order-client' }, NG.work.workLabel(o)),
+        h('span', { class: 'order-sub' }, [o.topic ? '«' + o.topic + '»' : '', 'записано ' + U.dateShort(o.recordDate)].filter(Boolean).join(' · '))]
       : [h('span', { class: 'order-client' }, O().clientName(o), c && c.personal ? h('span', { class: 'tag-personal', title: 'Особистий клієнт Марка' }, 'особистий') : null),
-        h('span', { class: 'order-sub' }, O().kindShort(o.kind) + ' · записано ' + U.dateShort(o.recordDate))];
+        h('span', { class: 'order-sub' }, NG.work.workLabel(o) + ' · записано ' + U.dateShort(o.recordDate))];
+    const dl = nextDeadlineText(o);
     return h('a', {
       class: 'order-row' + (hot.length ? ' is-hot' : '') + (o.status === 'postponed' ? ' is-dim' : ''),
       href: '#/orders/' + o.id, dataset: { id: o.id }
@@ -66,7 +76,7 @@ window.NG = window.NG || {};
     h('span', { class: 'order-main' }, main),
     h('span', { class: 'order-status' }, statusChip(o)),
     h('span', { class: 'order-dl' },
-      h('span', { class: 'mono' + (o.deadline ? '' : ' muted') }, deadlineText(o) || 'без дедлайну'),
+      h('span', { class: 'mono' + (dl ? '' : ' muted') }, dl || 'без дедлайну'),
       hot.length ? h('span', { class: 'order-hot' }, hotChips(hot)) : null),
     h('span', { class: 'order-money' }, payLine(o)));
   }
@@ -159,5 +169,5 @@ window.NG = window.NG || {};
   }
 
   NG.router.register('orders', { render });
-  NG.ordersUi = { row, statusChip, hotChips, deadlineText, payLine, updateNav };
+  NG.ordersUi = { row, statusChip, hotChips, deadlineText, nextDeadlineText, payLine, updateNav };
 })(window.NG);

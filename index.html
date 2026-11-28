@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- index.html — точка входу: каркас сторінки, стилі, скрипти.
-     Оновлено: 05.11.2026 · Етап 1, крок 3 -->
+     Оновлено: 05.11.2026 · Етап 1, крок 4 -->
 <html lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
 <head>
   <meta charset="utf-8">
@@ -55,6 +55,7 @@
   <link rel="stylesheet" href="css/forms.css">
   <link rel="stylesheet" href="css/clients.css">
   <link rel="stylesheet" href="css/orders.css">
+  <link rel="stylesheet" href="css/order-work.css">
 </head>
 <body>
   <div id="app"></div>
@@ -81,8 +82,11 @@
   <script src="js/clients/rollover.js"></script>
   <script src="js/clients/form.js"></script>
 
-  <!-- Замовлення: розрахунки, форма -->
+  <!-- Замовлення: поля під тип (курсова, наукова), розрахунки, форма -->
+  <script src="js/orders/work.js"></script>
   <script src="js/orders/model.js"></script>
+  <script src="js/orders/form-money.js"></script>
+  <script src="js/orders/form-work.js"></script>
   <script src="js/orders/form.js"></script>
 
   <!-- Спільні частини -->
@@ -98,6 +102,7 @@
   <script src="js/pages/clients.js"></script>
   <script src="js/pages/client-card.js"></script>
   <script src="js/pages/orders.js"></script>
+  <script src="js/pages/order-work.js"></script>
   <script src="js/pages/order-card.js"></script>
 
   <!-- Запуск (завжди останній) -->

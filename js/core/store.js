@@ -19,7 +19,9 @@
 
    Зміни показуються на екрані одразу, не чекаючи відповіді бази; без
    інтернету вони чекають у Firestore і надсилаються, щойно з’явиться зв’язок.
-   Оновлено: 05.11.2026 · Етап 1, крок 3
+   З кроку 4: у update() ключ із крапкою ('stages.theory.done') змінює лише
+   вкладене поле — як update() у Firestore, щоб не затерти сусідні поля.
+   Оновлено: 05.11.2026 · Етап 1, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -189,6 +191,17 @@ window.NG = window.NG || {};
     return ref.id;
   }
 
+  /** Поле за шляхом: 'parts.theory.price' — вкладене (вкладені об’єкти копіюються, не змінюються). */
+  function setPath(obj, key, val) {
+    if (!key.includes('.')) { obj[key] = val; return; }
+    const ks = key.split('.');
+    let o = obj;
+    ks.slice(0, -1).forEach((k) => { o[k] = o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]) ? Object.assign({}, o[k]) : {}; o = o[k]; });
+    o[ks[ks.length - 1]] = val;
+  }
+  /** Значення за шляхом: getPath(o, 'parts.theory.price'). */
+  const getPath = (obj, key) => key.split('.').reduce((a, k) => (a == null ? undefined : a[k]), obj);
+
   /**
    * Змінити поля запису й додати запис в історію (hist може бути масивом).
    * opts.union = { поле: [елементи] } — додати до масиву, не затираючи
@@ -208,12 +221,14 @@ window.NG = window.NG || {};
       local[k] = (Array.isArray(cur[k]) ? cur[k] : []).concat(union[k]);
     });
     if (hs.length) remote.history = NG.fb.arrayUnion(...hs);
-    st.map.set(id, Object.assign({}, cur, local, { updatedAt: now, updatedBy: me, history: (cur.history || []).concat(hs) }));
+    const next = Object.assign({}, cur);
+    Object.keys(local).forEach((k) => setPath(next, k, local[k]));
+    st.map.set(id, Object.assign(next, { updatedAt: now, updatedBy: me, history: (cur.history || []).concat(hs) }));
     emit(st);
     const p = NG.fb.api.db.collection(name).doc(id).update(remote);
     p.catch((e) => { writeError(e, 'зміни'); reread(name, id); });
     return p;
   }
 
-  NG.store = { open, stopAll, list, get, on, loaded, synced, error, entry, create, update, plain };
+  NG.store = { open, stopAll, list, get, on, loaded, synced, error, entry, create, update, plain, getPath, setPath };
 })(window.NG);

@@ -22,8 +22,8 @@
    closed, postponed, cancelled, failed — 8.7), cancelledAfterStart,
    recordDate (дата запису), kind (course — курсова чи диплом, science —
    наукова), payments ([{ amount, currency, … }]); dueBy («Здача до») і
-   topic (тема) — з кроку 4.
-   Оновлено: 05.11.2026 · Етап 1, крок 3
+   topic (тема) — з кроку 4 (js/orders/work.js).
+   Оновлено: 05.11.2026 · Етап 1, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -128,13 +128,17 @@ window.NG = window.NG || {};
     return { count, orderScale, activity, lastContact, inWork, problem: !!c.problem, kinds, paid: paidOf(orders) };
   }
 
-  /** «Кому скоро курсова» (9.7, рішення П16): курсову здали, нової ще немає. */
+  /**
+   * «Кому скоро курсова» (9.7, рішення П16): курсову здали, нової ще немає.
+   * У повних пакетах бакалаврської й магістерської — за датою здачі всієї роботи, а не теорії (К4-1).
+   */
   function soonCourse(c, ordersIn, todayIn) {
     if (c.course === 'grad') return false;
     const today = todayIn || U.today();
+    const due = (o) => (NG.work ? NG.work.dueFinal(o) : o.dueBy);
     const course = (ordersIn || ordersOf(c.id)).filter((o) => !o.deletedAt && o.kind === 'course' && o.dueBy);
-    const had = course.some((o) => counted(o) && o.dueBy < today);
-    const ahead = course.some((o) => o.status !== 'failed' && o.status !== 'cancelled' && o.dueBy >= today);
+    const had = course.some((o) => counted(o) && due(o) < today);
+    const ahead = course.some((o) => o.status !== 'failed' && o.status !== 'cancelled' && due(o) >= today);
     return had && !ahead;
   }
 

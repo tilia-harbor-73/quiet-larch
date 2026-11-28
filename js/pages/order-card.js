@@ -5,7 +5,10 @@
    клік на клієнта — його картка (8.2, 9.1), історія змін 1.5.
    Поза ТЗ, за згодою Марка (05.11.2026): підказка, якщо оплачено не стільки,
    скільки «До сплати» (у вікні оплати й у картці), — нічого не блокує.
-   Оновлено: 05.11.2026 · Етап 1, крок 3
+   Крок 4: блоки «Робота», «Етапи», «Респонденти» — js/pages/order-work.js;
+   у повних пакетах гроші, статус оплати й оплати — окремо для теорії й
+   емпірики (8.4, рішення К4-2); «Здача до» й «Тема й методичка» — збоку.
+   Оновлено: 05.11.2026 · Етап 1, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -18,14 +21,22 @@ window.NG = window.NG || {};
   const O = () => NG.orders;
   const C = () => NG.clients;
   const UI = () => NG.ordersUi;
+  const W = () => NG.work;
+  const partName = (p) => (p === 'theory' ? 'теорії' : p === 'empirics' ? 'емпірики' : '');
 
   const HIST_TYPES = {
     create: (e) => (e.repeatOf ? 'створив замовлення («Повторити замовлення»)' : 'створив замовлення'),
     edit: () => 'змінив',
     status: () => 'змінив статус',
-    'pay-status': () => 'змінив статус оплати',
-    'payment-add': (e) => `записав оплату ${U.money(e.payment.amount, e.payment.currency)} від ${U.dateShort(e.payment.date)}`,
-    'payment-remove': (e) => `видалив запис оплати ${U.money(e.payment.amount, e.payment.currency)} від ${U.dateShort(e.payment.date)}`
+    'pay-status': (e) => 'змінив статус оплати' + (e.part ? ' ' + partName(e.part) : ''),
+    'payment-add': (e) => `записав оплату ${U.money(e.payment.amount, e.payment.currency)} від ${U.dateShort(e.payment.date)}` + (e.payment.part ? ` (${W().label(W().PARTS, e.payment.part).toLowerCase()})` : ''),
+    'payment-remove': (e) => `видалив запис оплати ${U.money(e.payment.amount, e.payment.currency)} від ${U.dateShort(e.payment.date)}` + (e.payment.part ? ` (${W().label(W().PARTS, e.payment.part).toLowerCase()})` : ''),
+    stage: (e) => {
+      const c = (e.changes || [])[0] || {};
+      const name = W().stageLabel(e.stage);
+      return c.to ? `позначив етап «${name}» виконаним` : `зняв «виконано» з етапу «${name}»`;
+    },
+    respondents: () => 'змінив кількість респондентів'
   };
 
   function section(title, body, opts) {
@@ -122,11 +133,11 @@ window.NG = window.NG || {};
    * Що сказати про суму оплат: null — нічого; інакше { text, warn }.
    * extra — нова оплата, яку ще записують (у вікні оплати); status — статус оплати, який обрано.
    */
-  function payHint(o, extra, status) {
-    const pay = O().toPay(o);
+  function payHint(o, extra, status, part) {
+    const pay = O().toPay(o, part);
     if (pay == null) return null;
     const cur = o.currency;
-    const list = (o.payments || []).concat(extra ? [extra] : []);
+    const list = (o.payments || []).filter((p) => !part || p.part === part).concat(extra ? [extra] : []);
     if (!list.length) return null;
     const got = O().round2(list.filter((p) => p.currency === cur).reduce((a, p) => a + (Number(p.amount) || 0), 0));
     const other = list.some((p) => p.currency !== cur);
@@ -148,31 +159,37 @@ window.NG = window.NG || {};
   }
 
   // ---------- Оплата (К3-3) ----------
-  function setPayStatus(o, to) {
-    if (to === (o.payStatus || 'unpaid')) return;
-    NG.store.update('orders', o.id, { payStatus: to }, NG.store.entry('pay-status', [{ f: 'payStatus', from: o.payStatus || 'unpaid', to }]));
+  /** Статус оплати замовлення або частини (part — theory | empirics, 8.4). */
+  function setPayStatus(o, to, part) {
+    const from = O().payStatusOf(o, part);
+    if (to === from) return;
+    const f = part ? `parts.${part}.payStatus` : 'payStatus';
+    NG.store.update('orders', o.id, { [f]: to }, NG.store.entry('pay-status', [{ f, from, to }], part ? { part } : null));
   }
 
-  function openPayment(o) {
-    const pay = O().toPay(o);
+  function openPayment(o, part) {
+    const pay = O().toPay(o, part);
     const amount = F.input({ name: 'payAmount', inputmode: 'decimal', placeholder: pay != null ? String(pay) : 'напр., 152', 'data-autofocus': '' });
     const currency = F.segmented({ value: o.currency || 'USD', options: [{ id: 'USD', label: '$ долари' }, { id: 'UAH', label: 'грн гривні' }], label: 'Валюта', onChange: guess });
     const date = F.input({ type: 'date', name: 'payDate', value: U.today() });
     const status = F.segmented({ value: '', options: O().PAY.filter((x) => x.id !== 'unpaid'), label: 'Статус оплати', onChange: () => { if (toPaid) toPaid.hidden = status.value !== 'paid'; hint(); } });
+    // У повних пакетах замовлення «оплачено», коли оплачені обидві частини
+    const other = part ? (part === 'theory' ? 'empirics' : 'theory') : null;
+    const lastPart = !part || O().payStatusOf(o, other) === 'paid';
     const hintBox = h('div', { class: 'pay-hint-box' });
     function hint() {
       const a = O().parseAmount(amount.value);
-      NG.ui.mount(hintBox, a == null || isNaN(a) || !(a > 0) ? null : hintEl(payHint(o, { amount: a, currency: currency.value }, status.value)));
+      NG.ui.mount(hintBox, a == null || isNaN(a) || !(a > 0) ? null : hintEl(payHint(o, { amount: a, currency: currency.value, part }, status.value, part)));
     }
     const fA = F.field({ label: 'Сума', control: amount, required: true });
     const fD = F.field({ label: 'Дата оплати', control: date, required: true });
     const fS = F.field({ label: 'Статус оплати після цього', control: status, required: true, hint: 'CRM підказує за сумою; перевір.' });
-    const toPaid = o.status === 'submitted' ? F.checkbox({ label: 'Перевести замовлення в статус «оплачено»', checked: true }) : null;
+    const toPaid = o.status === 'submitted' && lastPart ? F.checkbox({ label: 'Перевести замовлення в статус «оплачено»', checked: true }) : null;
     function guess() {
       const a = O().parseAmount(amount.value);
       if (a == null || isNaN(a)) return;
       const cur = currency.value;
-      const sum = O().round2((O().paidSum(o)[cur] || 0) + a);
+      const sum = O().round2((O().paidSum(o, part)[cur] || 0) + a);
       status.value = pay != null && cur === o.currency && sum >= pay ? 'paid' : 'partial';
       if (toPaid) toPaid.hidden = status.value !== 'paid';
       hint();
@@ -186,20 +203,22 @@ window.NG = window.NG || {};
       if (!date.value) { fD.setError('Вкажи дату оплати.'); return; }
       if (!status.value) { fS.setError('Обери статус оплати.'); return; }
       const me = NG.session.state.person;
-      const p = { id: U.uid(), amount: a, currency: currency.value, date: date.value, by: me, at: new Date().toISOString() };
+      const p = Object.assign({ id: U.uid(), amount: a, currency: currency.value, date: date.value, by: me, at: new Date().toISOString() }, part ? { part } : {});
       const changes = {};
       const diff = [];
-      if (status.value !== (o.payStatus || 'unpaid')) { changes.payStatus = status.value; diff.push({ f: 'payStatus', from: o.payStatus || 'unpaid', to: status.value }); }
+      const f = part ? `parts.${part}.payStatus` : 'payStatus';
+      const from = O().payStatusOf(o, part);
+      if (status.value !== from) { changes[f] = status.value; diff.push({ f, from, to: status.value }); }
       if (toPaid && status.value === 'paid' && toPaid.input.checked) {
         changes.status = 'paid'; changes.statusAt = p.at;
         diff.push({ f: 'status', from: o.status, to: 'paid' });
       }
-      NG.store.update('orders', o.id, changes, NG.store.entry('payment-add', diff.length ? diff : null, { payment: { amount: p.amount, currency: p.currency, date: p.date } }), { union: { payments: [p] } });
+      NG.store.update('orders', o.id, changes, NG.store.entry('payment-add', diff.length ? diff : null, { payment: Object.assign({ amount: p.amount, currency: p.currency, date: p.date }, part ? { part } : {}) }), { union: { payments: [p] } });
       m.close();
       NG.ui.toast('Оплату записано.');
     };
     const m = NG.ui.modal({
-      title: 'Записати оплату', className: 'modal-form modal-narrow',
+      title: part ? 'Записати оплату ' + partName(part) : 'Записати оплату', className: 'modal-form modal-narrow',
       text: pay != null ? `До сплати — ${U.money(pay, o.currency)}. Хто взяв гроші, курс НБУ й поділ — на етапі 3.` : 'Хто взяв гроші, курс НБУ й поділ — на етапі 3.',
       body: h('form', { class: 'form', novalidate: true, onSubmit: (e) => { e.preventDefault(); save(); } },
         h('div', { class: 'form-grid' }, fA.el, F.field({ label: 'Валюта', control: currency }).el, fD.el), hintBox, fS.el, toPaid,
@@ -217,26 +236,29 @@ window.NG = window.NG || {};
     if (!ok) return;
     const cur = NG.store.get('orders', o.id) || o;
     NG.store.update('orders', o.id, { payments: (cur.payments || []).filter((x) => x.id !== p.id) },
-      NG.store.entry('payment-remove', null, { payment: { amount: p.amount, currency: p.currency, date: p.date } }));
+      NG.store.entry('payment-remove', null, { payment: Object.assign({ amount: p.amount, currency: p.currency, date: p.date }, p.part ? { part: p.part } : {}) }));
   }
 
   // ---------- Блоки ----------
-  function money(o) {
+  /** Рядки грошей замовлення (part не вказано) або частини повного пакета (part — theory | empirics). */
+  function moneyRows(o, part) {
     const cur = o.currency;
-    const pay = O().toPay(o);
-    const split = O().hasSplit(o) ? h('span', { class: 'split-line' },
+    const x = part ? W().partOf(o, part) : o;
+    const pay = O().toPay(o, part);
+    const split = O().hasSplit(x) ? h('span', { class: 'split-line' },
       ['marko', 'nazik', 'cash'].map((k) => h('span', { class: 'split-part' }, k === 'cash' ? 'Каса' : NG.dict.people[k].name, ' ',
-        h('span', { class: 'mono' }, o.split[k] == null ? '—' : U.money(o.split[k], cur))))) : null;
-    const sum = O().splitSum(o);
-    const payments = (o.payments || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    const paid = O().paidSum(o);
-    const payBtn = NG.ui.button({ label: 'Записати оплату', icon: 'plus', size: 'sm', onClick: () => openPayment(o) });
-    return section('Гроші', h('div', { class: 'kv-list' },
-      kv('Ціна', o.price != null ? h('span', { class: 'mono' }, U.money(o.price, cur)) : null, 'ще не вказано'),
-      o.discount ? kv('Знижка', h('span', null, h('span', { class: 'mono' }, '−' + U.money(o.discount, cur)), o.discountFor ? h('span', { class: 'muted' }, ' · ' + o.discountFor) : null)) : null,
+        h('span', { class: 'mono' }, x.split[k] == null ? '—' : U.money(x.split[k], cur))))) : null;
+    const sum = O().splitSum(x);
+    const payments = (o.payments || []).filter((p) => (part ? p.part === part : !p.part || !W().isTwoPart(o))).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const paid = O().paidSum(o, part);
+    const st = O().payStatusOf(o, part);
+    const payBtn = NG.ui.button({ label: 'Записати оплату', icon: 'plus', size: 'sm', className: part ? 'pay-btn-' + part : '', onClick: () => openPayment(NG.store.get('orders', o.id) || o, part) });
+    return [
+      kv('Ціна', x.price != null ? h('span', { class: 'mono' }, U.money(x.price, cur)) : null, 'ще не вказано'),
+      x.discount ? kv('Знижка', h('span', null, h('span', { class: 'mono' }, '−' + U.money(x.discount, cur)), x.discountFor ? h('span', { class: 'muted' }, ' · ' + x.discountFor) : null)) : null,
       kv('До сплати', pay != null ? h('strong', { class: 'mono topay-val' }, U.money(pay, cur)) : null),
       kv('Поділ', split ? h('span', null, split, pay != null && sum !== pay ? h('div', { class: 'warn-line' }, `Разом ${U.money(sum, cur)} — не збігається з «До сплати».`) : null) : null, 'ще не вказано (на етапі 1 — вручну)'),
-      (() => { const r = kv('Статус оплати', F.segmented({ value: o.payStatus || 'unpaid', options: O().PAY, label: 'Статус оплати', onChange: (v) => setPayStatus(o, v) })); r.classList.add('kv-stack'); return r; })(),
+      (() => { const r = kv('Статус оплати', F.segmented({ value: st, options: O().PAY, label: part ? 'Статус оплати ' + partName(part) : 'Статус оплати', onChange: (v) => setPayStatus(NG.store.get('orders', o.id) || o, v, part) })); r.classList.add('kv-stack'); return r; })(),
       kv('Оплати', h('div', { class: 'pay-list' },
         payments.length ? payments.map((p) => h('div', { class: 'pay-row' },
           h('span', { class: 'mono pay-amount' }, U.money(p.amount, p.currency)),
@@ -244,17 +266,42 @@ window.NG = window.NG || {};
           NG.dict.people[p.by] ? h('span', { class: 'pay-by' }, NG.ui.avatar(p.by, { size: 'sm' })) : null,
           h('button', { type: 'button', class: 'tag-x', 'aria-label': 'Видалити запис оплати', title: 'Видалити запис оплати', onClick: () => removePayment(o, p) }, NG.icon('x', { size: 'sm' })))) : h('span', { class: 'muted' }, 'ще немає'),
         payments.length ? h('div', { class: 'pay-total muted' }, 'Разом: ' + [paid.USD ? U.money(paid.USD, 'USD') : '', paid.UAH ? U.money(paid.UAH, 'UAH') : ''].filter(Boolean).join(' · ')) : null,
-        hintEl(payHint(o, null, o.payStatus || 'unpaid')),
-        payBtn))));
+        hintEl(payHint(o, null, st, part)),
+        payBtn))
+    ];
   }
 
-  function work(o) {
-    const pct = O().gradePct(o);
-    return section('Робота', h('div', { class: 'kv-list' },
-      kv('Презентація', o.presentation ? 'так (add-on)' : 'ні'),
-      kv('Оцінка', o.grade ? h('span', null, h('span', { class: 'mono' }, `${U.num(o.grade.got)} з ${U.num(o.grade.max)}`), pct != null ? h('span', { class: 'muted' }, ` · ${U.num(pct, 1)}%`) : null) : null, 'ще немає'),
-      h('div', { class: 'placeholder' }, NG.icon('orders', { size: 'sm' }),
-        h('span', null, 'Рівень, пакет, тема, методики, керівник, етапи й «Здача до» курсової, а також поля наукової роботи — на кроці 4 етапу 1.'))));
+  /** Дві частини (8.4): теорія й емпірика — кожна зі своїм дедлайном, строком, ціною й оплатою. */
+  function partBlock(o, id) {
+    const x = W().partOf(o, id);
+    const dl = W().partDeadline(o, id);
+    const done = W().partDone(o, id);
+    return h('div', { class: 'part-card', dataset: { part: id } },
+      h('h3', { class: 'part-title' }, W().label(W().PARTS, id),
+        h('span', { class: 'part-state' + (done ? ' is-done' : '') }, done ? (id === 'theory' ? 'здано ' + U.dateShort(o.stages.theory.done) : 'здано') : 'ще не здано')),
+      h('div', { class: 'kv-list' },
+        kv('Дедлайн', dl ? U.dateShort(dl) + (id === 'empirics' && o.deadlineTime ? ', ' + o.deadlineTime : '') : null, id === 'theory' ? 'не вказано (етап «теорія»)' : 'не вказано'),
+        kv('Строк', x.term ? W().termLabel(o.level, o.pkg, x.term) : null, 'не вказано'),
+        moneyRows(o, id)));
+  }
+
+  function money(o) {
+    if (!W().isTwoPart(o)) return section('Гроші', h('div', { class: 'kv-list' }, moneyRows(o)));
+    const cur = o.currency;
+    const pay = O().toPay(o);
+    const pr = O().priceOf(o);
+    const paid = O().paidSum(o);
+    const st = O().payStatusOf(o);
+    const loose = (o.payments || []).filter((p) => !p.part);
+    return section('Гроші', h('div', null,
+      h('div', { class: 'kv-list' },
+        kv('Ціна разом', pr.price != null ? h('span', { class: 'mono' }, U.money(pr.price, cur)) : null, 'ще не вказано'),
+        kv('До сплати разом', pay != null ? h('strong', { class: 'mono topay-val' }, U.money(pay, cur)) : null),
+        kv('Оплачено разом', paid.USD || paid.UAH ? [paid.USD ? U.money(paid.USD, 'USD') : '', paid.UAH ? U.money(paid.UAH, 'UAH') : ''].filter(Boolean).join(' · ') : null, 'ще нічого'),
+        kv('Статус оплати', h('span', { class: 'order-pay order-pay-' + st }, O().label(O().PAY, st)))),
+      loose.length ? h('div', { class: 'warn-line' }, 'Є оплати без частини (записані до вибору повного пакета): ' + loose.map((p) => U.money(p.amount, p.currency)).join(', ') + '.') : null,
+      h('div', { class: 'parts-grid' }, partBlock(o, 'theory'), partBlock(o, 'empirics'))),
+    { note: 'дві частини (8.4)' });
   }
 
   function side(o, c) {
@@ -275,7 +322,9 @@ window.NG = window.NG || {};
       section('Хто й коли', h('div', { class: 'kv-list' },
         kv('Хто виконує', NG.dict.people[o.executor] ? h('span', { class: 'person-line' }, NG.ui.avatar(o.executor, { size: 'sm' }), NG.dict.people[o.executor].name) : null),
         kv('Дата запису', U.dateShort(o.recordDate)),
-        kv('Дедлайн', UI().deadlineText(o), 'не вказано'))),
+        W().isTwoPart(o) ? kv('Дедлайн теорії', W().partDeadline(o, 'theory') ? U.dateShort(W().partDeadline(o, 'theory')) : null, 'не вказано') : null,
+        kv(o.kind === 'science' ? 'Дата і година здачі' : W().isTwoPart(o) ? 'Дедлайн емпірики' : 'Дедлайн', UI().deadlineText(o), 'не вказано'),
+        NG.orderWork.sideDates(o))),
       section('Посилання', h('div', { class: 'kv-list' },
         kv('Папка на Диску', o.driveUrl ? h('a', { href: o.driveUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Відкрити папку') : null),
         kv('Чат у Telegram', o.chatUrl ? (tg ? h('a', { href: tg, target: '_blank', rel: 'noopener noreferrer' }, c && c.personal ? 'Особистий чат' : 'Група в Telegram') : o.chatUrl) : null))),
@@ -305,9 +354,9 @@ window.NG = window.NG || {};
       const head = h('header', { class: 'client-head order-head' + (hot.length ? ' is-hot' : '') },
         h('span', { class: 'order-head-exec' }, NG.dict.people[o.executor] ? NG.ui.avatar(o.executor, { size: 'lg', title: 'Виконує ' + NG.dict.people[o.executor].name }) : null),
         h('div', { class: 'client-head-main' },
-          h('h1', { class: 'page-title client-title' }, O().kindLabel(o.kind)),
+          h('h1', { class: 'page-title client-title' }, W().workLabel(o)),
           h('div', { class: 'client-head-sub' }, c && !c.deletedAt ? h('a', { href: '#/clients/' + c.id, class: 'client-link' }, C().fullName(c)) : 'Клієнт не знайдений',
-            h('span', { class: 'muted' }, ' · записано ' + U.dateShort(o.recordDate))),
+            h('span', { class: 'muted' }, ' · ' + O().kindLabel(o.kind).toLowerCase() + ' · записано ' + U.dateShort(o.recordDate))),
           h('div', { class: 'client-head-tags' }, UI().statusChip(o), UI().hotChips(hot),
             c && c.personal ? h('span', { class: 'tag-personal' }, 'особистий клієнт Марка') : null)),
         h('div', { class: 'client-head-actions' },
@@ -317,7 +366,7 @@ window.NG = window.NG || {};
       NG.ui.mount(container, h('div', { class: 'order-card' }, back, head,
         h('div', { class: 'client-grid order-grid' },
           h('div', { class: 'client-col-main' },
-            money(o), work(o),
+            money(o), NG.orderWork.work(o), NG.orderWork.stages(o), NG.orderWork.respondents(o),
             section('Історія змін', NG.history.block(o, { fields: NG.orderForm.HIST_FIELDS, types: HIST_TYPES }), { className: 'csec-history' })),
           h('div', { class: 'client-col-side' }, side(o, c)))));
     }
@@ -326,7 +375,7 @@ window.NG = window.NG || {};
     const off = NG.store.on('orders', draw);
     const offC = NG.store.on('clients', draw);
     const timer = setInterval(draw, 5 * 60 * 1000);
-    return () => { off(); offC(); clearInterval(timer); };
+    return () => { off(); offC(); clearInterval(timer); NG.orderWork.flush(); };
   }
 
   NG.orderCard = { render, setStatus, openPayment };

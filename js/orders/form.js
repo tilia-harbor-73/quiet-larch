@@ -1,14 +1,15 @@
 /* ==========================================================================
    js/orders/form.js — форма «Нове замовлення» / «Редагувати замовлення»:
-   спільна частина 8.2 (поля курсової й наукової — крок 4).
+   спільна частина 8.2 + поля під тип (8.3–8.5, js/orders/form-work.js).
    • Хто привів — з картки клієнта, можна змінити.
    • Особистий клієнт Марка — «хто виконує» заблоковане на Марку (1.9, тест 28.7),
      «Згода з правилами» не показується (рішення К3-4).
-   • Ціна, знижка (сума + «за що», К3-2) і поділ на етапі 1 вписуються вручну (27.1);
-     «До сплати» = ціна − знижка, округлення вниз до цілого (26.2).
-   • Кожна зміна — в історії (1.5); ручна зміна ціни чи поділу в уже створеному
-     замовленні — сповіщення партнерові (1.5, 5.2, рішення П2 і К3-1).
-   Оновлено: 05.11.2026 · Етап 1, крок 3
+   • Ціна, знижка (сума + «за що», К3-2) і поділ на етапі 1 вписуються вручну (27.1),
+     js/orders/form-money.js; «До сплати» = ціна − знижка, вниз до цілого (26.2).
+     У повних пакетах бакалаврської й магістерської — окремо теорія й емпірика (8.4, К4-2).
+   • Кожна зміна — в історії (1.5); ручна зміна ціни чи поділу (і в частинах) в уже
+     створеному замовленні — сповіщення партнерові (1.5, 5.2, рішення П2 і К3-1).
+   Оновлено: 05.11.2026 · Етап 1, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -20,18 +21,29 @@ window.NG = window.NG || {};
   const U = NG.utils;
   const O = () => NG.orders;
   const C = () => NG.clients;
+  const W = () => NG.work;
+  const M = () => NG.orderMoney;
 
-  // Поля форми, зміни яких пишуться в історію
+  const STAGE_KEYS = ['plan', 'theory', 'questionnaire', 'collection', 'waitTable', 'empirics', 'revisions'];
+  const PART_KEYS = ['theory', 'empirics'];
+  // Поля форми, зміни яких пишуться в історію (вкладені — через крапку, рішення кроку 4)
   const FIELDS = ['kind', 'clientId', 'broughtBy', 'referrerId', 'executor', 'recordDate', 'deadline', 'deadlineTime',
-    'price', 'currency', 'discount', 'discountFor', 'split', 'presentation', 'grade', 'driveUrl', 'chatUrl', 'rulesAgreed'];
+    'price', 'currency', 'discount', 'discountFor', 'split', 'presentation', 'grade', 'driveUrl', 'chatUrl', 'rulesAgreed',
+    'level', 'pkg', 'topic', 'methods', 'supervisor', 'materialsAt', 'dueBy', 'term', 'addons']
+    .concat(...STAGE_KEYS.map((s) => ['mode', 'deadline', 'done', 'doneBy'].map((k) => `stages.${s}.${k}`)))
+    .concat(['respondents.goal', 'respondents.got', 'respondents.note'])
+    .concat(...PART_KEYS.map((p) => ['price', 'discount', 'discountFor', 'split', 'term'].map((k) => `parts.${p}.${k}`)))
+    .concat(['sciType', 'sciTypeNote', 'urgency', 'discipline', 'teacher', 'volume', 'reqFormat', 'reqLang', 'reqSources', 'taskUrl', 'output']);
   // Ручна зміна цих полів → сповіщення партнерові (ціна чи поділ)
-  const PRICE = ['price', 'currency', 'discount'];
-  const SPLIT = ['split'];
+  const PRICE = ['price', 'currency', 'discount'].concat(...PART_KEYS.map((p) => [`parts.${p}.price`, `parts.${p}.discount`]));
+  const SPLIT = ['split'].concat(PART_KEYS.map((p) => `parts.${p}.split`));
 
   const yesNo = (v) => (v ? 'так' : 'ні');
   const nameOf = (id) => { const c = NG.store.get('clients', id); return c ? C().fullName(c) : 'клієнт (видалено)'; };
   const part = (v) => (v == null || v === '' ? '—' : U.num(v));
   const splitText = (s) => `Марко ${part(s.marko)} · Назік ${part(s.nazik)} · каса ${part(s.cash)}`;
+  const lab = (list, v) => W().label(list, v) || v;
+  const termText = (v) => W().label(W().TERMS, v) || v;
 
   const HIST_FIELDS = {
     kind: { label: 'Тип', fmt: (v) => O().kindLabel(v) },
@@ -56,8 +68,50 @@ window.NG = window.NG || {};
     cancelledAfterStart: { label: 'Скасовано', fmt: (v) => (v ? 'після початку роботи' : 'до початку роботи') },
     failReason: { label: 'Чому не відбулось', fmt: (v) => O().label(O().FAIL_REASONS, v) },
     failNote: { label: 'Причина' },
-    payStatus: { label: 'Статус оплати', fmt: (v) => O().label(O().PAY, v) }
+    payStatus: { label: 'Статус оплати', fmt: (v) => O().label(O().PAY, v) },
+    // Крок 4: курсова чи диплом (8.3, 8.4)
+    level: { label: 'Рівень', fmt: (v) => lab(W().LEVELS, v) },
+    pkg: { label: 'Пакет', fmt: (v) => lab(W().PACKAGES, v) },
+    topic: { label: 'Тема' },
+    methods: { label: 'Методики', fmt: (v) => v.join(', ') },
+    supervisor: { label: 'Науковий керівник' },
+    materialsAt: { label: 'Тема й методичка отримані', fmt: U.dateShort },
+    dueBy: { label: 'Здача до', fmt: (v) => W().dueLabel(v) },
+    term: { label: 'Строк', fmt: termText },
+    addons: { label: 'Add-ons', fmt: (v) => W().ADDONS.filter((a) => v[a.id]).map((a) => a.label).join(', ') || 'немає' },
+    'respondents.goal': { label: 'Респонденти — ціль' },
+    'respondents.got': { label: 'Респонденти — зібрано' },
+    'respondents.note': { label: 'Респонденти — де поширювали' },
+    // Наукова (8.5)
+    sciType: { label: 'Тип наукової', fmt: (v) => lab(W().SCI_TYPES, v) },
+    sciTypeNote: { label: 'Що саме' },
+    urgency: { label: 'Терміновість', fmt: (v) => lab(W().URGENCY, v) },
+    discipline: { label: 'Дисципліна' },
+    teacher: { label: 'Викладач' },
+    volume: { label: 'Обсяг', fmt: (v) => W().volumeText(v) },
+    reqFormat: { label: 'Оформлення' },
+    reqLang: { label: 'Мова' },
+    reqSources: { label: 'Кількість джерел' },
+    taskUrl: { label: 'Файл із завданням' },
+    output: { label: 'Що на виході', fmt: (v) => ['text', 'theses'].filter((k) => v[k]).map((k) => W().label(W().OUTPUTS, k)).join(', ') || '—' }
   };
+  STAGE_KEYS.forEach((s) => {
+    const n = `Етап «${W().stageLabel(s)}»`;
+    HIST_FIELDS[`stages.${s}.mode`] = { label: n, fmt: (v) => (v === 'on' ? 'увімкнено вручну' : v === 'off' ? 'вимкнено вручну' : 'за пакетом') };
+    HIST_FIELDS[`stages.${s}.deadline`] = { label: n + ' — дедлайн', fmt: U.dateShort };
+    HIST_FIELDS[`stages.${s}.done`] = { label: n + ' — виконано', fmt: U.dateShort };
+  });
+  PART_KEYS.forEach((p) => {
+    const n = W().label(W().PARTS, p);
+    HIST_FIELDS[`parts.${p}.price`] = { label: n + ' — ціна', fmt: (v) => U.num(v) };
+    HIST_FIELDS[`parts.${p}.discount`] = { label: n + ' — знижка', fmt: (v) => U.num(v) };
+    HIST_FIELDS[`parts.${p}.discountFor`] = { label: n + ' — знижка за що' };
+    HIST_FIELDS[`parts.${p}.split`] = { label: n + ' — поділ', fmt: splitText };
+    HIST_FIELDS[`parts.${p}.term`] = { label: n + ' — строк', fmt: termText };
+    HIST_FIELDS[`parts.${p}.payStatus`] = { label: n + ' — статус оплати', fmt: (v) => O().label(O().PAY, v) };
+  });
+  // Хто позначив етап виконаним — службове поле, в історії не показуємо (видно в картці)
+  const SILENT = (f) => /\.doneBy$/.test(f);
 
   /** Рядок зміни для сповіщення: «Ціна: 160 → 180». */
   function changeLine(c) {
@@ -67,13 +121,7 @@ window.NG = window.NG || {};
   }
 
   // ---------- Посилання ----------
-  /** Папка на Диску: потрібне повне посилання (https://…); drive.google.com/… — допишемо https://. */
-  function normUrl(s) {
-    if (!s) return '';
-    if (/^https?:\/\/\S+$/i.test(s)) return s;
-    if (/^(drive|docs)\.google\.com\/\S+$/i.test(s)) return 'https://' + s;
-    return null;
-  }
+  const normUrl = (s) => NG.orderWorkForm.normUrl(s);
   /** Чат у Telegram: посилання (t.me/…) або @нікнейм. */
   function normChat(s) {
     if (!s) return '';
@@ -82,7 +130,6 @@ window.NG = window.NG || {};
     if (/^@[A-Za-z0-9_]{3,}$/.test(s)) return s;
     return null;
   }
-  const amountIn = (v) => (v == null || v === '' ? '' : String(v).replace('.', ','));
 
   // ---------- Сповіщення партнерові (К3-1) ----------
   function notifyPartner(o, diff) {
@@ -103,8 +150,33 @@ window.NG = window.NG || {};
   }
 
   /**
+   * Що записати в базу при редагуванні: вкладені поля — через крапку, щоб не затерти
+   * сусідні (напр., статус оплати частини); якщо вкладеного об’єкта ще немає — цілим.
+   */
+  function changesFor(prev, d, diff) {
+    const out = {};
+    const val = (path) => { const x = NG.store.getPath(d, path); return x === undefined ? null : x; }; // Firestore не приймає undefined
+    diff.forEach((x) => {
+      if (!x.f.includes('.')) { out[x.f] = d[x.f]; return; }
+      const ks = x.f.split('.');
+      let path = '';
+      let cur = prev;
+      for (let i = 0; i < ks.length; i++) {
+        path = path ? path + '.' + ks[i] : ks[i];
+        if (i === ks.length - 1) { out[path] = val(path); return; }
+        cur = cur ? cur[ks[i]] : undefined;
+        if (cur === undefined) continue; // Firestore створить проміжний об’єкт сам
+        if (cur === null || typeof cur !== 'object' || Array.isArray(cur)) { out[path] = val(path); return; }
+      }
+    });
+    // Якщо записуємо цілий об’єкт, його вкладені ключі вже не потрібні
+    Object.keys(out).forEach((k) => { if (Object.keys(out).some((p) => p !== k && k.startsWith(p + '.'))) delete out[k]; });
+    return out;
+  }
+
+  /**
    * Відкрити форму. o — наявне замовлення (редагування) або null (нове);
-   * preset — для нового: { clientId, kind, executor, broughtBy, referrerId, repeatOf }.
+   * preset — для нового: { clientId, kind, executor, broughtBy, referrerId, repeatOf, level, pkg, sciType, discipline }.
    */
   function open(o, preset) {
     const edit = !!o;
@@ -120,9 +192,9 @@ window.NG = window.NG || {};
     let curTouched = edit;
     const kind = F.segmented({
       value: v.kind || '', options: O().KINDS.map((k) => ({ id: k.id, label: k.label })), label: 'Тип',
-      onChange: (k) => { if (!curTouched) currency.value = O().DEFAULT_CURRENCY[k] || 'USD'; recalc(); }
+      onChange: (k) => { if (!curTouched) currency.value = O().DEFAULT_CURRENCY[k] || 'USD'; work.setKind(k); layout(); }
     });
-    const fKind = F.field({ label: 'Тип', control: kind, required: true, wide: true, hint: 'Рівень, пакет, тема й етапи курсової, а також поля наукової роботи з’являться на кроці 4.' });
+    const fKind = F.field({ label: 'Тип', control: kind, required: true, wide: true });
 
     const client = F.picker({ items, value: v.clientId || '', placeholder: 'Почни вводити ім’я клієнта', label: 'Клієнт', onChange: onClient });
     const fClient = F.field({ label: 'Клієнт', control: client, required: true, wide: true, hint: 'Якщо клієнта ще немає в CRM — спершу додай його в «Клієнтах».' });
@@ -141,38 +213,79 @@ window.NG = window.NG || {};
     const deadline = F.input({ type: 'date', name: 'deadline', value: v.deadline || '' });
     const deadlineTime = F.input({ type: 'time', name: 'deadlineTime', value: v.deadlineTime || '' });
     const fRecord = F.field({ label: 'Дата запису', control: recordDate, required: true, hint: 'За замовчуванням — сьогодні.' });
+    const fDeadline = F.field({ label: 'Дедлайн', control: deadline });
+    const fTime = F.field({ label: 'Час дедлайну', control: deadlineTime, hint: 'Необов’язково.' });
+    recordDate.addEventListener('input', () => work.refreshDue());
 
-    // --- Ціна ---
-    const price = F.input({ name: 'price', inputmode: 'decimal', value: amountIn(v.price), placeholder: 'напр., 160' });
+    // --- Поля під тип (8.3–8.5) ---
+    const work = NG.orderWorkForm.build(v, {
+      edit, client: () => NG.store.get('clients', client.value), recordDate: () => recordDate.value || U.today(),
+      onChange: () => layout()
+    });
+
+    // --- Гроші: на все замовлення або по частинах (К4-2) ---
     const currency = F.segmented({
       value: v.currency || O().DEFAULT_CURRENCY[v.kind] || 'USD', label: 'Валюта',
       options: [{ id: 'USD', label: '$ долари' }, { id: 'UAH', label: 'грн гривні' }],
-      onChange: () => { curTouched = true; recalc(); }
+      onChange: () => { curTouched = true; recalcAll(); }
     });
-    const discount = F.input({ name: 'discount', inputmode: 'decimal', value: amountIn(v.discount), placeholder: '0' });
-    const discountFor = F.input({ name: 'discountFor', value: v.discountFor || '', maxlength: 200, placeholder: 'напр., ранній запис' });
-    const toPayEl = h('div', { class: 'topay' });
-    const fPrice = F.field({ label: 'Ціна', control: price, hint: 'На етапі 1 — вручну; автоматичний розрахунок — на етапі 3.' });
-    const fDiscount = F.field({ label: 'Знижка (сума)', control: discount });
-    const fDiscountFor = F.field({ label: 'За що знижка', control: discountFor });
-
-    // --- Поділ ---
-    const sp = v.split || {};
-    const sMarko = F.input({ name: 'splitMarko', inputmode: 'decimal', value: amountIn(sp.marko), placeholder: '0' });
-    const sNazik = F.input({ name: 'splitNazik', inputmode: 'decimal', value: amountIn(sp.nazik), placeholder: '0' });
-    const sCash = F.input({ name: 'splitCash', inputmode: 'decimal', value: amountIn(sp.cash), placeholder: '0' });
-    const fSM = F.field({ label: 'Марко', control: sMarko });
-    const fSN = F.field({ label: 'Назік', control: sNazik });
-    const fSC = F.field({ label: 'Каса', control: sCash });
-    const splitHint = h('div', { class: 'field-hint split-hint' });
+    const fCurrency = F.field({ label: 'Валюта', control: currency });
+    const cur = () => currency.value;
+    const single = M().block({ values: v, currency: cur, priceHint: 'На етапі 1 — вручну; автоматичний розрахунок — на етапі 3.' });
+    const pv = (id) => (v.parts || {})[id] || {};
+    const partBlocks = {};
+    const partTerms = {};
+    PART_KEYS.forEach((id) => {
+      partBlocks[id] = M().block({ values: pv(id), prefix: id, currency: cur, onInput: drawTotal, priceLabel: 'Ціна ' + (id === 'theory' ? 'теорії' : 'емпірики') });
+      partTerms[id] = h('select', { class: 'input select', name: id + 'Term' });
+    });
+    const totalEl = h('div', { class: 'topay topay-total' });
+    function drawTotal() {
+      const a = PART_KEYS.map((id) => partBlocks[id].toPay());
+      const sum = a.every((x) => x == null) ? null : a.reduce((s, x) => s + (x || 0), 0);
+      NG.ui.mount(totalEl, h('span', { class: 'muted' }, 'До сплати разом: '), h('strong', { class: 'mono' }, sum == null ? '—' : U.money(sum, cur())));
+    }
+    function drawPartTerms() {
+      PART_KEYS.forEach((id) => {
+        const el = partTerms[id];
+        const now = el.dataset.init != null ? el.dataset.init : el.value;
+        delete el.dataset.init;
+        NG.ui.mount(el, h('option', { value: '' }, 'не вказано'), work.termOptions().map((t) => h('option', { value: t.id }, t.label)));
+        el.value = work.termOptions().some((t) => t.id === now) ? now : '';
+      });
+    }
+    PART_KEYS.forEach((id) => { partTerms[id].dataset.init = pv(id).term || ''; });
+    const singleCurBox = h('div', { class: 'cur-slot' });
+    const partsCurBox = h('div', { class: 'form-grid cur-slot' });
+    const priceSingle = h('div', { class: 'price-single' }, single.priceGrid, single.toPayEl);
+    single.priceGrid.insertBefore(singleCurBox, single.priceGrid.children[1] || null);
+    const partSec = (id) => h('div', { class: 'part-form', dataset: { part: id } },
+      h('h3', { class: 'part-form-title' }, W().label(W().PARTS, id)),
+      h('div', { class: 'form-grid' }, F.field({ label: 'Строк', control: partTerms[id], hint: id === 'theory' ? 'Дедлайн теорії — в етапі «теорія».' : 'Дедлайн емпірики — дедлайн замовлення.' }).el),
+      partBlocks[id].priceGrid, partBlocks[id].toPayEl,
+      h('div', { class: 'part-form-sub' }, 'Поділ ' + (id === 'theory' ? 'теорії' : 'емпірики')),
+      partBlocks[id].splitGrid, partBlocks[id].splitHint);
+    const priceParts = h('div', { class: 'price-parts' },
+      partsCurBox,
+      h('div', { class: 'field-hint' }, 'Повний пакет: у кожної частини своя ціна, знижка, поділ і оплата (8.4). На етапі 3 CRM порахує їх сама (2/3 і 1/3).'),
+      partSec('theory'), partSec('empirics'), totalEl);
+    const priceSec = h('fieldset', { class: 'form-sec' }, h('legend', { class: 'form-legend' }, 'Ціна'), priceSingle, priceParts);
+    const splitSec = h('fieldset', { class: 'form-sec' }, h('legend', { class: 'form-legend' }, 'Поділ'), single.splitGrid, single.splitHint);
+    function recalcAll() { single.recalc(); PART_KEYS.forEach((id) => partBlocks[id].recalc()); drawTotal(); }
 
     // --- Інше ---
-    const presentation = F.checkbox({ name: 'presentation', label: 'Презентація', checked: v.presentation, hint: 'Add-on, ціна на етапі 1 — у загальній ціні.' });
     const g = v.grade || {};
+    const amountIn = M().amountIn;
     const gradeGot = F.input({ name: 'gradeGot', inputmode: 'decimal', value: amountIn(g.got), class: 'input input-num', 'aria-label': 'Бали' });
     const gradeMax = F.input({ name: 'gradeMax', inputmode: 'decimal', value: amountIn(g.max), class: 'input input-num', 'aria-label': 'Максимум' });
     const gradePct = h('span', { class: 'grade-pct mono' });
     const fGrade = F.field({ label: 'Оцінка, яку отримав клієнт', control: h('div', { class: 'range' }, gradeGot, h('span', null, 'з'), gradeMax, gradePct), hint: 'Бали й максимум, напр., 14 з 15 — CRM порахує відсоток.' });
+    const drawGrade = () => {
+      const gg = O().parseAmount(gradeGot.value);
+      const gm = O().parseAmount(gradeMax.value);
+      gradePct.textContent = gg != null && gm > 0 && !isNaN(gg) ? U.num(O().gradePct({ grade: { got: gg, max: gm } }), 1) + '%' : '';
+    };
+    [gradeGot, gradeMax].forEach((x) => x.addEventListener('input', drawGrade));
     const driveUrl = F.input({ name: 'driveUrl', type: 'url', value: v.driveUrl || '', maxlength: 500, placeholder: 'https://drive.google.com/…' });
     const chatUrl = F.input({ name: 'chatUrl', value: v.chatUrl || '', maxlength: 300, placeholder: 'https://t.me/…' });
     const fDrive = F.field({ label: 'Папка на Google Диску', control: driveUrl, wide: true });
@@ -211,87 +324,86 @@ window.NG = window.NG || {};
         fRef.el.hidden = brought.value !== 'client';
       }
       drawPersonal();
+      work.refreshDue(); // «Здача до» залежить від курсу клієнта (13.3, 13.4а)
     }
 
-    function recalc() {
-      const p = O().parseAmount(price.value);
-      const d = O().parseAmount(discount.value);
-      const cur = currency.value;
-      const pay = p != null && !isNaN(p) && (d == null || !isNaN(d)) ? O().toPay({ price: p, discount: d }) : null;
-      NG.ui.mount(toPayEl, h('span', { class: 'muted' }, 'До сплати: '), h('strong', { class: 'mono' }, pay == null ? '—' : U.money(pay, cur)),
-        h('span', { class: 'muted' }, ' — ціна мінус знижка, вниз до цілого'));
-      const parts = [sMarko, sNazik, sCash].map((x) => O().parseAmount(x.value));
-      const any = parts.some((x) => x != null);
-      const bad = parts.some((x) => x != null && isNaN(x));
-      const sum = O().round2(parts.reduce((a, x) => a + (x && !isNaN(x) ? x : 0), 0));
-      splitHint.classList.toggle('is-warn', any && !bad && pay != null && sum !== pay);
-      splitHint.textContent = !any ? `Частки у валюті замовлення (${cur === 'USD' ? 'долари' : 'гривні'}). Можна заповнити пізніше.`
-        : bad ? 'Частка — число, напр., 121,60.'
-          : `Разом ${U.money(sum, cur)}` + (pay == null ? '' : sum === pay ? ' — збігається з «До сплати».' : ` — не збігається з «До сплати» (${U.money(pay, cur)}).`);
-      const gg = O().parseAmount(gradeGot.value);
-      const gm = O().parseAmount(gradeMax.value);
-      gradePct.textContent = gg != null && gm > 0 && !isNaN(gg) ? U.num(O().gradePct({ grade: { got: gg, max: gm } }), 1) + '%' : '';
+    const setLabel = (f, text) => { const l = f.el.querySelector('.field-label'); if (l && l.firstChild) l.firstChild.textContent = text; };
+    /** Що видно залежно від типу й пакета. */
+    function layout() {
+      const k = kind.value;
+      const two = k === 'course' && W().twoPart(work.level(), work.pkg());
+      priceSingle.hidden = two;
+      priceParts.hidden = !two;
+      splitSec.hidden = two;
+      (two ? partsCurBox : singleCurBox).appendChild(fCurrency.el);
+      setLabel(fDeadline, k === 'science' ? 'Дата здачі' : two ? 'Дедлайн емпірики й усієї роботи' : 'Дедлайн');
+      setLabel(fTime, k === 'science' ? 'Година здачі' : 'Час дедлайну');
+      drawPartTerms();
+      recalcAll();
     }
-    [price, discount, sMarko, sNazik, sCash, gradeGot, gradeMax].forEach((x) => x.addEventListener('input', recalc));
 
     fRef.el.hidden = brought.value !== 'client';
     // Нове замовлення з картки клієнта: «хто привів» — з картки
     if (!edit && v.clientId && !v.broughtBy) onClient(v.clientId); else drawPersonal();
-    recalc();
 
+    const repeatText = !repeatFrom ? '' : `За зразком замовлення від ${U.dateShort(repeatFrom.recordDate)}: тип${v.kind === 'course' ? ', рівень і пакет' : v.kind === 'science' ? ' і дисципліна' : ''}, хто виконує і хто привів. Дати, ціна, тема й оплата — нові.`;
     const form = h('form', { class: 'form', novalidate: true },
-      repeatFrom ? h('div', { class: 'callout' }, NG.icon('refresh', { size: 'sm' }),
-        h('span', null, `За зразком замовлення від ${U.dateShort(repeatFrom.recordDate)}: тип, хто виконує і хто привів. Дати, ціна й оплата — нові.`)) : null,
+      repeatFrom ? h('div', { class: 'callout' }, NG.icon('refresh', { size: 'sm' }), h('span', null, repeatText)) : null,
       h('fieldset', { class: 'form-sec' },
         h('legend', { class: 'form-legend' }, 'Замовлення'),
         h('div', { class: 'form-grid' }, fKind.el, fClient.el, fBrought.el, fRef.el, fExec.el)),
+      work.el.course, work.el.science, work.el.req,
       h('fieldset', { class: 'form-sec' },
         h('legend', { class: 'form-legend' }, 'Дати'),
-        h('div', { class: 'form-grid form-grid-3' }, fRecord.el,
-          F.field({ label: 'Дедлайн', control: deadline }).el,
-          F.field({ label: 'Час дедлайну', control: deadlineTime, hint: 'Необов’язково.' }).el)),
+        h('div', { class: 'form-grid form-grid-3' }, fRecord.el, fDeadline.el, fTime.el),
+        h('div', { class: 'form-grid form-grid-3' }, work.el.courseDates)),
+      work.el.addons, work.el.output, work.el.stages, work.el.resp,
+      priceSec, splitSec,
       h('fieldset', { class: 'form-sec' },
-        h('legend', { class: 'form-legend' }, 'Ціна'),
-        h('div', { class: 'form-grid' }, fPrice.el, F.field({ label: 'Валюта', control: currency }).el, fDiscount.el, fDiscountFor.el),
-        toPayEl),
-      h('fieldset', { class: 'form-sec' },
-        h('legend', { class: 'form-legend' }, 'Поділ'),
-        h('div', { class: 'form-grid form-grid-3' }, fSM.el, fSN.el, fSC.el),
-        splitHint),
-      h('fieldset', { class: 'form-sec' },
-        h('legend', { class: 'form-legend' }, 'Робота й посилання'),
-        presentation,
+        h('legend', { class: 'form-legend' }, 'Оцінка й посилання'),
         h('div', { class: 'form-grid' }, fGrade.el, fDrive.el, fChat.el)),
       rulesSec,
       h('button', { type: 'submit', hidden: true, tabIndex: -1 }));
+    work.setKind(kind.value);
+    layout();
+    drawGrade();
 
     // ---------- Збереження ----------
     function read() {
       const t = (el) => el.value.trim().replace(/\s+/g, ' ');
       const pers = personal();
-      const parts = { marko: O().parseAmount(sMarko.value), nazik: O().parseAmount(sNazik.value), cash: O().parseAmount(sCash.value) };
-      const anySplit = Object.keys(parts).some((k) => parts[k] != null);
       const gg = O().parseAmount(gradeGot.value);
       const gm = O().parseAmount(gradeMax.value);
-      const disc = O().parseAmount(discount.value);
-      return {
-        kind: kind.value, clientId: client.value || '',
+      const k = kind.value;
+      const two = k === 'course' && W().twoPart(work.level(), work.pkg());
+      const money = two ? { price: null, discount: null, discountFor: '', split: null } : single.read();
+      const d = Object.assign({
+        kind: k, clientId: client.value || '',
         broughtBy: brought.value, referrerId: brought.value === 'client' ? referrer.value || null : null,
         executor: pers ? 'marko' : execSeg.value,
         recordDate: recordDate.value, deadline: deadline.value, deadlineTime: deadline.value ? deadlineTime.value : '',
-        price: O().parseAmount(price.value), currency: currency.value,
-        discount: disc === 0 ? null : disc, discountFor: disc ? t(discountFor) : '',
-        split: anySplit ? parts : null,
-        presentation: presentation.input.checked,
+        currency: currency.value,
         grade: gg == null && gm == null ? null : { got: gg, max: gm },
         driveUrl: normUrl(t(driveUrl)), chatUrl: normChat(t(chatUrl)),
         rulesAgreed: pers ? (edit ? o.rulesAgreed || null : null)
           : rulesBox.input.checked ? { date: rulesDate.value, version: rulesVersion.value } : null
+      }, money);
+      // Поля іншого типу при зміні типу очищаються
+      const empty = {
+        level: '', pkg: '', topic: '', methods: [], supervisor: '', materialsAt: '', dueBy: '', term: '', addons: {}, stages: {}, respondents: null,
+        sciType: '', sciTypeNote: '', urgency: '', discipline: '', teacher: '', volume: null, reqFormat: '', reqLang: '', reqSources: null, taskUrl: '', output: null
       };
+      Object.assign(d, empty, work.read(k));
+      if (two) {
+        d.parts = {};
+        PART_KEYS.forEach((id) => { d.parts[id] = Object.assign(partBlocks[id].read(), { term: partTerms[id].value }); });
+      }
+      return d;
     }
 
     function validate(d) {
-      const all = [fKind, fClient, fBrought, fRef, fExec, fRecord, fPrice, fDiscount, fDiscountFor, fSM, fSN, fSC, fGrade, fDrive, fChat, fRulesDate];
+      const all = [fKind, fClient, fBrought, fRef, fExec, fRecord, fGrade, fDrive, fChat, fRulesDate]
+        .concat(single.fields, partBlocks.theory.fields, partBlocks.empirics.fields, work.fields);
       all.forEach((f) => f.setError(''));
       const err = (f, text) => { f.setError(text); return false; };
       if (!d.kind) return err(fKind, 'Обери тип замовлення.');
@@ -300,14 +412,11 @@ window.NG = window.NG || {};
       if (d.broughtBy === 'client' && !d.referrerId) return err(fRef, 'Обери, хто порекомендував.');
       if (d.broughtBy === 'client' && d.referrerId === d.clientId) return err(fRef, 'Клієнт не може порекомендувати сам себе.');
       if (!d.executor) return err(fExec, 'Обери, хто виконує.');
+      if (!work.validate(d.kind, d, err)) return false;
       if (!d.recordDate) return err(fRecord, 'Вкажи дату запису.');
-      if (d.price != null && isNaN(d.price)) return err(fPrice, 'Ціна — число, напр., 160 або 152,50.');
-      if (d.discount != null && isNaN(d.discount)) return err(fDiscount, 'Знижка — число, напр., 8.');
-      if (d.discount && d.price == null) return err(fPrice, 'Спершу вкажи ціну.');
-      if (d.discount && d.discount > d.price) return err(fDiscount, 'Знижка більша за ціну.');
-      if (d.discount && !d.discountFor) return err(fDiscountFor, 'Напиши, за що знижка.');
-      const sf = { marko: fSM, nazik: fSN, cash: fSC };
-      if (d.split) for (const k of Object.keys(sf)) { if (d.split[k] != null && isNaN(d.split[k])) return err(sf[k], 'Частка — число, напр., 121,60.'); }
+      if (d.parts) {
+        for (const id of PART_KEYS) { if (!partBlocks[id].validate(d.parts[id], err)) return false; }
+      } else if (!single.validate(d, err)) return false;
       if (d.grade) {
         const { got, max } = d.grade;
         if (got == null || max == null) return err(fGrade, 'Вкажи обидва числа: бали й максимум.');
@@ -317,6 +426,11 @@ window.NG = window.NG || {};
       if (d.driveUrl === null) return err(fDrive, 'Встав посилання на папку: https://drive.google.com/…');
       if (d.chatUrl === null) return err(fChat, 'Встав посилання на чат (https://t.me/…) або @нікнейм.');
       if (d.rulesAgreed && !d.rulesAgreed.date) return err(fRulesDate, 'Вкажи дату згоди.');
+      // Оплати вже записані — не можна непомітно перейти між «одна ціна» і «дві частини»
+      if (edit && (o.payments || []).length && W().isTwoPart(o) !== !!d.parts) {
+        NG.ui.toast('У замовленні вже є записи оплат. Щоб перейти ' + (d.parts ? 'на пакет із двома частинами' : 'з двох частин на один пакет') + ', спершу видали ці записи в картці, а потім запиши їх знову.', { type: 'error' });
+        return false;
+      }
       return true;
     }
 
@@ -326,6 +440,7 @@ window.NG = window.NG || {};
       if (!validate(d)) return;
       if (!edit) {
         const now = new Date().toISOString();
+        if (d.parts) PART_KEYS.forEach((id) => { d.parts[id].payStatus = 'unpaid'; });
         const data = Object.assign(d, {
           status: 'new', statusAt: now, cancelledAfterStart: false, failReason: null, failNote: '',
           payStatus: 'unpaid', payments: [], repeatOf: v.repeatOf || null
@@ -336,12 +451,15 @@ window.NG = window.NG || {};
         NG.router.go('orders', id);
         return;
       }
-      const diff = NG.history.diff(o, d, FIELDS);
+      const flat = {};
+      FIELDS.forEach((f) => { flat[f] = f.includes('.') ? NG.store.getPath(d, f) : d[f]; });
+      const diff = NG.history.diff(o, flat, FIELDS);
       if (!diff.length) { m.close(); return; }
-      const changes = {};
-      diff.forEach((x) => { changes[x.f] = d[x.f]; });
-      NG.store.update('orders', o.id, changes, NG.store.entry('edit', diff));
-      notifyPartner(Object.assign({}, o, changes), diff);
+      const changes = changesFor(o, d, diff);
+      const shown = diff.filter((x) => !SILENT(x.f));
+      NG.store.update('orders', o.id, changes, shown.length ? NG.store.entry('edit', shown) : null);
+      const after = NG.store.get('orders', o.id) || Object.assign({}, o, changes);
+      notifyPartner(after, diff);
       m.close();
       NG.ui.toast('Зміни збережено.');
     }
@@ -354,5 +472,5 @@ window.NG = window.NG || {};
     return m;
   }
 
-  NG.orderForm = { open, FIELDS, HIST_FIELDS, changeLine, splitText };
+  NG.orderForm = { open, FIELDS, HIST_FIELDS, changeLine, splitText, changesFor };
 })(window.NG);
