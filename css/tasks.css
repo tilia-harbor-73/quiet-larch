@@ -1,0 +1,190 @@
+/* ==========================================================================
+   css/tasks.css — «Задачі» (ТЗ 6): рядки задач (як на макеті Головної —
+   галочка, назва, тег, прив’язка, дедлайн, кружечки тих, кому задача),
+   статуси, «нове», пріоритет, перемикач задач партнера, архів із фільтрами,
+   картка задачі: чек-лист, коментарі; блок «Задачі» в картках замовлення
+   й клієнта. «Горить» — колір, який кожен обирає собі (2.8).
+   Стиль — як макет «Темний 2.0» (ТЗ 2.1, 2.6); телефон — 2.10.
+   Оновлено: 05.12.2026 · Етап 2, крок 1
+   ========================================================================== */
+
+/* ---------- Панель над списком ---------- */
+.task-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 22px; }
+.task-partner-toggle { gap: 8px; padding: 0 12px 0 8px; }
+.task-partner-toggle.is-on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); }
+.task-partner-toggle .tab-count { margin-left: 0; }
+.task-group { margin-bottom: 30px; }
+.task-partner-block { padding-top: 6px; border-top: 1px dashed var(--line-strong); }
+.task-partner-block .task-group { margin-top: 18px; }
+.task-empty { padding: 10px 0 4px; }
+
+/* ---------- Рядок задачі ---------- */
+.task-list { border-top: 1px solid var(--line); }
+.task-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 14px 10px 14px 6px;
+  border-bottom: 1px solid var(--line);
+  transition: background .12s var(--ease);
+}
+.task-row:hover { background: color-mix(in srgb, var(--surface-2) 70%, transparent); }
+.task-row.is-hot { box-shadow: inset 3px 0 0 var(--hot); }
+.task-row.is-new { background: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
+.task-row.is-dim { opacity: .62; }
+.task-main { display: flex; flex-direction: column; gap: 6px; min-width: 0; color: var(--text); }
+.task-main:hover { text-decoration: none; }
+.task-main:hover .task-title-text { text-decoration: underline; text-decoration-color: var(--text-3); text-underline-offset: 3px; }
+.task-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+.task-title-text { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.task-row.is-done .task-title-text { color: var(--text-3); font-weight: 500; text-decoration: line-through; text-decoration-color: var(--text-3); }
+.task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: var(--text-2); }
+.task-meta-i, .task-dl { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.task-meta-i .icon, .task-dl .icon { width: 14px; height: 14px; color: var(--text-3); }
+.task-meta-i.is-full { color: var(--accent-text); }
+.task-dl.is-hot { color: var(--hot-text); font-weight: 500; }
+.task-dl.is-hot .icon { color: var(--hot-text); }
+.task-link-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+.task-closed { color: var(--text-3); }
+.task-who { display: flex; align-items: center; padding-top: 1px; }
+.task-who .avatar + .avatar { margin-left: -5px; box-shadow: 0 0 0 2px var(--bg); }
+
+/* Тег (6.3) */
+.task-tag { height: 22px; padding: 0 9px; font-size: 12px; }
+.task-tag-business { border-color: color-mix(in srgb, var(--pal-violet) 55%, transparent); color: var(--text); }
+
+/* «Нове» (6.5) і пріоритет */
+.chip-new {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--r-full);
+  background: var(--accent);
+  color: var(--on-color);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+.task-prio { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--text-3); }
+.task-prio .icon { width: 13px; height: 13px; }
+.task-prio-high { color: var(--accent-text); font-weight: 500; }
+
+/* Галочка «виконано» */
+.task-check {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 6px;
+  color: transparent;
+  transition: background .12s var(--ease), border-color .12s var(--ease);
+}
+.task-check .icon { width: 14px; height: 14px; }
+button.task-check:hover { border-color: var(--text-3); }
+button.task-check:hover .icon { color: var(--text-3); }
+.task-check.is-done { background: var(--accent); border-color: var(--accent); color: var(--on-color); }
+button.task-check.is-done:hover .icon { color: var(--on-color); }
+.task-check.is-off { border-style: dashed; color: var(--text-3); }
+.task-check.is-off .icon { width: 12px; height: 12px; }
+.task-check-lg { width: 30px; height: 30px; margin-top: 4px; border-radius: 8px; }
+.task-check-lg .icon { width: 18px; height: 18px; }
+.task-check-sm { width: 20px; height: 20px; border-radius: 5px; }
+
+/* Статус задачі (6.8) */
+.tstatus {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-full);
+  color: var(--text-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.tstatus-in_work { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); font-weight: 500; }
+.tstatus-waiting { border-style: dashed; border-color: var(--accent-line); color: var(--text); }
+.tstatus-done { background: var(--surface-3); border-color: transparent; color: var(--text); }
+.tstatus-postponed, .tstatus-cancelled { border-color: var(--line); color: var(--text-3); }
+.tstatus-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: var(--line-strong); }
+.tstatus-dot.tstatus-in_work, .tstatus-dot.tstatus-waiting { background: var(--accent); }
+.tstatus-dot.tstatus-done { background: var(--text-2); }
+.client-head-tags .tstatus { height: 24px; font-size: 12.5px; }
+
+/* ---------- Архів: фільтри (6.9) ---------- */
+.task-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 26px; margin-bottom: 20px; }
+.task-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.task-filter-label { font-size: 13px; color: var(--text-3); }
+.task-filter .input-date { height: 34px; min-width: 0; width: 150px; font-size: 13.5px; }
+
+/* ---------- Картка задачі ---------- */
+.task-head { grid-template-columns: auto minmax(0, 1fr) auto; }
+.task-head.is-hot .task-title-h { color: var(--text); }
+.task-head-check { display: flex; min-width: 30px; }
+.task-desc { font-size: 14.5px; line-height: 1.6; }
+.task-dl-chip { margin-left: 8px; height: 22px; font-size: 12.5px; }
+
+/* Чек-лист (6.2, 6.7) */
+.check-list { display: flex; flex-direction: column; margin: 0 0 12px; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.check-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.check-row-main { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.check-row-text { font-size: 14.5px; overflow-wrap: anywhere; }
+.check-row.is-done .check-row-text { color: var(--text-3); text-decoration: line-through; }
+.check-row-sub { font-size: 12.5px; color: var(--text-3); }
+.check-row-who { display: inline-flex; padding-top: 1px; }
+.select-sm { height: 30px; width: auto; padding: 0 30px 0 10px; font-size: 13px; background-position: right 10px center; }
+.check-who { flex: 0 0 auto; }
+.check-row .tag-x { margin-top: 1px; }
+.check-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.check-add > .input:not(.select) { flex: 1 1 220px; min-width: 0; height: 36px; }
+.check-hint-shared { margin-top: 8px; }
+
+/* Коментарі (6.2) */
+.comment-list { display: flex; flex-direction: column; gap: 14px; margin: 0 0 14px; padding: 0; list-style: none; }
+.comment { padding: 12px 14px; border-radius: var(--r-lg); background: var(--surface); }
+.comment-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 6px; font-size: 13.5px; }
+.comment-time { margin-left: auto; font-size: 12px; color: var(--text-3); }
+.comment-text { margin: 0; font-size: 14.5px; line-height: 1.55; }
+.comment-add { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.comment-add .textarea { min-height: 64px; }
+
+/* Блок «Задачі» в картках замовлення й клієнта */
+.csec-title .csec-action { margin-left: auto; align-self: center; }
+.csec-tasks .task-row { padding: 12px 6px 12px 2px; }
+
+/* Форма задачі */
+.modal-task { width: min(680px, 100%); }
+.task-form-from { margin: -8px 0 0; font-size: 13px; }
+
+/* ---------- Телефон (ТЗ 2.10) ---------- */
+@media (max-width: 899px) {
+  .task-toolbar { margin-bottom: 16px; }
+  .task-row { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; padding: 13px 4px 13px 2px; }
+  .task-link-name { max-width: 180px; }
+  .task-filters { gap: 12px; }
+  .task-filter.range { width: 100%; }
+  .task-filter .input-date { flex: 1 1 120px; width: auto; }
+  .task-head { grid-template-columns: 34px minmax(0, 1fr); gap: 12px; }
+  .task-head .client-head-actions { grid-column: 1 / -1; }
+  .check-add .btn { flex: 0 0 auto; }
+  .comment-add .btn { width: 100%; }
+}
+@container ocard (max-width: 560px) {
+  .task-head { grid-template-columns: 34px minmax(0, 1fr); }
+  .task-head .client-head-actions { grid-column: 1 / -1; }
+  .task-head .client-head-actions .btn { flex: 1; }
+}
+
+/* ---------- Сенсорний екран: місце для пальця ---------- */
+@media (pointer: coarse) {
+  .task-check::after { content: ''; position: absolute; inset: -9px; }
+  .task-check-sm::after { inset: -8px; }
+  .select-sm { height: 36px; }
+  .task-partner-toggle { height: 38px; }
+  .check-row .tag-x { margin: -3px 0 0; } /* «×» більший, але не виходить за край рядка */
+}

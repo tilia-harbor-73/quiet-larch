@@ -3,7 +3,8 @@
    кольори «горить» (2.8), теми (2.2), Марко й Назік, розділи меню
    (1.10, порядок і групи — за макетом, рішення П1).
    Самі значення кольорів — у css/base.css (окремо для темної й світлої теми).
-   Оновлено: 05.11.2026 · Етап 1, крок 3
+   Етап 2, крок 1: «Задачі» готові (ready).
+   Оновлено: 05.12.2026 · Етап 2, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -49,13 +50,13 @@ window.NG = window.NG || {};
     },
 
     /* Розділи меню. stage — етап, на якому розділ з’явиться (ТЗ 27.1);
-       step — крок етапу 1; ready — розділ уже працює. */
+       step — крок етапу; ready — розділ уже працює. */
     sections: [
       {
         group: 'Робота',
         items: [
           { id: 'home', label: 'Головна', icon: 'house', stage: 2 },
-          { id: 'tasks', label: 'Задачі', icon: 'tasks', stage: 2 },
+          { id: 'tasks', label: 'Задачі', icon: 'tasks', stage: 2, step: 1, ready: true },
           { id: 'orders', label: 'Замовлення', icon: 'orders', stage: 1, step: 3, ready: true },
           { id: 'clients', label: 'Клієнти', icon: 'users', stage: 1, step: 2, ready: true },
           { id: 'calendar', label: 'Календар', icon: 'calendar', stage: 2 }

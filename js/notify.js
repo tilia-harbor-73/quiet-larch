@@ -1,20 +1,24 @@
 /* ==========================================================================
    js/notify.js — дзвіночок сповіщень у верхній панелі (ТЗ 2.4, 5.1).
    Кожен бачить свої сповіщення; нові підсвічені, а коли список закрили —
-   позначаються прочитаними. Клік на сповіщення відкриває замовлення.
+   позначаються прочитаними. Клік на сповіщення відкриває замовлення
+   (або задачу, Налаштування → Копії — за посиланням href).
 
-   На етапі 1 сповіщень лише два (рішення П2):
+   Етап 1 (рішення П2):
    • «партнер вручну змінив ціну чи поділ у замовленні» — з кроку 3
      (лише зміна в уже створеному замовленні — рішення К3-1);
    • «щоденна копія не зробилася» — з кроку 5 (js/backup/backup.js,
      рішення К5-3); клік відкриває Налаштування → Копії.
-   Решта сповіщень 5.2 — на етапі 2.
+   Етап 2, крок 1 (5.2): «партнер поставив вам задачу або змінив вашу»
+   (js/tasks/model.js). Серія змін тієї самої задачі за пів години —
+   одне сповіщення, доповнене новими рядками (sendMerged), щоб дзвіночок
+   не засипало. Решта сповіщень 5.2 — на кроці 2 етапу 2.
 
    Сповіщення — колекція notifications: { to: marko | nazik, by (хто —
    marko | nazik | auto), type, title, text, orderId або href, at, readAt }.
    Для сповіщення «обом» пишеться по одному запису кожному, щоб у кожного
    була своя позначка «прочитано».
-   Оновлено: 28.11.2026 · Етап 1, крок 5
+   Оновлено: 05.12.2026 · Етап 2, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -24,6 +28,7 @@ window.NG = window.NG || {};
   const { h } = NG.ui;
   const U = NG.utils;
   const MAX = 50;          // у списку — 50 останніх
+  const MERGE_MS = 30 * 60 * 1000; // серія змін одного запису за пів години — одне сповіщення
   const bells = new Set();
   let pop = null;
 
@@ -97,8 +102,31 @@ window.NG = window.NG || {};
     return NG.store.create('notifications', Object.assign({ to, by: me(), at: new Date().toISOString(), readAt: null }, data));
   }
 
+  /**
+   * Надіслати або доповнити ще не прочитане сповіщення того самого типу про той самий
+   * запис (key), яке я надіслав за останні пів години: sendMerged(to, { type, key, title,
+   * lead, lines, href, … }). Текст — «lead. рядок; рядок.»
+   */
+  function sendMerged(to, data) {
+    if (!NG.dict.people[to]) return null;
+    const since = Date.now() - MERGE_MS;
+    const lines = (data.lines || []).slice();
+    const text = (ls) => [data.lead, ls.join('; ')].filter(Boolean).join('. ') + '.';
+    const prev = NG.store.list('notifications').find((n) => n.to === to && n.type === data.type && n.key === data.key &&
+      n.by === me() && !n.readAt && (Date.parse(n.at) || 0) >= since);
+    if (!prev) {
+      const rest = Object.assign({}, data);
+      delete rest.lead;
+      return send(to, Object.assign(rest, { lines, text: text(lines) }));
+    }
+    const merged = (prev.lines || []).slice();
+    lines.forEach((l) => { if (!merged.includes(l)) merged.push(l); });
+    NG.store.update('notifications', prev.id, { title: data.title, lines: merged, text: text(merged), at: new Date().toISOString() });
+    return prev.id;
+  }
+
   NG.store.on('notifications', updateBadges);
   NG.session.on((st, what) => { if (what === 'phase' || what === 'people') updateBadges(); });
 
-  NG.notify = { createBell, unread, mine, send };
+  NG.notify = { createBell, unread, mine, send, sendMerged };
 })(window.NG);

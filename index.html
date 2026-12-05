@@ -1,8 +1,8 @@
 <!doctype html>
 <!-- index.html — точка входу: каркас сторінки, стилі, скрипти.
      номер версії (data-ng-version) вписує instrumenty/make-sw.js (крок 6, К6-2).
-     Оновлено: 28.11.2026 · Етап 1, крок 6 -->
-<html data-ng-version="2026.11.28-2" lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
+     Оновлено: 05.12.2026 · Етап 2, крок 1 (задачі) -->
+<html data-ng-version="2026.12.05-1" lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -58,6 +58,7 @@
   <link rel="stylesheet" href="css/orders.css">
   <link rel="stylesheet" href="css/order-work.css">
   <link rel="stylesheet" href="css/copies.css">
+  <link rel="stylesheet" href="css/tasks.css">
 </head>
 <body>
   <div id="app"></div>
@@ -91,6 +92,11 @@
   <script src="js/orders/form-work.js"></script>
   <script src="js/orders/form.js"></script>
 
+  <!-- Задачі: розрахунки, форма, дії (етап 2) -->
+  <script src="js/tasks/model.js"></script>
+  <script src="js/tasks/form.js"></script>
+  <script src="js/tasks/actions.js"></script>
+
   <!-- Спільні частини -->
   <script src="js/notify.js"></script>
   <script src="js/search.js"></script>
@@ -113,6 +119,8 @@
   <script src="js/pages/orders.js"></script>
   <script src="js/pages/order-work.js"></script>
   <script src="js/pages/order-card.js"></script>
+  <script src="js/pages/tasks.js"></script>
+  <script src="js/pages/task-card.js"></script>
 
   <!-- Запуск (завжди останній) -->
   <script src="js/app.js"></script>

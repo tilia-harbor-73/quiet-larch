@@ -1,14 +1,15 @@
 /* ==========================================================================
    js/app.js — запуск CRM: вигляд, екрани входу, каркас, пошук, застосунок,
-   спільні дані (клієнти, замовлення, сповіщення) і перехід курсу 1 вересня.
+   спільні дані (клієнти, замовлення, задачі, сповіщення) і перехід курсу 1 вересня.
    Крок 5: кошик (видалення назавжди через 30 днів) і щоденна копія на
    Google Диск — теж коли хтось відкриває CRM (ТЗ 3.9).
    Крок 6: перед запуском перевіряє, що сторінка зібрана з однієї версії
    (ТЗ 1.8, рішення К6-2): якщо після оновлення відкрилась «змішана»
    сторінка — сама перезавантажує її один раз, а якщо не допомогло —
    показує «CRM оновилась не повністю · Оновити сторінку».
+   Етап 2, крок 1: спільні дані — ще й задачі.
    Підключається останнім.
-   Оновлено: 28.11.2026 · Етап 1, крок 6
+   Оновлено: 05.12.2026 · Етап 2, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -26,8 +27,9 @@ window.NG = window.NG || {};
   // має збігатися з номером у js/pwa.js, і всі частини CRM мають бути на місці.
   const PARTS = ['utils', 'icon', 'logo', 'ui', 'dict', 'fb', 'session', 'store', 'history', 'form', 'look', 'router',
     'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderWorkForm', 'orderForm',
+    'tasks', 'taskForm', 'taskActions',
     'notify', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
-    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderCard'];
+    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderCard', 'tasksUi', 'taskCard'];
   const RELOAD_KEY = 'ng.mixedReload';
 
   function mismatch() {
@@ -83,7 +85,7 @@ window.NG = window.NG || {};
   function startData() {
     if (dataOn) return;
     dataOn = true;
-    ['clients', 'orders', 'notifications'].forEach((name) => NG.store.open(name).catch((e) => console.error(name, e)));
+    ['clients', 'orders', 'tasks', 'notifications'].forEach((name) => NG.store.open(name).catch((e) => console.error(name, e)));
     NG.trash.init();
     NG.backup.start();
   }

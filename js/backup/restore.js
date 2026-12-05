@@ -2,20 +2,22 @@
    js/backup/restore.js — «Відновити з копії» (ТЗ 24.4–24.5).
 
    • Обираєш копію (дата й час, хто зробив) — CRM завантажує її технічний
-     файл і показує, скільки в ній замовлень і клієнтів і скільки зараз
-     (задачі — з етапу 2), і просить підтвердити.
+     файл і показує, скільки в ній замовлень, клієнтів і задач і скільки
+     зараз, і просить підтвердити.
    • Перед відновленням CRM зберігає поточний стан окремою копією
      «перед відновленням» — тож відновлення можна скасувати (24.5):
      «Скасувати відновлення» відновлює саме її.
-   • Клієнти й замовлення (разом із кошиком) стають точно такими, як у
-     копії: записи з копії записуються цілком, а ті, яких у копії немає, —
+   • Клієнти, замовлення й задачі (разом із кошиком) стають точно такими, як
+     у копії: записи з копії записуються цілком, а ті, яких у копії немає, —
      видаляються. Вигляд, «Хто ти?» і сповіщення не змінюються.
+     Копія, зроблена до етапу 2, задач не має — тоді задачі лишаються як є
+     (CRM каже про це у вікні підтвердження).
    • В історії змін кожного запису — «відновлено з копії від …» (1.5).
    • Інший пристрій бачить мітку meta/sync.resetId і один раз перечитує
      дані з бази (js/core/store.js → resync).
    • Таблиця на Диску — лише для перегляду: відновлення йде з технічного
      файлу, зміни в таблиці в CRM не потрапляють (24.7).
-   Оновлено: 28.11.2026 · Етап 1, крок 5
+   Оновлено: 05.12.2026 · Етап 2, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -40,11 +42,14 @@ window.NG = window.NG || {};
     if (!dump || dump.app !== BK().APP || !dump.data || typeof dump.data !== 'object') throw err('bad', 'Це не копія NewGen CRM або файл пошкоджений.');
     if (Number(dump.format) > BK().FORMAT) throw err('newer', 'Копію зроблено новішою версією CRM. Онови сторінку й спробуй ще раз.');
     BK().COLLECTIONS.forEach((n) => {
+      if (n === 'tasks' && dump.data[n] === undefined) return; // копія до етапу 2
       const arr = dump.data[n] || [];
       if (!Array.isArray(arr) || arr.some((r) => !r || typeof r !== 'object' || !r.id)) throw err('bad', 'Копія пошкоджена: розділ «' + n + '».');
     });
     return dump;
   }
+  /** Що відновлюється з цієї копії: розділи, які в ній є (у копіях до етапу 2 задач немає). */
+  const parts = (dump) => BK().COLLECTIONS.filter((n) => Array.isArray(dump.data[n]) || n !== 'tasks');
 
   function nowData() {
     const data = {};
@@ -57,19 +62,23 @@ window.NG = window.NG || {};
     const a = BK().countsOf(dump.data);
     const b = BK().countsOf(nowData());
     const row = (label, x, y) => h('tr', null, h('th', { scope: 'row' }, label), h('td', { class: 'mono' }, x), h('td', { class: 'mono' + (x !== y ? ' is-diff' : '') }, y));
-    return h('table', { class: 'restore-compare' },
+    const noTasks = !parts(dump).includes('tasks');
+    return [h('table', { class: 'restore-compare' },
       h('thead', null, h('tr', null, h('th', null, ''), h('th', { scope: 'col' }, 'У копії'), h('th', { scope: 'col' }, 'Зараз'))),
       h('tbody', null,
         row('Замовлень', String(a.orders), String(b.orders)),
         row('Клієнтів', String(a.clients), String(b.clients)),
-        row('У кошику', String(a.trash), String(b.trash)),
-        h('tr', null, h('th', { scope: 'row' }, 'Задач'), h('td', { class: 'muted', colspan: '2' }, 'з’являться на етапі 2'))));
+        noTasks
+          ? h('tr', null, h('th', { scope: 'row' }, 'Задач'), h('td', { class: 'muted' }, '—'), h('td', { class: 'mono' }, String(b.tasks || 0)))
+          : row('Задач', String(a.tasks || 0), String(b.tasks || 0)),
+        row('У кошику', String(a.trash), String(b.trash)))),
+    noTasks ? h('p', { class: 'muted restore-note restore-no-tasks' }, 'Копію зроблено до появи задач — задачі лишаться такими, як зараз.') : null];
   }
 
   /** Записати дані копії в базу: усе з копії — цілком, чого в копії немає — видалити. */
   async function apply(dump) {
     const hist = NG.store.entry('restore', null, { fromDay: dump.day || '', fromAt: dump.madeAt || '' });
-    for (const n of BK().COLLECTIONS) {
+    for (const n of parts(dump)) {
       const recs = dump.data[n] || [];
       const keep = new Set(recs.map((r) => r.id));
       await NG.store.putAll(n, recs, hist);
@@ -94,7 +103,7 @@ window.NG = window.NG || {};
         title: o.undo ? 'Скасувати відновлення?' : 'Відновити дані з копії?',
         text: o.undo
           ? `Дані повернуться до стану перед відновленням (${copyLabel(copy)}).`
-          : `Копія від ${copyLabel(copy)}. Клієнти й замовлення (і кошик) стануть такими, як у копії; те, чого в копії немає, зникне.`,
+          : `Копія від ${copyLabel(copy)}. Клієнти, замовлення й задачі (і кошик) стануть такими, як у копії; те, чого в копії немає, зникне.`,
         body: h('div', { class: 'restore-body' }, compare(dump),
           h('p', { class: 'muted restore-note' }, 'Перед цим CRM збереже поточний стан окремою копією на Диску, тож це можна буде скасувати.')),
         confirmText: o.undo ? 'Скасувати відновлення' : 'Відновити',

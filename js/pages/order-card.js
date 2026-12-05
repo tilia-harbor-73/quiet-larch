@@ -10,7 +10,9 @@
    емпірики (8.4, рішення К4-2); «Здача до» й «Тема й методичка» — збоку.
    Крок 5: «Видалити» — у кошик (24.6); замовлення в кошику — плашка з
    «Відновити»; в історії — кошик і відновлення з копії.
-   Оновлено: 28.11.2026 · Етап 1, крок 5
+   Етап 2, крок 1: блок «Задачі» — задачі, прив’язані до замовлення, і
+   «+ Задача» з уже підставленою прив’язкою (рішення етапу 2, п. 9 — А).
+   Оновлено: 05.12.2026 · Етап 2, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -381,6 +383,7 @@ window.NG = window.NG || {};
         h('div', { class: 'client-grid order-grid' },
           h('div', { class: 'client-col-main' },
             money(o), NG.orderWork.work(o), NG.orderWork.stages(o), NG.orderWork.respondents(o),
+            NG.tasksUi.linkedBlock('order', o.id, { orderId: o.id, tag: 'order' }),
             section('Історія змін', NG.history.block(o, { fields: NG.orderForm.HIST_FIELDS, types: HIST_TYPES }), { className: 'csec-history' })),
           h('div', { class: 'client-col-side' }, side(o, c)))));
     }
@@ -388,8 +391,9 @@ window.NG = window.NG || {};
     draw();
     const off = NG.store.on('orders', draw);
     const offC = NG.store.on('clients', draw);
+    const offT = NG.store.on('tasks', draw);
     const timer = setInterval(draw, 5 * 60 * 1000);
-    return () => { off(); offC(); clearInterval(timer); NG.orderWork.flush(); };
+    return () => { off(); offC(); offT(); clearInterval(timer); NG.orderWork.flush(); };
   }
 
   NG.orderCard = { render, setStatus, openPayment };

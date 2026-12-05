@@ -1,13 +1,13 @@
 /* ==========================================================================
    js/backup/sheet.js — Google Таблиця копії (ТЗ 24.2): кожен розділ —
    окрема вкладка, щоб дані можна було переглянути.
-   На етапі 1 — вкладки «Замовлення» і «Клієнти»; «Задачі», «Фінанси»,
-   «Витрати», «Каса», «Рефералка», «Рейтинг» з’являться разом зі своїми
-   розділами (етапи 2–4). Записи з кошика — теж у таблиці, з датою в
-   колонці «У кошику з». Історія змін — лише в технічному файлі копії.
+   Вкладки «Замовлення», «Клієнти» (етап 1) і «Задачі» (етап 2, крок 1);
+   «Фінанси», «Витрати», «Каса», «Рефералка», «Рейтинг» з’являться разом
+   зі своїми розділами (етапи 3–4). Записи з кошика — теж у таблиці, з датою
+   в колонці «У кошику з». Історія змін — лише в технічному файлі копії.
    Таблиця — лише для перегляду: зміни в ній у CRM не потрапляють (24.7).
    Тут лише вміст таблиці (Sheets API: spreadsheets.create), без запитів.
-   Оновлено: 28.11.2026 · Етап 1, крок 5
+   Оновлено: 05.12.2026 · Етап 2, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -96,6 +96,47 @@ window.NG = window.NG || {};
     ];
   }
 
+  function taskCols(clients, orders) {
+    const T = NG.tasks;
+    const to = (t) => (t.to === 'both' ? 'обом' : person(t.to));
+    const link = (t) => {
+      if (t.orderId) {
+        const o = orders.get(t.orderId);
+        if (!o) return 'Замовлення (видалено)';
+        const c = clients.get(o.clientId);
+        return 'Замовлення: ' + W().workLabel(o) + (c ? ' · ' + C().fullName(c) : '');
+      }
+      if (t.clientId) { const c = clients.get(t.clientId); return 'Клієнт: ' + (c ? C().fullName(c) : '(видалено)'); }
+      return '';
+    };
+    const checklist = (t) => {
+      const list = t.checklist || [];
+      if (!list.length) return '';
+      const done = list.filter((x) => x.done).length;
+      return `${done} з ${list.length}: ` + list.map((x) => (x.done ? '✓ ' : '○ ') + x.text + (x.who ? ` (${person(x.who)})` : '')).join('; ');
+    };
+    const comments = (t) => (t.comments || []).slice().sort((a, b) => String(a.at).localeCompare(String(b.at)))
+      .map((c) => `${person(c.by)}, ${U.dateTimeShort(c.at)}: ${c.text}`).join('\n');
+    return [
+      ['Створено', (t) => U.dateShort(U.kyivDay(t.createdAt))],
+      ['Назва', (t) => t.title || ''],
+      ['Опис', (t) => t.desc || ''],
+      ['Від кого', (t) => T.fromText(t.from)],
+      ['Кому', to],
+      ['Дедлайн', (t) => (t.deadline ? U.dateShort(t.deadline) : '')],
+      ['Пріоритет', (t) => T.label(T.PRIORITIES, t.priority || 'normal')],
+      ['Тег', (t) => T.label(T.TAGS, t.tag)],
+      ['Прив’язка', link],
+      ['Статус', (t) => T.statusText(t)],
+      ['Повернутися до', (t) => (t.status === 'postponed' && t.returnOn ? U.dateShort(t.returnOn) : '')],
+      ['Виконано', (t) => (t.status === 'done' && t.closedAt ? U.dateTimeShort(t.closedAt) : '')],
+      ['Закрив', (t) => (t.status === 'done' ? person(t.closedBy) : '')],
+      ['Чек-лист', checklist],
+      ['Коментарі', comments],
+      ['У кошику з', (t) => (t.deletedAt ? U.dateShort(U.kyivDay(t.deletedAt)) : '')]
+    ];
+  }
+
   // ---------- Клітинки ----------
   function cell(v, bold) {
     const c = {};
@@ -121,11 +162,13 @@ window.NG = window.NG || {};
     const clients = new Map(clientsArr.map((c) => [c.id, c]));
     const byClient = new Map();
     orders.forEach((o) => { if (!byClient.has(o.clientId)) byClient.set(o.clientId, []); byClient.get(o.clientId).push(o); });
+    const tasks = (dump.data.tasks || []).slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     return {
       properties: { title, timeZone: 'Europe/Kiev' },
       sheets: [
         tab('Замовлення', orderCols(clients), orders),
-        tab('Клієнти', clientCols(byClient, clients, dump.day || U.today()), clientsArr)
+        tab('Клієнти', clientCols(byClient, clients, dump.day || U.today()), clientsArr),
+        tab('Задачі', taskCols(clients, new Map(orders.map((o) => [o.id, o]))), tasks)
       ]
     };
   }

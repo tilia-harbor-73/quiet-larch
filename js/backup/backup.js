@@ -20,7 +20,9 @@
      rootId, folderId, lastDay, lastAt, lastBy, lastCounts, seenDay,
      missedDay, running. Документ meta/sync — останнє відновлення з копії.
    • Читань бази копія не додає: дані беруться з тих, що CRM уже має (26.9).
-   Оновлено: 28.11.2026 · Етап 1, крок 5
+   • Етап 2, крок 1: у копії — ще й задачі (вкладка «Задачі» в Таблиці,
+     розділ tasks у технічному файлі, кількість — у ngTasks).
+   Оновлено: 05.12.2026 · Етап 2, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -39,8 +41,8 @@ window.NG = window.NG || {};
   const MULTIPART_MAX = 4.5 * 1024 * 1024;
   const RETRY_MS = 10 * 60 * 1000;
   const RUNNING_MS = 10 * 60 * 1000;
-  // Що потрапляє в копію й відновлюється (задачі, фінанси тощо — з наступних етапів)
-  const COLLECTIONS = ['clients', 'orders'];
+  // Що потрапляє в копію й відновлюється (задачі — з етапу 2; фінанси тощо — з наступних етапів)
+  const COLLECTIONS = ['clients', 'orders', 'tasks'];
 
   const meta = { backup: {}, sync: {} };
   let metaReady = false;
@@ -116,7 +118,7 @@ window.NG = window.NG || {};
     return {
       id: f.id, name: f.name, sheetId: p.ngSheet || null, kind: p.ngKind || 'daily', day: p.ngDay || '',
       madeAt: p.ngAt || f.createdTime || '', by: p.ngBy || '', size: Number(f.size) || 0,
-      counts: { clients: Number(p.ngClients) || 0, orders: Number(p.ngOrders) || 0, trash: Number(p.ngTrash) || 0 }
+      counts: { clients: Number(p.ngClients) || 0, orders: Number(p.ngOrders) || 0, tasks: p.ngTasks == null ? null : Number(p.ngTasks) || 0, trash: Number(p.ngTrash) || 0 }
     };
   }
   /** Копії в папці, найновіші спершу (технічні файли; таблиця — sheetId). */
@@ -140,11 +142,11 @@ window.NG = window.NG || {};
     });
     return { app: APP, format: FORMAT, version: NG.pwa.VERSION, kind, madeAt: new Date().toISOString(), madeBy: me(), day: U.today(), counts: countsOf(data), data };
   }
-  /** Скільки замовлень і клієнтів (без кошика) і скільки в кошику. */
+  /** Скільки замовлень, клієнтів і задач (без кошика) і скільки в кошику. Задач немає в копіях до етапу 2 — тоді null. */
   function countsOf(data) {
     const live = (n) => (data[n] || []).filter((r) => !r.deletedAt).length;
     const del = COLLECTIONS.reduce((s, n) => s + (data[n] || []).filter((r) => r.deletedAt).length, 0);
-    return { clients: live('clients'), orders: live('orders'), trash: del };
+    return { clients: live('clients'), orders: live('orders'), tasks: Array.isArray(data.tasks) ? live('tasks') : null, trash: del };
   }
 
   async function waitData() {
@@ -190,7 +192,7 @@ window.NG = window.NG || {};
       : `Копія NewGen CRM ${dump.day} ${U.pad(p.hour)}-${U.pad(p.minute)} перед відновленням`;
     const props = {
       ngKind: kind, ngDay: dump.day, ngAt: dump.madeAt, ngBy: me() || '', ngFormat: String(FORMAT),
-      ngClients: String(dump.counts.clients), ngOrders: String(dump.counts.orders), ngTrash: String(dump.counts.trash)
+      ngClients: String(dump.counts.clients), ngOrders: String(dump.counts.orders), ngTasks: String(dump.counts.tasks || 0), ngTrash: String(dump.counts.trash)
     };
     const before = await listCopies(folder);
     const sheetId = await createSheet(title, folder, dump, props);

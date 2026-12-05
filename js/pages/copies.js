@@ -3,7 +3,8 @@
    «Відновити з копії»; 24.1–24.7) і кошик (24.6; рішення етапу 1 —
    кошик живе тут, як на макеті налаштувань: окремої вкладки немає).
    Логіка — js/backup/backup.js, restore.js, trash.js; тут лише вигляд.
-   Оновлено: 28.11.2026 · Етап 1, крок 5
+   Етап 2, крок 1: у копіях і кошику — ще й задачі.
+   Оновлено: 05.12.2026 · Етап 2, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -89,14 +90,14 @@ window.NG = window.NG || {};
           h('div', { class: 'copy-item-title' }, h('span', { class: 'mono' }, U.dateTimeShort(c.madeAt)),
             c.by ? h('span', { class: 'muted' }, ' · ' + person(c.by)) : null,
             c.kind === 'before-restore' ? h('span', { class: 'tag tag-plain copy-kind' }, 'перед відновленням') : null),
-          h('div', { class: 'copy-item-sub muted' }, `замовлень ${c.counts.orders} · клієнтів ${c.counts.clients}` + (c.counts.trash ? ` · у кошику ${c.counts.trash}` : ''))),
+          h('div', { class: 'copy-item-sub muted' }, `замовлень ${c.counts.orders} · клієнтів ${c.counts.clients}` + (c.counts.tasks != null ? ` · задач ${c.counts.tasks}` : '') + (c.counts.trash ? ` · у кошику ${c.counts.trash}` : ''))),
         h('div', { class: 'copy-item-actions' },
           c.sheetId ? h('a', { class: 'btn btn-sm btn-quiet', href: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(c.sheetId)}`, target: '_blank', rel: 'noopener noreferrer', title: 'Відкрити таблицю' }, NG.icon('external', { size: 'sm' }), h('span', null, 'Таблиця')) : null,
           NG.ui.button({ label: 'Відновити', icon: 'undo', size: 'sm', className: 'btn-restore', disabled: NG.restore.busy, onClick: () => NG.restore.restore(c) }))))));
       parts.push(h('div', { class: 'copy-actions' }, NG.ui.button({ label: 'Оновити список', icon: 'refresh', size: 'sm', className: 'btn-quiet', onClick: () => loadList(state, redraw) })));
     }
     return row('Відновити з копії',
-      'Обираєш копію — CRM покаже, скільки в ній замовлень і клієнтів і скільки зараз, і попросить підтвердити. Перед відновленням поточний стан зберігається окремою копією, тож відновлення можна скасувати.',
+      'Обираєш копію — CRM покаже, скільки в ній замовлень, клієнтів і задач і скільки зараз, і попросить підтвердити. Перед відновленням поточний стан зберігається окремою копією, тож відновлення можна скасувати.',
       h('div', { class: 'copy-block' }, parts), 'restore');
   }
 
@@ -121,12 +122,12 @@ window.NG = window.NG || {};
     const list = items.length
       ? h('div', { class: 'trash-list', role: 'list' }, items.map((it) => {
         const r = it.rec;
-        const title = it.kind === 'client' ? NG.clients.fullName(r) : NG.orders.title(r);
+        const title = it.kind === 'client' ? NG.clients.fullName(r) : it.kind === 'task' ? r.title : NG.orders.title(r);
         const what = it.kind === 'client'
           ? 'клієнт' + (it.orders.length ? ` · разом з ${it.orders.length} ${U.plural(it.orders.length, ['замовленням', 'замовленнями', 'замовленнями'])}` : '')
-          : 'замовлення';
+          : it.kind === 'task' ? 'задача' : 'замовлення';
         return h('div', { class: 'trash-item', role: 'listitem', dataset: { kind: it.kind, id: r.id } },
-          h('span', { class: 'trash-ico' }, NG.icon(it.kind === 'client' ? 'users' : 'orders', { size: 'sm' })),
+          h('span', { class: 'trash-ico' }, NG.icon(it.kind === 'client' ? 'users' : it.kind === 'task' ? 'tasks' : 'orders', { size: 'sm' })),
           h('div', { class: 'trash-main' },
             h('div', { class: 'trash-title' }, title),
             h('div', { class: 'trash-sub muted' }, what + ' · ' + NG.trash.note(r))),
@@ -134,7 +135,7 @@ window.NG = window.NG || {};
       }))
       : h('p', { class: 'muted trash-empty' }, 'Кошик порожній.');
     return row('Кошик',
-      `Видалені клієнти й замовлення лежать тут ${NG.trash.DAYS} днів, потім видаляються назавжди. Клієнт повертається разом зі своїми замовленнями.`,
+      `Видалені клієнти, замовлення й задачі лежать тут ${NG.trash.DAYS} днів, потім видаляються назавжди. Клієнт повертається разом зі своїми замовленнями.`,
       list, 'trash');
   }
 

@@ -6,7 +6,9 @@
    й «Повторити замовлення» (8.6, рішення П6) — з кроку 3.
    Крок 5: «Видалити» — у кошик разом із замовленнями (24.6, рішення П7);
    клієнт у кошику — плашка з «Відновити»; в історії — кошик і відновлення з копії.
-   Оновлено: 28.11.2026 · Етап 1, крок 5
+   Етап 2, крок 1: блок «Задачі» — задачі, прив’язані до клієнта й до його
+   замовлень, і «+ Задача» (рішення етапу 2, п. 9 — А).
+   Оновлено: 05.12.2026 · Етап 2, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -208,6 +210,7 @@ window.NG = window.NG || {};
         h('div', { class: 'client-grid' },
           h('div', { class: 'client-col-main' },
             orders(c, s),
+            NG.tasksUi.linkedBlock('client', c.id, { clientId: c.id }),
             section('Історія змін', NG.history.block(c, { fields: NG.clientForm.HIST_FIELDS, types: HIST_TYPES }), { className: 'csec-history' })),
           h('div', { class: 'client-col-side' },
             contacts(c), study(c), origin(c),
@@ -219,7 +222,8 @@ window.NG = window.NG || {};
     draw();
     const off = NG.store.on('clients', draw);
     const offO = NG.store.on('orders', draw);
-    return () => { off(); offO(); };
+    const offT = NG.store.on('tasks', draw);
+    return () => { off(); offO(); offT(); };
   }
 
   NG.clientCard = { render };
