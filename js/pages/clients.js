@@ -4,7 +4,10 @@
    статуси за двома шкалами (9.3, П4, П14), питання після 4 курсу (9.5).
    Картка клієнта — js/pages/client-card.js (адреса #/clients/<id>).
    Вибір пошуку, фільтрів і сортування запам’ятовується на цьому пристрої.
-   Оновлено: 05.11.2026 · Етап 1, крок 3
+   Етап 2, крок 3: посилання #/clients?soon=1 (зі щорічного нагадування
+   25 серпня) вмикає лише «Кому скоро курсова»; дата переходу курсу — з
+   Налаштувань → «Нагадування» (рішення Е2-12).
+   Оновлено: 05.12.2026 · Етап 2, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -178,14 +181,21 @@ window.NG = window.NG || {};
     }
     draw();
     m = NG.ui.modal({
-      title: 'Після 4 курсу', className: 'modal-form', text: '1 вересня ці клієнти закінчили 4 курс. Вступили в магістратуру (1 курс магістратури) чи випустилися?',
+      title: 'Після 4 курсу', className: 'modal-form', text: `${NG.reminders.mdLabel(NG.reminders.md('rollover'))} ці клієнти закінчили 4 курс. Вступили в магістратуру (1 курс магістратури) чи випустилися?`,
       body, footer: [NG.ui.button({ label: 'Пізніше', onClick: () => m.close() })]
     });
   }
 
   // ---------- Сторінка ----------
-  function renderList(container) {
+  function renderList(container, route) {
     const view = loadView();
+    // Посилання зі щорічного нагадування 25 серпня (#/clients?soon=1, рішення Е2-6): лише «Кому скоро курсова»
+    if (route && route.params && route.params.soon === '1') {
+      view.f = Object.assign({}, C().EMPTY_FILTER, { soon: true });
+      view.q = '';
+      saveView(view);
+      history.replaceState(null, '', '#/clients');
+    }
     const listEl = h('div', { class: 'client-list', role: 'list' });
     const subEl = h('p', { class: 'page-sub' });
     const chipsEl = h('div', { class: 'filter-chips' });
@@ -281,7 +291,7 @@ window.NG = window.NG || {};
 
   function render(container, route) {
     if (route.sub) return NG.clientCard.render(container, route.sub);
-    return renderList(container);
+    return renderList(container, route);
   }
 
   NG.router.register('clients', { render });

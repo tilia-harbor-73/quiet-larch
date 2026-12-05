@@ -8,7 +8,9 @@
    клієнт у кошику — плашка з «Відновити»; в історії — кошик і відновлення з копії.
    Етап 2, крок 1: блок «Задачі» — задачі, прив’язані до клієнта й до його
    замовлень, і «+ Задача» (рішення етапу 2, п. 9 — А).
-   Оновлено: 05.12.2026 · Етап 2, крок 1
+   Етап 2, крок 3: дата переходу курсу — з Налаштувань → «Нагадування»
+   (рішення Е2-12); в історії — день, коли CRM перевела курс.
+   Оновлено: 05.12.2026 · Етап 2, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -20,13 +22,18 @@ window.NG = window.NG || {};
   const C = () => NG.clients;
   const UI = () => NG.clientsUi;
 
+  /** День переходу курсу (рішення Е2-12): «1 вересня». */
+  const rolloverDay = () => NG.reminders.mdLabel(NG.reminders.md('rollover'));
+  /** День переходу в записі історії: з кроку 3 він записаний у самому записі (on), раніше — 1 вересня. */
+  const onDay = (e) => (e.on ? NG.reminders.mdLabel(e.on) : '1 вересня');
+
   const HIST_TYPES = {
     create: () => 'створив картку',
     edit: () => 'змінив',
     'problem-set': () => 'позначив «проблемний»',
     'problem-unset': () => 'зняв «проблемний»',
-    'course-auto': (e) => `перевів на наступний курс · 1 вересня, ${e.year}`,
-    'course-skip': (e) => `не перевів: стояла галочка «Не переводити» · 1 вересня, ${e.year}`,
+    'course-auto': (e) => `перевів на наступний курс · ${onDay(e)}, ${e.year}`,
+    'course-skip': (e) => `не перевів: стояла галочка «Не переводити» · ${onDay(e)}, ${e.year}`,
     'course-ask': (e) => `після 4 курсу — питання: магістратура чи випустився · ${e.year}`,
     'course-answer': () => 'відповів на питання після 4 курсу',
     trash: () => 'видалив у кошик',
@@ -125,7 +132,7 @@ window.NG = window.NG || {};
     return section('Навчання', h('div', { class: 'kv-list' },
       kv('Курс', c.course ? h('span', null, C().courseLabel(c.course),
         c.course !== 'grad' ? h('span', { class: 'muted' }, ` · ${Y}/${String(Y + 1).slice(2)}`) : null) : null, 'не вказано'),
-      c.noPromote ? kv('«Не переводити»', '1 вересня курс не зміниться (галочка потім зніметься сама)') : null,
+      c.noPromote ? kv('«Не переводити»', `${rolloverDay()} курс не зміниться (галочка потім зніметься сама)`) : null,
       kv('Академічна група', c.group),
       kv('Спеціальність', c.specialty)));
   }
@@ -198,7 +205,7 @@ window.NG = window.NG || {};
           NG.ui.button({ label: 'Видалити', icon: 'trash', className: 'btn-quiet btn-delete', title: 'Видалити в кошик разом із замовленнями', onClick: () => NG.trash.deleteClient(NG.store.get('clients', id)) })));
 
       const ask = c.promoteAsk ? h('div', { class: 'callout callout-ask' }, NG.icon('info'),
-        h('span', { class: 'callout-text' }, '1 вересня клієнт закінчив 4 курс. Вступив у магістратуру чи випустився?'),
+        h('span', { class: 'callout-text' }, `${rolloverDay()} клієнт закінчив 4 курс. Вступив у магістратуру чи випустився?`),
         h('span', { class: 'callout-actions' },
           NG.ui.button({ label: 'Вступив у магістратуру', size: 'sm', onClick: () => NG.rollover.answer(c.id, 'm1') }),
           NG.ui.button({ label: 'Випустився', size: 'sm', onClick: () => NG.rollover.answer(c.id, 'grad') }))) : null;

@@ -23,7 +23,10 @@
    recordDate (дата запису), kind (course — курсова чи диплом, science —
    наукова), payments ([{ amount, currency, … }]); dueBy («Здача до») і
    topic (тема) — з кроку 4 (js/orders/work.js).
-   Оновлено: 05.11.2026 · Етап 1, крок 4
+   Етап 2, крок 3: день переходу на наступний курс — з Налаштувань →
+   «Нагадування» (ТЗ 7.2, рішення Е2-12; за замовчуванням 1 вересня):
+   courseYearNow() — навчальний рік курсу з урахуванням цього дня.
+   Оновлено: 05.12.2026 · Етап 2, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -143,10 +146,22 @@ window.NG = window.NG || {};
   }
 
   // ---------- Перехід на наступний курс 1 вересня (9.5, П5, П15) ----------
+  /** День переходу на наступний курс: 'ММ-ДД' (рішення Е2-12). */
+  const rolloverMd = () => (NG.reminders ? NG.reminders.md('rollover') : '09-01');
+  /**
+   * Навчальний рік курсу на дату day (2026 = 2026/27): з дня переходу — цей рік, до нього — попередній.
+   * З 1 вересня — те саме, що навчальний рік (U.academicYear).
+   */
+  function courseYearNow(day) {
+    const d = day || U.today();
+    const y = Number(d.slice(0, 4));
+    return d.slice(5) >= rolloverMd() ? y : y - 1;
+  }
+
   /** Навчальний рік, для якого вказано курс клієнта. */
   function courseYearOf(c) {
     if (c.courseYear != null) return c.courseYear;
-    return U.academicYear(U.kyivDay(c.createdAt) || U.today());
+    return courseYearNow(U.kyivDay(c.createdAt) || U.today());
   }
 
   /**
@@ -276,6 +291,6 @@ window.NG = window.NG || {};
   NG.clients = {
     COURSES, BROUGHT, ORDER_SCALE, ACTIVITY, IN_WORK, SORTS, EMPTY_FILTER,
     label, courseLabel, fullName, initials, sortKey, ordersOf, ordersIndex, counted, stats, soonCourse,
-    courseYearOf, planRollover, matches, activeCount, passes, sorter, values, telegramUrl
+    courseYearOf, courseYearNow, rolloverMd, planRollover, matches, activeCount, passes, sorter, values, telegramUrl
   };
 })(window.NG);

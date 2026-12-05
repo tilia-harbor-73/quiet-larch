@@ -9,7 +9,10 @@
    Картка замовлення — js/pages/order-card.js (адреса #/orders/<id>).
    Крок 4: назва — рівень і пакет (тип наукової); у повних пакетах, поки теорію
    не здано, у рядку — дедлайн теорії; статус оплати — за частинами.
-   Оновлено: 05.11.2026 · Етап 1, крок 4
+   Етап 2, крок 3: посилання зі щорічного нагадування (#/orders?remind=…&due=…)
+   відкриває «Не відбулись» лише з тими, хто питав про цю роботу з цією
+   «Здача до» і ще не записався (рішення Е2-13), з плашкою «Показати всі».
+   Оновлено: 05.12.2026 · Етап 2, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -100,8 +103,13 @@ window.NG = window.NG || {};
       h('div', { class: 'order-list', role: 'list' }, list.map((o) => row(o, { now }))));
   }
 
-  function renderList(container) {
+  function renderList(container, route) {
     let tab = TABS.some((t) => t.id === U.ls.get(TAB_KEY)) ? U.ls.get(TAB_KEY) : 'current';
+    // Список щорічного нагадування (Е2-13): хто питав і ще не записався
+    const rp = (route && route.params) || {};
+    let remind = rp.remind && NG.reminders.byId(rp.remind) && /^\d{4}-\d\d-\d\d$/.test(rp.due || '') ? { id: rp.remind, due: rp.due } : null;
+    if (remind) tab = 'failed';
+    const clearRemind = () => { remind = null; history.replaceState(null, '', '#/orders'); };
     const subEl = h('p', { class: 'page-sub' });
     const tabsEl = h('div', { class: 'tabs order-tabs', role: 'tablist', 'aria-label': 'Списки замовлень' });
     const listEl = h('div', { class: 'orders-body' });
@@ -117,14 +125,31 @@ window.NG = window.NG || {};
 
       NG.ui.mount(tabsEl, TABS.map((t) => h('button', {
         type: 'button', role: 'tab', class: 'tab-link' + (t.id === tab ? ' is-active' : ''), 'aria-selected': t.id === tab ? 'true' : 'false', dataset: { tab: t.id },
-        onClick: () => { tab = t.id; U.ls.set(TAB_KEY, tab); draw(); }
+        onClick: () => { tab = t.id; U.ls.set(TAB_KEY, tab); if (remind) clearRemind(); draw(); }
       }, t.label, h('span', { class: 'tab-count mono' }, String(by[t.id].length)))));
 
       if (!NG.store.loaded('orders')) {
         NG.ui.mount(listEl, h('div', { class: 'empty-small' }, NG.icon('loader', { size: 'lg', className: 'spin' }), h('div', null, 'Завантажую замовлення…')));
         return;
       }
-      const list = by[tab];
+      let list = by[tab];
+      let banner = null;
+      if (remind && tab === 'failed') {
+        const r = NG.reminders.byId(remind.id);
+        const l = NG.reminders.failedList(remind.id, remind.due);
+        const ids = new Set(l.requests.map((o) => o.id));
+        list = list.filter((o) => ids.has(o.id));
+        const n = l.clients.length;
+        banner = h('div', { class: 'callout callout-remind' }, NG.icon('repeat'),
+          h('span', { class: 'callout-text' }, `${r.title} · питали й ще не записались — ${n} ${U.plural(n, ['клієнт', 'клієнти', 'клієнтів'])}.`,
+            h('span', { class: 'remind-note' }, `${r.work}; «Здача до» — ${NG.work.dueLabel(remind.due)}.`)),
+          NG.ui.button({ label: 'Показати всі', size: 'sm', className: 'btn-remind-all', onClick: () => { clearRemind(); draw(); } }));
+        if (!list.length) {
+          NG.ui.mount(listEl, banner, h('div', { class: 'empty' }, h('div', { class: 'empty-title' }, 'Нікого немає'),
+            h('p', { class: 'muted' }, 'Усі, хто питав про цю роботу, уже записались — або запитів не було.')));
+          return;
+        }
+      }
       if (!list.length) {
         const err = NG.store.error('orders');
         const empty = {
@@ -147,7 +172,7 @@ window.NG = window.NG || {};
         return;
       }
       const sorted = list.slice().sort(tab === 'failed' ? O().byRecordDesc : O().byStatusAtDesc);
-      NG.ui.mount(listEl, h('div', { class: 'order-list', role: 'list' }, sorted.map((o) => row(o, { now }))));
+      NG.ui.mount(listEl, banner, h('div', { class: 'order-list', role: 'list' }, sorted.map((o) => row(o, { now }))));
     }
 
     const head = h('header', { class: 'page-head page-head-row' },
@@ -165,7 +190,7 @@ window.NG = window.NG || {};
 
   function render(container, route) {
     if (route.sub) return NG.orderCard.render(container, route.sub);
-    return renderList(container);
+    return renderList(container, route);
   }
 
   NG.router.register('orders', { render });

@@ -2,7 +2,9 @@
    js/core/icons.js — лінійні іконки інтерфейсу й логотип NewGen.
    Іконки — з набору Lucide (lucide.dev, ліцензія ISC). Логотип — за макетом
    «Темний 2.0»: два квадрати, передній — кольору інтерфейсу.
-   Оновлено: 05.12.2026 · Етап 2, крок 1 (clock, message, flag, listChecks)
+   Етап 2, крок 1: clock, message, flag, listChecks. Крок 3: chevronLeft,
+   chevronRight, repeat (Календар і щорічні нагадування).
+   Оновлено: 05.12.2026 · Етап 2, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -45,6 +47,9 @@ window.NG = window.NG || {};
     external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
     history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
     chevronDown: '<path d="m6 9 6 6 6-6"/>',
+    chevronLeft: '<path d="m15 18-6-6 6-6"/>',
+    chevronRight: '<path d="m9 18 6-6-6-6"/>',
+    repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
     flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',

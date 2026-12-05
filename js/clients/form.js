@@ -2,7 +2,9 @@
    js/clients/form.js — форма «Новий клієнт» / «Редагувати клієнта»
    (картка 9.2 без рейтингу й бонусів — вони на етапі 4; 1.9; 9.5;
    «Хто порекомендував» — рішення П13). Кожна зміна йде в історію (1.5).
-   Оновлено: 30.10.2026 · Етап 1, крок 2
+   Етап 2, крок 3: навчальний рік курсу й день переходу — за датою з
+   Налаштувань → «Нагадування» (рішення Е2-12).
+   Оновлено: 05.12.2026 · Етап 2, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -50,7 +52,8 @@ window.NG = window.NG || {};
     const all = NG.store.list('clients');
     const edit = !!c;
     const v = c || {};
-    const Y = U.academicYear(U.today());
+    const Y = NG.clients.courseYearNow();
+    const onDay = NG.reminders.mdLabel(NG.reminders.md('rollover'));
 
     const lastName = F.input({ name: 'lastName', value: v.lastName || '', autocomplete: 'off', maxlength: 60, 'data-autofocus': '' });
     const firstName = F.input({ name: 'firstName', value: v.firstName || '', maxlength: 60 });
@@ -58,7 +61,7 @@ window.NG = window.NG || {};
     const group = F.input({ name: 'group', value: v.group || '', list: 'dl-group', maxlength: 40, placeholder: 'напр., ФФП-38с' });
     const course = F.select({ name: 'course', value: v.course || '', empty: 'не вказано', options: C().COURSES });
     const specialty = F.input({ name: 'specialty', value: v.specialty || '', list: 'dl-specialty', maxlength: 80, placeholder: 'напр., Психологія' });
-    const noPromote = F.checkbox({ name: 'noPromote', label: 'Не переводити', checked: v.noPromote, hint: 'Академвідпустка чи повторний курс: 1 вересня курс не зміниться, а галочка зніметься сама.' });
+    const noPromote = F.checkbox({ name: 'noPromote', label: 'Не переводити', checked: v.noPromote, hint: `Академвідпустка чи повторний курс: ${onDay} курс не зміниться, а галочка зніметься сама.` });
     const telegram = F.input({ name: 'telegram', value: v.telegram || '', maxlength: 80, placeholder: '@нікнейм' });
     const phone = F.input({ name: 'phone', value: v.phone || '', type: 'tel', maxlength: 30, placeholder: '+380 67 123 45 67' });
     const email = F.input({ name: 'email', value: v.email || '', type: 'email', maxlength: 120, placeholder: 'name@lnu.edu.ua' });
@@ -91,7 +94,7 @@ window.NG = window.NG || {};
         h('legend', { class: 'form-legend' }, 'Навчання'),
         h('div', { class: 'form-grid form-grid-3' },
           F.field({ label: 'Академічна група', control: group }).el,
-          F.field({ label: 'Курс', control: course, hint: `На ${Y}/${String(Y + 1).slice(2)} навчальний рік. 1 вересня CRM додасть +1.` }).el,
+          F.field({ label: 'Курс', control: course, hint: `На ${Y}/${String(Y + 1).slice(2)} навчальний рік. ${U.cap(onDay)} CRM додасть +1.` }).el,
           F.field({ label: 'Спеціальність', control: specialty }).el),
         noPromote),
       h('fieldset', { class: 'form-sec' },

@@ -21,10 +21,14 @@
    тож навіть якщо CRM одночасно відкрита в Марка й Назіка (чи на кількох
    пристроях), дубля не буде. Змінилася дата (дедлайн, «отримати до», день
    здачі, «повернутися до») — і сповіщення може прийти знову, вже про нову дату.
+   Етап 2, крок 3: настав час щорічного нагадування (7.2, рішення Е2-6) —
+   спершу CRM ставить спільну задачу від CRM (js/calendar/reminders.js),
+   потім обом приходить сповіщення з посиланням на неї; 1 вересня (перехід
+   курсу, CRM робить його сама) — лише сповіщення. Того дня або протягом
+   7 днів, якщо CRM ніхто не відкривав.
    Решта 5.2 — разом зі своїми розділами: 14 днів на тему й методичку,
-   закриття місяця й резерв (етап 3), купони (етап 4), milestone (етап 5),
-   щорічні нагадування (етап 2, крок 3).
-   Оновлено: 05.12.2026 · Етап 2, крок 2 (Е2-10 — і «оплачено частково»)
+   закриття місяця й резерв (етап 3), купони (етап 4), milestone (етап 5).
+   Оновлено: 05.12.2026 · Етап 2, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -35,7 +39,7 @@ window.NG = window.NG || {};
   const O = () => NG.orders;
   const W = () => NG.work;
   const T = () => NG.tasks;
-  const COLLS = ['clients', 'orders', 'tasks', 'notifications'];
+  const COLLS = ['clients', 'orders', 'tasks', 'notifications', 'settings'];
   const EVERY = 5 * 60 * 1000;
   const MAX = 100;            // за один раз — не більше 100 нових сповіщень
   const PEOPLE = () => Object.keys(NG.dict.people);
@@ -120,6 +124,23 @@ window.NG = window.NG || {};
         text: `«${t.title}» — відкладено до ${U.dateShort(t.returnOn)}.`
       });
     });
+
+    // Щорічні нагадування (7.2, 5.2): задача вже поставлена — сповіщення обом
+    NG.reminders.dueNow(today).forEach(({ r, day }) => {
+      const tid = NG.reminders.taskId(r.id, day);
+      const t = r.kind === 'task' ? NG.store.get('tasks', tid) : null;
+      if (r.kind === 'task' && (!t || t.deletedAt)) return;
+      const when = NG.reminders.mdLabel(day.slice(5));
+      push('yearly', `${r.id}_${day}`, PEOPLE(), t ? {
+        taskId: tid, href: '#/tasks/' + tid,
+        title: 'Щорічне нагадування',
+        text: `${when}: ${r.title.charAt(0).toLowerCase() + r.title.slice(1)}. CRM поставила вам обом задачу.`
+      } : {
+        href: '#/clients',
+        title: 'Щорічне нагадування',
+        text: `${when}: перехід клієнтів на наступний курс — CRM робить це сама.`
+      });
+    });
     return out;
   }
 
@@ -131,6 +152,12 @@ window.NG = window.NG || {};
     if (running) { again = true; return; }
     running = true;
     try {
+      // Спершу — задачі щорічних нагадувань (сповіщення посилається на задачу)
+      try {
+        await NG.reminders.ensureTasks();
+      } catch (e) {
+        console.warn('NewGen: задачі нагадувань — спробую пізніше', e && (e.code || e.message));
+      }
       const fresh = candidates().filter((c) => !NG.store.get('notifications', c.id) && !inflight.has(c.id)).slice(0, MAX);
       if (fresh.length) {
         fresh.forEach((c) => inflight.add(c.id));

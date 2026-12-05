@@ -7,7 +7,10 @@
    Збоку: від кого, кому, дедлайн («горить» — 2.8), пріоритет, тег,
    прив’язка до замовлення чи клієнта (клік відкриває картку).
    «Видалити» — у кошик на 30 днів (24.6).
-   Оновлено: 05.12.2026 · Етап 2, крок 1
+   Етап 2, крок 3: задача щорічного нагадування (від CRM, 7.2, рішення Е2-6) —
+   блок «Щорічне нагадування» зі списком: «Кому скоро курсова» або хто питав
+   («не відбулось») і ще не записався (рішення Е2-13), кнопка «Відкрити список».
+   Оновлено: 05.12.2026 · Етап 2, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -114,6 +117,18 @@ window.NG = window.NG || {};
     { note: list.length ? String(list.length) : null, className: 'csec-comments' });
   }
 
+  // ---------- Щорічне нагадування (7.2, Е2-6, Е2-13) ----------
+  function remindBlock(t) {
+    const r = t.reminder && NG.reminders.byId(t.reminder.id);
+    if (!r) return null;
+    const l = NG.reminders.listOf(t);
+    const day = t.reminder.day || '';
+    return section('Щорічне нагадування', h('div', { class: 'callout callout-remind' }, NG.icon('repeat'),
+      h('span', { class: 'callout-text' }, l ? l.text : r.text, l && l.note ? h('span', { class: 'remind-note' }, l.note) : null),
+      l ? h('a', { class: 'btn btn-sm btn-remind-list', href: l.href }, h('span', null, 'Відкрити список'), NG.icon('arrow', { size: 'sm' })) : null),
+    { className: 'csec-remind', note: day ? NG.reminders.mdLabel(day.slice(5)) + ' ' + day.slice(0, 4) : null });
+  }
+
   // ---------- Збоку ----------
   function side(t) {
     const dl = T().deadlineInfo(t);
@@ -190,6 +205,7 @@ window.NG = window.NG || {};
         h('div', { class: 'client-grid order-grid' },
           h('div', { class: 'client-col-main' },
             t.desc ? section('Опис', h('p', { class: 'prewrap task-desc' }, t.desc)) : null,
+            remindBlock(t),
             checklist(t, keep),
             comments(t, keep),
             section('Історія змін', NG.history.block(t, { fields: NG.taskForm.HIST_FIELDS, types: HIST_TYPES }), { className: 'csec-history' })),

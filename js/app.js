@@ -10,8 +10,10 @@
    Етап 2, крок 1: спільні дані — ще й задачі.
    Етап 2, крок 2: сповіщення за часом (js/alerts.js) — теж коли хтось
    відкриває CRM (3.9), а далі — поки вона відкрита.
+   Етап 2, крок 3: спільні налаштування (settings — дати щорічних нагадувань,
+   7.2) і Календар; задачі нагадувань ставить та сама перевірка (js/alerts.js).
    Підключається останнім.
-   Оновлено: 05.12.2026 · Етап 2, крок 2
+   Оновлено: 05.12.2026 · Етап 2, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -29,9 +31,9 @@ window.NG = window.NG || {};
   // має збігатися з номером у js/pwa.js, і всі частини CRM мають бути на місці.
   const PARTS = ['utils', 'icon', 'logo', 'ui', 'dict', 'fb', 'session', 'store', 'history', 'form', 'look', 'router',
     'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderWorkForm', 'orderForm', 'waits',
-    'tasks', 'taskForm', 'taskActions',
+    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar',
     'notify', 'alerts', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
-    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderCard', 'tasksUi', 'taskCard'];
+    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderCard', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi'];
   const RELOAD_KEY = 'ng.mixedReload';
 
   function mismatch() {
@@ -87,7 +89,7 @@ window.NG = window.NG || {};
   function startData() {
     if (dataOn) return;
     dataOn = true;
-    ['clients', 'orders', 'tasks', 'notifications'].forEach((name) => NG.store.open(name).catch((e) => console.error(name, e)));
+    ['clients', 'orders', 'tasks', 'notifications', 'settings'].forEach((name) => NG.store.open(name).catch((e) => console.error(name, e)));
     NG.trash.init();
     NG.backup.start();
     NG.alerts.start();
