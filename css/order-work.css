@@ -4,7 +4,9 @@
    дві частини повних пакетів (8.4), позначка «терміново» (2.8).
    Стиль — як макет «Темний 2.0» (ТЗ 2.1, 2.6).
    Крок 6: на сенсорному екрані кружечок «виконано» — більше місце для пальця.
-   Оновлено: 28.11.2026 · Етап 1, крок 6
+   Етап 2, крок 2: блок «Чекаємо від клієнта» (4.5, Е2-1); у дзвіночку —
+   позначка «спільне» (5.1).
+   Оновлено: 05.12.2026 · Етап 2, крок 2
    ========================================================================== */
 
 /* ---------- Форма: add-ons і «що на виході» ---------- */
@@ -110,6 +112,45 @@ button.stage-dot:hover { border-color: var(--accent); }
 .part-card .kv-stack { display: flex; flex-direction: column; gap: 6px; } /* статус оплати — під підписом, кнопки в один рядок */
 .part-card .kv-stack .segmented-form { flex-wrap: nowrap; align-self: flex-start; }
 
+/* ---------- Картка: «Чекаємо від клієнта» (4.5, Е2-1) ---------- */
+.wait-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.wait-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 14px;
+  min-height: 48px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.wait-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wait-what { font-weight: 500; }
+.wait-row.is-got .wait-what { color: var(--text-2); font-weight: 400; }
+.wait-tied { font-size: 12.5px; font-weight: 400; }
+.wait-dates { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13px; color: var(--text-2); }
+.wait-due { font-size: 12.5px; }
+.wait-row.is-late .wait-due { color: var(--hot-text); }
+.wait-side { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.wait-side .wait-got-btn { margin-right: 4px; }
+.wait-side .icon-btn { width: 32px; height: 32px; border-color: transparent; background: none; }
+.wait-side .icon-btn:hover { background: var(--surface-2); }
+.wait-got { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; font-size: 12.5px; color: var(--accent-text); }
+.wait-got.is-late { color: var(--text-2); }
+.wait-hint { margin: 10px 0 0; font-size: 13px; }
+.wait-due-hint { margin-top: 4px; }
+
+/* Дзвіночок: «спільне» — прийшло обом (5.1) */
+.notif-shared {
+  flex-shrink: 0;
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-full);
+  font-size: 11px;
+  line-height: 17px;
+  color: var(--text-3);
+}
+
 /* Вузька картка (вузьке вікно, телефон) — частини одна під одною */
 @container ocard (max-width: 880px) {
   .parts-grid { grid-template-columns: minmax(0, 1fr); }
@@ -117,6 +158,7 @@ button.stage-dot:hover { border-color: var(--accent); }
 @container ocard (max-width: 560px) {
   .stage { grid-template-columns: 26px minmax(0, 1fr) auto; }
   .stage-done { grid-column: 2 / -1; justify-content: flex-start; }
+  .wait-side { margin-left: 0; }
 }
 
 /* ---------- Телефон (ТЗ 2.10) ---------- */
@@ -132,4 +174,5 @@ button.stage-dot:hover { border-color: var(--accent); }
   /* Кружечок той самий, а натиснути можна в рамці 34 × 34 px навколо нього */
   button.stage-dot { position: relative; }
   button.stage-dot::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; }
+  .wait-side .icon-btn, .wait-side .tag-x { width: 40px; height: 40px; }
 }

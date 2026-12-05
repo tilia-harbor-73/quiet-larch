@@ -12,13 +12,16 @@
    Етап 2, крок 1 (5.2): «партнер поставив вам задачу або змінив вашу»
    (js/tasks/model.js). Серія змін тієї самої задачі за пів години —
    одне сповіщення, доповнене новими рядками (sendMerged), щоб дзвіночок
-   не засипало. Решта сповіщень 5.2 — на кроці 2 етапу 2.
+   не засипало.
+   Етап 2, крок 2: сповіщення за часом — js/alerts.js (48 годин до дедлайну,
+   клієнт затримує матеріали, оплата прострочена, «повернутися до»). Спільні
+   (обом, поле shared) позначені «спільне»; від CRM — кружечок «A».
 
    Сповіщення — колекція notifications: { to: marko | nazik, by (хто —
-   marko | nazik | auto), type, title, text, orderId або href, at, readAt }.
+   marko | nazik | auto), type, title, text, orderId або href, at, readAt, shared }.
    Для сповіщення «обом» пишеться по одному запису кожному, щоб у кожного
    була своя позначка «прочитано».
-   Оновлено: 05.12.2026 · Етап 2, крок 1
+   Оновлено: 05.12.2026 · Етап 2, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -72,8 +75,10 @@ window.NG = window.NG || {};
   function item(n, close) {
     const body = [
       h('div', { class: 'notif-head' },
-        NG.dict.people[n.by] ? NG.ui.avatar(n.by, { size: 'sm' }) : null,
+        NG.dict.people[n.by] ? NG.ui.avatar(n.by, { size: 'sm' })
+          : n.by === 'auto' ? h('span', { class: 'avatar avatar-sm avatar-auto', title: 'CRM, автоматично', 'aria-hidden': 'true' }, 'A') : null,
         h('span', { class: 'notif-title' }, n.title),
+        n.shared ? h('span', { class: 'notif-shared', title: 'Спільне — прийшло обом' }, 'спільне') : null,
         h('time', { class: 'notif-time mono', datetime: n.at }, U.dateTimeShort(n.at))),
       n.text ? h('div', { class: 'notif-text' }, n.text) : null
     ];

@@ -8,8 +8,10 @@
    сторінка — сама перезавантажує її один раз, а якщо не допомогло —
    показує «CRM оновилась не повністю · Оновити сторінку».
    Етап 2, крок 1: спільні дані — ще й задачі.
+   Етап 2, крок 2: сповіщення за часом (js/alerts.js) — теж коли хтось
+   відкриває CRM (3.9), а далі — поки вона відкрита.
    Підключається останнім.
-   Оновлено: 05.12.2026 · Етап 2, крок 1
+   Оновлено: 05.12.2026 · Етап 2, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -26,10 +28,10 @@ window.NG = window.NG || {};
   // сторінки (<html data-ng-version>, його вписує instrumenty/make-sw.js)
   // має збігатися з номером у js/pwa.js, і всі частини CRM мають бути на місці.
   const PARTS = ['utils', 'icon', 'logo', 'ui', 'dict', 'fb', 'session', 'store', 'history', 'form', 'look', 'router',
-    'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderWorkForm', 'orderForm',
+    'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderWorkForm', 'orderForm', 'waits',
     'tasks', 'taskForm', 'taskActions',
-    'notify', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
-    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderCard', 'tasksUi', 'taskCard'];
+    'notify', 'alerts', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
+    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderCard', 'tasksUi', 'taskCard'];
   const RELOAD_KEY = 'ng.mixedReload';
 
   function mismatch() {
@@ -88,6 +90,7 @@ window.NG = window.NG || {};
     ['clients', 'orders', 'tasks', 'notifications'].forEach((name) => NG.store.open(name).catch((e) => console.error(name, e)));
     NG.trash.init();
     NG.backup.start();
+    NG.alerts.start();
   }
 
   function render() {

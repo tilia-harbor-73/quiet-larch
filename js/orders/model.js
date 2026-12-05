@@ -20,7 +20,9 @@
    дві частини тощо) — js/orders/work.js (крок 4). У повних пакетах бакалаврської
    й магістерської ціна, знижка, поділ і статус оплати — у кожній частині
    (parts.theory, parts.empirics, рішення К4-2), оплата має позначку part.
-   Оновлено: 05.11.2026 · Етап 1, крок 4
+   Етап 2, крок 2: «Чекаємо від клієнта» — поле waits (js/orders/waits.js);
+   deadlineHot і submittedDay — для сповіщень за часом (js/alerts.js).
+   Оновлено: 05.12.2026 · Етап 2, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -225,6 +227,14 @@ window.NG = window.NG || {};
     return out;
   }
 
+  /** День здачі роботи (Київ): коли замовлення отримало статус «здано»; '' — ще не здано. */
+  function submittedDay(o) {
+    if (o.status !== 'submitted') return '';
+    if (o.statusAt) return U.kyivDay(o.statusAt);
+    const e = (o.history || []).filter((x) => (x.changes || []).some((c) => c.f === 'status' && c.to === 'submitted')).pop();
+    return e ? U.kyivDay(e.at) : '';
+  }
+
   /** Найближчий дедлайн для списку: у повних пакетах, поки теорію не здано, — дедлайн теорії. */
   function nextDeadline(o) {
     if (W().isTwoPart(o) && !W().partDone(o, 'theory') && W().partDeadline(o, 'theory')) return { date: W().partDeadline(o, 'theory'), time: '', part: 'theory' };
@@ -288,7 +298,7 @@ window.NG = window.NG || {};
   NG.orders = {
     KINDS, FLOW, SIDE, STATUSES, FAIL_REASONS, PAY, CURRENCIES, DEFAULT_CURRENCY, RULES_VERSIONS, TO_SUBMIT, DONE, ARCHIVE,
     label, kindLabel, kindShort, ruleLabel, statusText, clientOf, isPersonal, clientName, title,
-    round2, parseAmount, toPay, toPayOne, priceOf, payStatusOf, paidSum, splitSum, hasSplit, gradePct, hot, nextDeadline, tabOf, groupOf,
+    round2, parseAmount, toPay, toPayOne, priceOf, payStatusOf, paidSum, splitSum, hasSplit, gradePct, deadlineHot, hot, submittedDay, nextDeadline, tabOf, groupOf,
     byDeadline, byRecordDesc, byStatusAtDesc, byDone, inWork, inWorkCount, ofClient, lastOrder, repeatDraft, matches
   };
 })(window.NG);

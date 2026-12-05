@@ -28,7 +28,10 @@
      на будь-якому пристрої: інший пристрій дочитує лише змінене й не
      помітив би записів, яких у копії не було);
    • повне звіряння прибирає з пам’яті записи, яких у базі вже немає.
-   Оновлено: 28.11.2026 · Етап 1, крок 5
+   Етап 2, крок 2: createMissing() — створити записи зі сталими номерами,
+   лише якщо таких ще немає (транзакцією: сповіщення за часом, js/alerts.js —
+   так дубля не буде, навіть коли CRM відкрита на кількох пристроях одночасно).
+   Оновлено: 05.12.2026 · Етап 2, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -210,6 +213,40 @@ window.NG = window.NG || {};
     return ref.id;
   }
 
+  /**
+   * Створити записи зі сталими номерами, яких ще немає в базі: recs — [{ id, data }].
+   * Транзакція: спершу читає кожен номер, записує лише відсутні (Firestore: до 500 записів).
+   * Повертає номери створених. Без зв’язку з базою — помилка (спробувати пізніше).
+   */
+  async function createMissing(name, recs) {
+    const st = state(name);
+    const me = NG.session.state.person || 'auto';
+    const { db } = NG.fb.api;
+    const list = recs.filter((r) => !st.map.has(r.id)).slice(0, BATCH);
+    if (!list.length) return [];
+    let made = [];
+    await db.runTransaction(async (tx) => {
+      made = [];
+      const refs = list.map((r) => db.collection(name).doc(r.id));
+      const snaps = [];
+      for (const ref of refs) snaps.push(await tx.get(ref));
+      snaps.forEach((snap, i) => {
+        if (snap.exists) return;
+        const h = entry('create', null, { by: list[i].data.by || me });
+        tx.set(refs[i], Object.assign({}, list[i].data, {
+          createdAt: NG.fb.serverTime(), createdBy: me, updatedAt: NG.fb.serverTime(), updatedBy: me, deletedAt: null, history: [h]
+        }));
+        made.push({ r: list[i], h });
+      });
+    });
+    const now = new Date().toISOString();
+    made.forEach(({ r, h }) => {
+      if (!st.map.has(r.id)) st.map.set(r.id, Object.assign({}, r.data, { id: r.id, createdAt: now, createdBy: me, updatedAt: now, updatedBy: me, deletedAt: null, history: [h] }));
+    });
+    if (made.length) emit(st);
+    return made.map((x) => x.r.id);
+  }
+
   /** Поле за шляхом: 'parts.theory.price' — вкладене (вкладені об’єкти копіюються, не змінюються). */
   function setPath(obj, key, val) {
     if (!key.includes('.')) { obj[key] = val; return; }
@@ -305,5 +342,5 @@ window.NG = window.NG || {};
     names.forEach((n) => open(n).catch((e) => console.error(n, e)));
   }
 
-  NG.store = { open, stopAll, list, get, on, loaded, synced, error, entry, create, update, plain, getPath, setPath, removeHard, putAll, resync, BATCH };
+  NG.store = { open, stopAll, list, get, on, loaded, synced, error, entry, create, createMissing, update, plain, getPath, setPath, removeHard, putAll, resync, BATCH };
 })(window.NG);

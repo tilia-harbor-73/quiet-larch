@@ -1,0 +1,168 @@
+/* ==========================================================================
+   js/alerts.js — сповіщення, які залежать від дат (ТЗ 5.2), і перевірка
+   їх щоразу, коли хтось відкриває CRM (3.9, 5.1), а далі — поки CRM
+   відкрита (кожні 5 хвилин і після кожної зміни даних).
+
+   Етап 2, крок 2:
+   • до дедлайну замовлення чи частини (теорія й емпірика повних пакетів, 8.4)
+     лишилося 48 годин — поки роботу (частину) не здано; дата без години —
+     дедлайн сьогодні, завтра чи післязавтра, як «горить» (2.8). Етапи — ні
+     (рішення Е2-2);
+   • клієнт затримує матеріали: «отримати до» минуло, а таблиці з результатами
+     чи план-графіка ще немає (4.5, рішення Е2-1);
+   • оплата прострочена: минуло 2 дні від здачі роботи чи частини, а оплати
+     немає — статус оплати «не оплачено» (26.12, дослівно; чи сповіщати й про
+     «оплачено частково» — питання Е2-10 до Марка);
+   • настав день «повернутися до» відкладеної задачі (6.9).
+   Про замовлення — обом (спільні, рішення Е2-5); про задачу — тому, кому
+   вона (обом, якщо спільна).
+   Кожне сповіщення приходить один раз: у нього сталий номер (з типу, запису
+   й дати), і CRM створює його «транзакцією» лише тоді, коли такого ще немає, —
+   тож навіть якщо CRM одночасно відкрита в Марка й Назіка (чи на кількох
+   пристроях), дубля не буде. Змінилася дата (дедлайн, «отримати до», день
+   здачі, «повернутися до») — і сповіщення може прийти знову, вже про нову дату.
+   Решта 5.2 — разом зі своїми розділами: 14 днів на тему й методичку,
+   закриття місяця й резерв (етап 3), купони (етап 4), milestone (етап 5),
+   щорічні нагадування (етап 2, крок 3).
+   Оновлено: 05.12.2026 · Етап 2, крок 2
+   ========================================================================== */
+window.NG = window.NG || {};
+
+(function (NG) {
+  'use strict';
+
+  const U = NG.utils;
+  const O = () => NG.orders;
+  const W = () => NG.work;
+  const T = () => NG.tasks;
+  const COLLS = ['clients', 'orders', 'tasks', 'notifications'];
+  const EVERY = 5 * 60 * 1000;
+  const MAX = 100;            // за один раз — не більше 100 нових сповіщень
+  const PEOPLE = () => Object.keys(NG.dict.people);
+  const inflight = new Set(); // номери, які вже записуються
+  let started = false;
+  let running = false;
+  let again = false;
+  let soon = null;
+
+  const days = (n) => `${n} ${U.plural(n, ['день', 'дні', 'днів'])}`;
+  /** Сталий номер сповіщення: a-тип-ключ-кому (лише літери, цифри, «-» і «_»). */
+  const idOf = (type, key, to) => ('a-' + type + '-' + key + '-' + to).replace(/[^A-Za-z0-9_-]+/g, '_');
+
+  // ---------- Що має бути сповіщенням зараз ----------
+  /** [{ id, data }] — кандидати; ті, що вже є в базі, відсіюються в run(). */
+  function candidates(nowIn) {
+    const now = nowIn == null ? Date.now() : nowIn;
+    const today = U.kyivDay(now);
+    const out = [];
+    const push = (type, key, to, data) => to.forEach((p) => out.push({
+      id: idOf(type, key, p),
+      data: Object.assign({ to: p, by: 'auto', type, key, at: new Date(now).toISOString(), readAt: null }, to.length > 1 ? { shared: true } : {}, data)
+    }));
+
+    NG.store.list('orders').forEach((o) => {
+      const title = O().title(o);
+      const two = W().isTwoPart(o);
+
+      // 48 годин до дедлайну замовлення чи частини (5.2, рішення Е2-2)
+      if (O().TO_SUBMIT.includes(o.status)) {
+        const dl = [];
+        if (two && !W().partDone(o, 'theory') && W().partDeadline(o, 'theory')) dl.push({ part: 'theory', date: W().partDeadline(o, 'theory'), time: '', pre: 'теорія: ' });
+        if (o.deadline) dl.push({ part: two ? 'empirics' : 'order', date: o.deadline, time: o.deadlineTime || '', pre: two ? 'емпірика: ' : '' });
+        dl.forEach((d) => {
+          const x = O().deadlineHot(d.date, d.time, now, d.pre);
+          if (!x || x.id !== 'soon') return;
+          push('deadline48', `${o.id}_${d.part}_${d.date}_${d.time}`, PEOPLE(), {
+            orderId: o.id, part: d.part === 'order' ? null : d.part,
+            title: 'До дедлайну — 48 годин',
+            text: `${title} — ${x.text} (${U.dateShort(d.date)}${d.time ? ', ' + d.time : ''}).`
+          });
+        });
+      }
+
+      // Клієнт затримує матеріали (4.5, 5.2, рішення Е2-1)
+      NG.waits.openOf(o, today).forEach((v) => {
+        if (!v.late) return;
+        push('materials', `${o.id}_${v.id}_${v.due}`, PEOPLE(), {
+          orderId: o.id, waitId: v.id,
+          title: 'Клієнт затримує матеріали',
+          text: `${title} — ${v.label}: мали надіслати до ${U.dateShort(v.due)}, чекаємо ${days(v.days)} (з ${U.dateShort(v.since)}).`
+        });
+      });
+
+      // Оплата прострочена: 2 дні від здачі роботи чи частини (26.12)
+      const payLate = (part, day) => {
+        if (!day || U.daysBetween(day, today) < 2) return;
+        if (O().payStatusOf(o, part || undefined) !== 'unpaid') return;
+        const pay = O().toPay(o, part || undefined);
+        const what = part === 'theory' ? 'Теорію' : part === 'empirics' ? 'Емпірику' : 'Роботу';
+        push('paylate', `${o.id}_${part || 'order'}_${day}`, PEOPLE(), {
+          orderId: o.id, part: part || null,
+          title: 'Оплата прострочена',
+          text: `${title} — ${what} здано ${U.dateShort(day)}, оплати ще немає` + (pay != null ? ` (до сплати ${U.money(pay, o.currency)}).` : '.')
+        });
+      };
+      if (two) {
+        if (W().partDone(o, 'theory') && (O().TO_SUBMIT.includes(o.status) || o.status === 'submitted')) payLate('theory', o.stages.theory.done);
+        payLate('empirics', O().submittedDay(o));
+      } else payLate('', O().submittedDay(o));
+    });
+
+    // «Повернутися до» відкладеної задачі (6.9)
+    NG.store.list('tasks').forEach((t) => {
+      if (t.status !== 'postponed' || !t.returnOn || t.returnOn > today) return;
+      const to = T().whoOf(t);
+      if (!to.length) return;
+      push('taskreturn', `${t.id}_${t.returnOn}`, to, {
+        taskId: t.id, href: '#/tasks/' + t.id,
+        title: 'Час повернутися до задачі',
+        text: `«${t.title}» — відкладено до ${U.dateShort(t.returnOn)}.`
+      });
+    });
+    return out;
+  }
+
+  // ---------- Перевірка ----------
+  const ready = () => NG.session.state.phase === 'ready' && !!NG.session.state.person && COLLS.every((n) => NG.store.synced(n));
+
+  async function run() {
+    if (!ready()) return;
+    if (running) { again = true; return; }
+    running = true;
+    try {
+      const fresh = candidates().filter((c) => !NG.store.get('notifications', c.id) && !inflight.has(c.id)).slice(0, MAX);
+      if (fresh.length) {
+        fresh.forEach((c) => inflight.add(c.id));
+        try {
+          await NG.store.createMissing('notifications', fresh);
+        } catch (e) {
+          console.warn('NewGen: сповіщення за часом — спробую пізніше', e && (e.code || e.message));
+        } finally {
+          fresh.forEach((c) => inflight.delete(c.id));
+        }
+      }
+    } finally {
+      running = false;
+      if (again) { again = false; schedule(); }
+    }
+  }
+
+  /** Перевірити трохи згодом; якщо перевірку вже заплановано — не відкладати її (дані можуть мінятися безперервно). */
+  function schedule(ms) {
+    if (soon) return;
+    soon = setTimeout(() => { soon = null; run(); }, ms == null ? 1500 : ms);
+  }
+
+  /** Коли хтось увійшов (js/app.js): перша перевірка — щойно дані звірено з базою. */
+  function start() {
+    if (started) return;
+    started = true;
+    COLLS.forEach((n) => NG.store.on(n, () => schedule()));
+    setInterval(run, EVERY);
+    document.addEventListener('ng:daychange', () => schedule(0));
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') schedule(500); });
+    schedule(1000);
+  }
+
+  NG.alerts = { start, run, candidates, idOf };
+})(window.NG);

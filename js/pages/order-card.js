@@ -12,7 +12,9 @@
    «Відновити»; в історії — кошик і відновлення з копії.
    Етап 2, крок 1: блок «Задачі» — задачі, прив’язані до замовлення, і
    «+ Задача» з уже підставленою прив’язкою (рішення етапу 2, п. 9 — А).
-   Оновлено: 05.12.2026 · Етап 2, крок 1
+   Етап 2, крок 2: блок «Чекаємо від клієнта» (4.5, рішення Е2-1) —
+   js/pages/order-waits.js; в історії — що чекали й коли отримали.
+   Оновлено: 05.12.2026 · Етап 2, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -27,6 +29,7 @@ window.NG = window.NG || {};
   const UI = () => NG.ordersUi;
   const W = () => NG.work;
   const partName = (p) => (p === 'theory' ? 'теорії' : p === 'empirics' ? 'емпірики' : '');
+  const waitWhat = (e) => NG.waits.whatLabel(e.wait && e.wait.what) || 'матеріали';
 
   const HIST_TYPES = {
     create: (e) => (e.repeatOf ? 'створив замовлення («Повторити замовлення»)' : 'створив замовлення'),
@@ -41,6 +44,11 @@ window.NG = window.NG || {};
       return c.to ? `позначив етап «${name}» виконаним` : `зняв «виконано» з етапу «${name}»`;
     },
     respondents: () => 'змінив кількість респондентів',
+    'wait-add': (e) => `почав чекати від клієнта: ${waitWhat(e)}`,
+    'wait-edit': (e) => `змінив «чекаємо від клієнта»: ${waitWhat(e)}`,
+    'wait-got': (e) => `позначив «отримано»: ${waitWhat(e)}`,
+    'wait-ungot': (e) => `зняв «отримано»: ${waitWhat(e)}`,
+    'wait-remove': (e) => `прибрав «чекаємо від клієнта»: ${waitWhat(e)}`,
     trash: (e) => (e.withClient ? 'видалив у кошик разом із клієнтом' : 'видалив у кошик'),
     untrash: () => 'відновив з кошика',
     restore: (e) => 'відновлено з копії' + (e.fromAt ? ` від ${U.dateTimeShort(e.fromAt)}` : '')
@@ -382,7 +390,7 @@ window.NG = window.NG || {};
       NG.ui.mount(container, h('div', { class: 'order-card' }, back, head,
         h('div', { class: 'client-grid order-grid' },
           h('div', { class: 'client-col-main' },
-            money(o), NG.orderWork.work(o), NG.orderWork.stages(o), NG.orderWork.respondents(o),
+            money(o), NG.orderWork.work(o), NG.orderWork.stages(o), NG.orderWaits.block(o), NG.orderWork.respondents(o),
             NG.tasksUi.linkedBlock('order', o.id, { orderId: o.id, tag: 'order' }),
             section('Історія змін', NG.history.block(o, { fields: NG.orderForm.HIST_FIELDS, types: HIST_TYPES }), { className: 'csec-history' })),
           h('div', { class: 'client-col-side' }, side(o, c)))));
