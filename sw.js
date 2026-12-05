@@ -18,8 +18,8 @@
 'use strict';
 
 // ---- АВТОМАТИЧНИЙ БЛОК (instrumenty/make-sw.js) ----
-const VERSION = '2026.12.05-2';
-const BUILD = 'e4954ee6e0e8';
+const VERSION = '2026.12.05-3';
+const BUILD = 'cef1de928779';
 const FILES = {
   'css/base.css': '4c041eda5a3a1513',
   'css/clients.css': '044f03be7e5be044',
@@ -35,8 +35,8 @@ const FILES = {
   'icons/icon-512.png': 'ea594dee9e605ffc',
   'icons/icon-maskable-512.png': '1fe217c64cfa2d7f',
   'icons/icon.svg': 'fba4f098f7cdc55b',
-  'index.html': '2c82ee59152c279f',
-  'js/alerts.js': 'ca6a85bb9cd67ce2',
+  'index.html': '4e9cd887ebef50e3',
+  'js/alerts.js': 'ceaf50c35937d99a',
   'js/app.js': 'f7415d433ac08dca',
   'js/auth-screens.js': 'ff77b657ebaa4d55',
   'js/backup/backup.js': '703cc4316d9eca67',
@@ -76,7 +76,7 @@ const FILES = {
   'js/pages/settings.js': '17b36eee339b194e',
   'js/pages/task-card.js': 'f0efc31351cdf66c',
   'js/pages/tasks.js': 'eb7883767c0c2926',
-  'js/pwa.js': 'efe2fd6a27f48411',
+  'js/pwa.js': 'b20e6d3146982893',
   'js/router.js': '40705de3cdd7b113',
   'js/search.js': 'ef15ef02f9c2939f',
   'js/shell.js': 'f9b9e7425c034f62',
