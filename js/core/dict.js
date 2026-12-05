@@ -4,7 +4,8 @@
    (1.10, порядок і групи — за макетом, рішення П1).
    Самі значення кольорів — у css/base.css (окремо для темної й світлої теми).
    Етап 2, крок 1: «Задачі» готові (ready). Крок 3: «Календар» готовий.
-   Оновлено: 05.12.2026 · Етап 2, крок 3
+   Крок 4: «Головна» готова, і CRM відкривається на ній (ТЗ 2.5).
+   Оновлено: 05.12.2026 · Етап 2, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -55,7 +56,7 @@ window.NG = window.NG || {};
       {
         group: 'Робота',
         items: [
-          { id: 'home', label: 'Головна', icon: 'house', stage: 2 },
+          { id: 'home', label: 'Головна', icon: 'house', stage: 2, step: 4, ready: true },
           { id: 'tasks', label: 'Задачі', icon: 'tasks', stage: 2, step: 1, ready: true },
           { id: 'orders', label: 'Замовлення', icon: 'orders', stage: 1, step: 3, ready: true },
           { id: 'clients', label: 'Клієнти', icon: 'users', stage: 1, step: 2, ready: true },
@@ -83,8 +84,8 @@ window.NG = window.NG || {};
     // Телефон (ТЗ 2.10): меню внизу — ці чотири + «Ще»
     mobileNav: ['home', 'tasks', 'orders', 'clients'],
 
-    // Поки немає Головної, CRM відкривається на «Замовленнях» (рішення П1)
-    startRoute: 'orders'
+    // CRM відкривається на Головній (ТЗ 2.5; до етапу 2, кроку 4 — на «Замовленнях», рішення П1)
+    startRoute: 'home'
   };
 
   dict.section = (id) => {

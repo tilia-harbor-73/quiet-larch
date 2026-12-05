@@ -3,8 +3,9 @@
    Іконки — з набору Lucide (lucide.dev, ліцензія ISC). Логотип — за макетом
    «Темний 2.0»: два квадрати, передній — кольору інтерфейсу.
    Етап 2, крок 1: clock, message, flag, listChecks. Крок 3: chevronLeft,
-   chevronRight, repeat (Календар і щорічні нагадування).
-   Оновлено: 05.12.2026 · Етап 2, крок 3
+   chevronRight, repeat (Календар і щорічні нагадування). Крок 4: grip
+   (перетягнути блок у «Налаштувати Головну»).
+   Оновлено: 05.12.2026 · Етап 2, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -53,7 +54,8 @@ window.NG = window.NG || {};
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
     message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
     flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
-    listChecks: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>'
+    listChecks: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+    grip: '<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>'
   };
 
   const parser = document.createElement('template');

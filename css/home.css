@@ -1,0 +1,287 @@
+/* ==========================================================================
+   css/home.css — «Головна» (ТЗ 2.5, 4.1–4.6, 4.11; макети
+   dyzain-golovna-kompiuter.png, dyzain-golovna-telefon.png,
+   dyzain-nalashtuvannia-vyhliadu.png): привітання, цифри дня, «Тиждень»,
+   «Задачі на сьогодні», «Чекаємо від клієнтів», список «Не оплачено»,
+   вікно «Налаштувати Головну» з перемикачами й перетягуванням.
+   Блоки мають різну вагу (2.1): «Тиждень» і «Чекаємо» — на картках,
+   цифри й задачі — просто на фоні з тонкими лініями.
+   Ширина — за шириною самої Головної (container query): у вузькому вікні
+   з бічним меню і на телефоні блоки йдуть одним стовпчиком, тиждень —
+   рядок із 7 днів і список під ним (2.10).
+   Оновлено: 05.12.2026 · Етап 2, крок 4
+   ========================================================================== */
+
+.home { container: home / inline-size; }
+
+/* ---------- Привітання (4.1) ---------- */
+.home-head { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; max-width: 760px; margin-bottom: 32px; }
+.home-date { display: none; color: var(--text-3); font-size: 14px; }
+.home-hello { font-size: 40px; font-weight: 700; line-height: 1.12; letter-spacing: -0.02em; }
+.home-summary { color: var(--text-2); font-size: 17px; line-height: 1.55; }
+.home-summary b { color: var(--text); font-weight: 600; }
+.home-hot { font-weight: 500; }
+.home-tune { gap: 9px; margin-top: 4px; border-style: dashed; color: var(--text-2); font-size: 14px; }
+.home-tune:hover:not(:disabled) { color: var(--text); }
+.home-tune .icon { color: var(--text-3); }
+
+/* ---------- Ряди блоків ---------- */
+.home-blocks { display: flex; flex-direction: column; gap: 34px; }
+.home-row { min-width: 0; }
+.home-row.is-pair { display: grid; gap: 30px; align-items: start; }
+.home-row.is-wn { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
+.home-row.is-nw { grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); }
+
+/* ---------- Блок ---------- */
+.hb { min-width: 0; }
+.hb.is-card { padding: 20px 22px 22px; border: 1px solid var(--line-strong); border-radius: var(--r-xl); background: color-mix(in srgb, var(--surface) 80%, transparent); }
+.hb-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 34px; margin-bottom: 14px; }
+.hb.is-folded .hb-head { margin-bottom: 0; }
+.hb-title { font-size: 18px; font-weight: 600; letter-spacing: -0.005em; }
+.hb-sub { color: var(--text-3); font-size: 14px; }
+.hb-tools { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
+.hb-link { display: inline-flex; align-items: center; gap: 6px; color: var(--accent-text); font-size: 14px; }
+.hb-link .icon { width: 15px; height: 15px; }
+.hb-fold { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-sm); color: var(--text-3); }
+.hb-fold:hover { color: var(--text); background: var(--surface-2); }
+.hb-fold .icon { transition: transform .15s var(--ease); }
+.hb.is-folded .hb-fold .icon { transform: rotate(-90deg); }
+.hb-empty { padding: 14px 0 4px; font-size: 14px; }
+.hb-subtitle { display: flex; align-items: baseline; gap: 10px; margin: 22px 0 10px; font-size: 15px; font-weight: 600; }
+.hb-partner-block { padding-top: 2px; border-top: 1px dashed var(--line-strong); margin-top: 10px; }
+.hb-partner { gap: 8px; padding: 0 10px 0 12px; }
+.hb-fresh { margin-left: 2px; }
+
+/* ---------- Цифри дня (4.2) ---------- */
+.figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.fig {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 22px 24px 20px;
+  border-left: 1px solid var(--line);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+}
+.fig:first-child { padding-left: 0; border-left: 0; }
+.fig-label { color: var(--text-2); font-size: 14px; }
+.fig-short { display: none; }
+.fig-num { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 44px; font-weight: 500; line-height: 1.05; letter-spacing: -0.02em; }
+.fig-num small { font-size: 19px; font-weight: 500; letter-spacing: 0; }
+.fig-num .fig-cur2 { color: var(--text-2); }
+.fig.is-hot .fig-num { color: var(--hot-text); }
+.fig.is-hot .fig-num .fig-cur2 { color: var(--text-2); }
+.fig-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 22px; color: var(--text-3); font-size: 13.5px; }
+.fig-bar { display: flex; gap: 2px; width: 150px; height: 5px; border-radius: 3px; overflow: hidden; background: var(--surface-3); }
+.fig-bar span { display: block; height: 100%; background: var(--pc); }
+.fig-spark { display: inline-flex; align-items: flex-end; gap: 4px; height: 22px; }
+.fig-spark span { width: 7px; border-radius: 1px; background: var(--text-3); opacity: .5; }
+.fig-spark span.is-hot { background: var(--hot); opacity: 1; }
+.fig-btn { cursor: pointer; border-radius: 0; transition: background .12s var(--ease); }
+.fig-btn:hover { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+.fig-btn:hover .fig-label { color: var(--text); }
+
+/* ---------- Тиждень (4.4) ---------- */
+.hw-cols { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.hw-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 200px; padding: 12px 6px 16px; border-right: 1px dashed var(--line); }
+.hw-col:last-child { border-right: 0; }
+.hw-col.is-today { background: linear-gradient(to bottom, var(--accent-soft), transparent 75%); border-radius: var(--r) var(--r) 0 0; }
+.hw-col-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 0 4px 4px; }
+.hw-num { font-size: 20px; color: var(--text); }
+.hw-col.is-today .hw-num { color: var(--accent-text); font-weight: 500; }
+.hw-wd { color: var(--text-3); font-size: 13px; }
+.hw-tag { color: var(--accent-text); font-size: 12px; font-weight: 500; }
+.hw-tag.is-dense { color: var(--hot-text); }
+.hw-free { padding: 2px 4px; color: var(--text-3); font-size: 13px; }
+.hw-card .cal-card-title { font-size: 13.5px; }
+.hw-card .cal-card-sub { font-size: 12.5px; }
+.hw-card .cal-card-foot { flex-wrap: wrap; }
+.hw-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--text-2); font-size: 14px; }
+.hw-load { display: inline-flex; align-items: center; gap: 8px; }
+.hw-load b { color: var(--text); font-weight: 500; }
+.hw-load-w { color: var(--text-3); }
+.hw-load-bar { width: 88px; height: 4px; border-radius: 2px; overflow: hidden; background: var(--surface-3); }
+.hw-load-bar span { display: block; height: 100%; background: var(--pc); }
+.hw-dense { margin-left: auto; color: var(--text-3); }
+.hw-dense b { color: var(--accent-text); font-weight: 600; }
+/* Телефон: рядок із 7 днів і список під ним (2.10) */
+.hw-strip, .hw-lines { display: none; }
+.hw-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 0 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-lg);
+  color: var(--text);
+}
+.hw-day:hover { text-decoration: none; background: var(--surface-2); }
+.hw-day.is-today { border-color: var(--accent-line); background: var(--accent-soft); }
+.hw-day-num { font-size: 18px; }
+.hw-day.is-today .hw-day-num { color: var(--accent-text); font-weight: 500; }
+.hw-day-wd { color: var(--text-3); font-size: 12px; }
+.hw-dots { display: flex; gap: 3px; height: 6px; margin-top: 2px; }
+.hw-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-3); }
+.hw-dot.is-hot { background: var(--hot); }
+.hw-group { margin-top: 16px; }
+.hw-group-label { margin-bottom: 8px; color: var(--text-3); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.hw-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-bottom: 8px;
+  padding: 12px 12px 12px 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: inset 3px 0 0 var(--pc);
+  color: var(--text);
+}
+.hw-line:hover { text-decoration: none; background: var(--surface-2); }
+.hw-line.cal-t-stage { background: transparent; border-style: dashed; }
+.hw-line.is-hot { box-shadow: inset 3px 0 0 var(--hot); border-color: color-mix(in srgb, var(--hot) 45%, var(--line-strong)); }
+.hw-line-main { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14.5px; }
+.hw-line-title { font-weight: 600; }
+.hw-line-sub { color: var(--text-2); }
+.hw-line-day { flex-shrink: 0; color: var(--text-3); font-size: 12.5px; }
+.hw-line.is-hot .hw-line-day { color: var(--hot-text); }
+.hw-line-who { display: inline-flex; flex-shrink: 0; }
+.hw-line-who .avatar + .avatar { margin-left: -5px; box-shadow: 0 0 0 2px var(--surface); }
+
+/* ---------- Чекаємо від клієнтів (4.5) ---------- */
+.hwt-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.hwt { display: flex; align-items: center; gap: 14px; min-width: 0; padding: 16px 0; border-bottom: 1px solid var(--line); color: var(--text); }
+.hwt:last-child { border-bottom: 0; padding-bottom: 4px; }
+.hwt:hover { text-decoration: none; }
+.hwt:hover .hwt-title b { color: var(--accent-text); }
+.hwt-ini { display: grid; flex-shrink: 0; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--text-2); font-size: 13px; font-weight: 600; }
+.hwt-main { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.hwt-title { font-size: 14.5px; overflow-wrap: break-word; }
+.hwt-title b { font-weight: 600; }
+.hwt-what { color: var(--text-2); }
+.hwt-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: var(--text-3); font-size: 13px; }
+.hwt-bar { width: 120px; height: 4px; border-radius: 2px; overflow: hidden; background: var(--surface-3); }
+.hwt-bar span { display: block; height: 100%; background: var(--text-3); }
+.hwt.is-hot .hwt-bar span { background: var(--hot); }
+.hwt.is-hot .hwt-days { color: var(--hot-text); font-weight: 500; }
+
+/* ---------- «Не оплачено» — список (4.6) ---------- */
+.modal-unpaid { width: min(640px, 100%); }
+.hun-list { display: flex; flex-direction: column; margin-top: 14px; border-top: 1px solid var(--line); }
+.hun-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 2px; border-bottom: 1px solid var(--line); color: var(--text); }
+.hun-row:hover { text-decoration: none; background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+.hun-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hun-name { font-weight: 600; }
+.hun-sub { color: var(--text-2); font-size: 13.5px; }
+.hun-when { color: var(--text-3); font-size: 13px; }
+.hun-sum { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; font-family: var(--font-mono); font-size: 15px; white-space: nowrap; }
+.hun-sum small { color: var(--text-3); font-family: var(--font); font-size: 12px; }
+.hun-total { margin-top: 14px; color: var(--text-2); }
+.hun-total b { color: var(--text); font-weight: 600; }
+.hun-empty { margin-top: 12px; }
+.sheet .hun { padding: 4px 2px 0; }
+/* Кнопки вікна — завжди видно внизу, навіть коли список довгий */
+.modal-unpaid .modal-foot, .modal-home .modal-foot {
+  position: sticky;
+  bottom: -24px;
+  margin: 22px -24px -24px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+/* ---------- «Налаштувати Головну» (4.11) ---------- */
+.modal-home { width: min(580px, 100%); }
+.hs-list { margin-top: 18px; border-top: 1px solid var(--line); }
+.hs-row { display: flex; align-items: center; gap: 12px; padding: 12px 4px 12px 0; border-bottom: 1px solid var(--line); background: var(--surface); }
+.hs-row.is-drag { position: relative; z-index: 1; border-radius: var(--r); background: var(--surface-2); box-shadow: 0 10px 26px rgba(0, 0, 0, .28); }
+.hs-grip { display: grid; flex-shrink: 0; place-items: center; width: 30px; height: 40px; border-radius: var(--r-sm); color: var(--text-3); cursor: grab; touch-action: none; }
+.hs-grip:hover { color: var(--text); background: var(--surface-3); }
+.hs-row.is-drag .hs-grip { cursor: grabbing; }
+.hs-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.hs-title { font-weight: 600; }
+.hs-desc { color: var(--text-3); font-size: 13px; }
+.hs-row.is-off .hs-title { color: var(--text-3); }
+.hs-note { margin-top: 14px; color: var(--text-3); font-size: 13px; }
+.switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--surface-3);
+  transition: background .15s var(--ease);
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text-3);
+  transition: transform .15s var(--ease), background .15s var(--ease);
+}
+.switch[aria-checked="true"] { background: var(--accent); }
+.switch[aria-checked="true"]::after { transform: translateX(20px); background: var(--on-color); }
+
+/* ---------- Вужче: блоки одним стовпчиком ---------- */
+@container home (max-width: 980px) {
+  .home-row.is-pair { grid-template-columns: minmax(0, 1fr); gap: 34px; }
+}
+/* Цифри дня — 2 × 2 */
+@container home (max-width: 880px) {
+  .figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fig { padding: 16px 0 16px 16px; border-left: 1px solid var(--line); }
+  .fig:nth-child(2n + 1) { padding-left: 0; border-left: 0; }
+  .fig:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .fig-num { font-size: 34px; }
+  .fig-num small { font-size: 16px; }
+  .fig-long, .fig-bar, .fig-spark { display: none; }
+  .fig-short { display: inline; }
+}
+/* Тиждень — рядок із 7 днів і список дедлайнів під ним (2.10): стовпчики
+   стають тісними для карток */
+@container home (max-width: 940px) {
+  .hw-cols { display: none; }
+  .hw-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .hw-lines { display: block; }
+  .hw-foot { gap: 10px 18px; margin-top: 8px; }
+}
+@container home (max-width: 700px) {
+  .home .hb-week.is-card { padding: 0; border: 0; background: none; }
+  .hw-dense { margin-left: 0; flex-basis: 100%; }
+  .hw-load-bar { width: 56px; }
+  .hb-tasks .hb-tools { flex: 1 1 100%; margin-left: 0; }
+  .hb-tasks .hb-partner { flex: 1; justify-content: flex-start; height: 40px; }
+  .home-blocks { gap: 30px; }
+}
+@container home (max-width: 520px) {
+  .hb-week .hb-sub { display: none; }
+}
+
+/* ---------- Телефон (2.10) ---------- */
+@media (max-width: 899px) {
+  .home-head { gap: 10px; margin-bottom: 24px; }
+  .home-date { display: block; }
+  .home-hello { font-size: 30px; }
+  .home-summary { font-size: 16px; }
+  .hb.is-card { padding: 16px; }
+  .hb-title { font-size: 17px; }
+  .hs-row { padding-right: 0; }
+  .modal-unpaid .modal-foot, .modal-home .modal-foot { bottom: -22px; margin: 18px -18px -22px; padding: 12px 18px; }
+}
+@media (pointer: coarse) {
+  .hb-fold { width: 40px; height: 40px; }
+  .hs-grip { width: 40px; height: 44px; }
+  .switch { width: 52px; height: 30px; border-radius: 15px; }
+  .switch::after { width: 22px; height: 22px; }
+  .switch[aria-checked="true"]::after { transform: translateX(22px); }
+}

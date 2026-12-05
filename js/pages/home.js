@@ -1,0 +1,355 @@
+/* ==========================================================================
+   js/pages/home.js — розділ «Головна» (ТЗ 2.5, 4.1–4.6, 4.11, 2.10; макети
+   dyzain-golovna-kompiuter.png і dyzain-golovna-telefon.png). CRM
+   відкривається на Головній.
+   • Угорі завжди привітання з підсумком дня (4.1) і кнопка «Налаштувати
+     Головну» (4.11). Цитата дня — з етапу 5 (рішення Е2-7).
+   • Блоки — у порядку, який обрав кожен для себе (js/home/model.js):
+     – Цифри дня (4.2): замовлення в роботі (у Марка й Назіка — їхніми
+       кольорами, 2.7), дедлайни за 7 днів і скільки горять, чекаємо від
+       клієнтів, не оплачено — клік відкриває список (4.6, рішення Е2-17);
+     – Тиждень (4.4): 7 днів від сьогодні, картки з виконавцем, «горить»,
+       вільні дні, навантаження кожного й найщільніший день; на телефоні —
+       рядок із 7 днів і список дедлайнів під ним (2.10);
+     – Задачі на сьогодні (4.3): мої й спільні, виконані сьогодні — закреслені
+       внизу; задачі партнера — за кнопкою; скільки нових поставив партнер;
+     – Чекаємо від клієнтів (4.5): хто, що саме, скільки днів чекаємо і до
+       якої дати. «Нагадати» (шаблон 5) і 14 днів на тему й методичку —
+       разом зі своїми розділами (етапи 5 і 3, рішення Е2-7).
+     Кожен блок, крім цифр дня (рішення Е2-16), згортається стрілкою біля назви.
+   • Щорічні нагадування на Головній (7.2) — задача від CRM у «Задачах на
+     сьогодні» в день нагадування (рішення Е2-6).
+   Оновлено: 05.12.2026 · Етап 2, крок 4
+   ========================================================================== */
+window.NG = window.NG || {};
+
+(function (NG) {
+  'use strict';
+
+  const { h } = NG.ui;
+  const U = NG.utils;
+  const HM = () => NG.home;
+  const T = () => NG.tasks;
+  const me = () => NG.session.state.person;
+  const ofPerson = (p) => (p === 'marko' ? 'Марка' : p === 'nazik' ? 'Назіка' : '');
+  const SOON = { 0: 'сьогодні', 1: 'завтра', 2: 'післязавтра' };
+  let showPartner = false; // задачі партнера на Головній розгорнуті (до перезавантаження сторінки)
+
+  // ---------- Оболонка блоку ----------
+  /** Блок із назвою, підписом, інструментами справа і стрілкою згортання (4.11). */
+  function shell(id, o) {
+    const folded = HM().prefs().collapsed.includes(id);
+    const title = HM().block(id).title;
+    const fold = HM().canFold(id) ? h('button', {
+      type: 'button', class: 'hb-fold', dataset: { key: 'fold-' + id }, 'aria-expanded': folded ? 'false' : 'true',
+      title: folded ? 'Розгорнути' : 'Згорнути', 'aria-label': (folded ? 'Розгорнути' : 'Згорнути') + ': ' + title,
+      onClick: () => HM().setFolded(id, !folded)
+    }, NG.icon('chevronDown')) : null;
+    return h('section', { class: 'hb hb-' + id + (o.card ? ' is-card' : '') + (folded ? ' is-folded' : ''), dataset: { block: id }, 'aria-label': title },
+      o.noHead ? null : h('header', { class: 'hb-head' },
+        h('h2', { class: 'hb-title' }, title),
+        o.sub ? h('span', { class: 'hb-sub' }, o.sub) : null,
+        h('span', { class: 'hb-tools' }, o.tools || null, fold)),
+      folded ? null : h('div', { class: 'hb-body' }, o.body()));
+  }
+
+  // ---------- Цифри дня (4.2) ----------
+  const label = (long, short) => [h('span', { class: 'fig-long' }, long), h('span', { class: 'fig-short' }, short)];
+  function moneyNum(sum) {
+    const parts = [];
+    const fmt = (n) => U.money(n, 'UAH').replace(/ грн$/, '');
+    if (sum.UAH) parts.push(h('span', null, fmt(sum.UAH)), h('small', null, 'грн'));
+    if (sum.USD) parts.push(h('small', { class: 'fig-cur2' }, (sum.UAH ? '+ ' : '') + U.money(sum.USD, 'USD')));
+    if (!parts.length) parts.push(h('span', null, '0'));
+    return parts;
+  }
+  function figuresBlock(f) {
+    const work = f.work;
+    const total = work.total;
+    const bar = h('span', { class: 'fig-bar', 'aria-hidden': 'true' },
+      ['marko', 'nazik'].filter((p) => work.by[p]).map((p) => h('span', { style: { '--pc': `var(--c-${p})`, flexGrow: String(work.by[p]) } })));
+    const wk = f.week;
+    const open = wk.all.length;
+    const perDay = wk.days.map((d) => wk.by.get(d));
+    const max = Math.max(1, ...perDay.map((l) => l.length));
+    const spark = h('span', { class: 'fig-spark', 'aria-hidden': 'true' }, perDay.map((l) => h('span', {
+      class: l.some((e) => e.hot) ? 'is-hot' : '', style: { height: Math.round(3 + (19 * l.length) / max) + 'px' }
+    })));
+    const rest = open - wk.hot;
+    const dlFoot = [];
+    if (wk.hot) dlFoot.push(h('span', { class: 'text-hot' }, `${wk.hot} ${U.plural(wk.hot, ['горить', 'горять', 'горять'])}`));
+    if (rest > 0) dlFoot.push((wk.hot ? ', решта' : 'усі') + ' до ' + HM().shortDay(wk.days[6]));
+    if (!open) dlFoot.push('вільний тиждень');
+    const lw = f.longest;
+    const un = f.unpaid;
+    const unFoot = un.works
+      ? `${un.works} ${U.plural(un.works, ['здана робота', 'здані роботи', 'зданих робіт'])}` + (un.late ? ` · ${un.late === 1 ? 'одна прострочена' : un.late + ' ' + U.plural(un.late, ['прострочена', 'прострочені', 'прострочених'])}` : '')
+      : 'усе здане оплачено';
+    return shell('figures', {
+      noHead: true,
+      body: () => h('div', { class: 'figs' },
+        h('div', { class: 'fig', dataset: { fig: 'work' } },
+          h('span', { class: 'fig-label' }, label('Замовлення в роботі', 'В роботі')),
+          h('span', { class: 'fig-num' }, String(total)),
+          h('span', { class: 'fig-foot' }, total ? bar : null, h('span', null, `Марко ${work.by.marko} · Назік ${work.by.nazik}`))),
+        h('div', { class: 'fig', dataset: { fig: 'deadlines' } },
+          h('span', { class: 'fig-label' }, label('Дедлайни за 7 днів', 'Дедлайни, 7 днів')),
+          h('span', { class: 'fig-num' }, String(open)),
+          h('span', { class: 'fig-foot' }, open ? spark : null, h('span', null, dlFoot))),
+        h('div', { class: 'fig', dataset: { fig: 'waits' } },
+          h('span', { class: 'fig-label' }, label('Чекаємо від клієнтів', 'Чекаємо')),
+          h('span', { class: 'fig-num' }, String(f.waits.length)),
+          h('span', { class: 'fig-foot' }, lw
+            ? [h('span', { class: 'fig-long' }, `найдовше — ${lw.wait.days} ${U.plural(lw.wait.days, ['день', 'дні', 'днів'])}, ${NG.calendar.shortName(NG.orders.clientOf(lw.order))}`),
+              h('span', { class: 'fig-short' }, `найдовше ${lw.wait.days} ${U.plural(lw.wait.days, ['день', 'дні', 'днів'])}`)]
+            : 'ні від кого')),
+        h('button', {
+          type: 'button', class: 'fig fig-btn' + (un.works ? ' is-hot' : ''), dataset: { fig: 'unpaid' }, 'aria-haspopup': 'dialog',
+          title: 'Хто ще не заплатив за здані роботи', onClick: () => openUnpaid()
+        },
+        h('span', { class: 'fig-label' }, 'Не оплачено'),
+        h('span', { class: 'fig-num' }, moneyNum(un.sum)),
+        h('span', { class: 'fig-foot' }, unFoot)))
+    });
+  }
+
+  // ---------- «Не оплачено» — список (4.6, рішення Е2-17) ----------
+  const PART = { theory: 'теорія', empirics: 'емпірика' };
+  function unpaidRow(x, close) {
+    const o = x.order;
+    const work = NG.work.workLabel(o) + (x.part ? ', ' + PART[x.part] : '');
+    const when = x.day ? `здано ${NG.tasks.dm(x.day)} · ${x.days} ${U.plural(x.days, ['день', 'дні', 'днів'])} тому` : 'здано';
+    return h('a', { class: 'hun-row' + (x.late ? ' is-late' : ''), href: '#/orders/' + o.id, dataset: { order: o.id, part: x.part || '' }, onClick: close },
+      h('span', { class: 'hun-main' },
+        h('span', { class: 'hun-name' }, NG.orders.clientName(o)),
+        h('span', { class: 'hun-sub' }, work),
+        h('span', { class: 'hun-when' + (x.late ? ' text-hot' : '') }, when + (x.late ? ' · прострочено' : ''))),
+      h('span', { class: 'hun-sum' },
+        x.left == null ? h('span', { class: 'muted' }, 'ціну не вказано') : U.money(x.left, x.currency),
+        x.status === 'partial' ? h('small', null, 'оплачено частково') : null));
+  }
+  function openUnpaid() {
+    const un = HM().unpaid();
+    const narrow = window.matchMedia('(max-width: 899px)').matches;
+    let api = null;
+    const close = () => api && api.close();
+    const total = [un.sum.UAH ? U.money(un.sum.UAH, 'UAH') : '', un.sum.USD ? U.money(un.sum.USD, 'USD') : ''].filter(Boolean).join(' і ');
+    const body = h('div', { class: 'hun' },
+      narrow ? h('h2', { class: 'modal-title' }, 'Не оплачено') : null,
+      h('p', { class: 'modal-text' }, 'Здані роботи й частини, за які ще не заплатили. Прострочено — минуло 2 дні від здачі.'),
+      un.items.length ? h('div', { class: 'hun-list', role: 'list' }, un.items.map((x) => unpaidRow(x, close)))
+        : h('p', { class: 'muted hun-empty' }, 'За всі здані роботи заплатили.'),
+      un.items.length ? h('p', { class: 'hun-total' }, 'Разом: ', h('b', null, total || '—'), ` · ${un.works} ${U.plural(un.works, ['робота', 'роботи', 'робіт'])}`) : null);
+    api = narrow
+      ? NG.ui.sheet({ title: 'Не оплачено', body })
+      : NG.ui.modal({ title: 'Не оплачено', body, className: 'modal-unpaid', footer: [NG.ui.button({ label: 'Закрити', onClick: () => api.close() })] });
+  }
+
+  // ---------- Тиждень (4.4) ----------
+  function colorOf(e) { return e.who && e.who.length === 1 ? `var(--c-${e.who[0]})` : 'var(--accent)'; }
+  function noteOf(e, today) {
+    if (e.hot === 'overdue') return { text: e.day < today ? 'прострочено · ' + NG.tasks.dm(e.day, today) : 'прострочено', hot: true };
+    const parts = [];
+    if (e.hot === 'soon' && !e.time) parts.push(SOON[U.daysBetween(today, e.day)] || '');
+    if (e.time) parts.push(e.time);
+    if (e.note && e.type !== 'stage') parts.push(e.note);
+    return { text: parts.filter(Boolean).join(' · '), hot: e.hot === 'soon' };
+  }
+  function who(e) { return (e.who || []).map((p) => NG.ui.avatar(p, { size: 'sm' })); }
+  /** Картка дня (комп’ютер): як у Календарі — смужка кольором виконавця, «горить». */
+  function card(e, today) {
+    const n = noteOf(e, today);
+    const sub = e.type === 'stage' ? `${e.sub} · ${e.note}` : e.sub;
+    return h('a', {
+      class: 'cal-card hw-card cal-t-' + e.type + (e.hot ? ' is-hot' : ''), href: e.href, style: { '--pc': colorOf(e) },
+      dataset: { ev: e.id }, title: [e.title, sub, n.text].filter(Boolean).join(' · ')
+    },
+    h('span', { class: 'cal-card-main' },
+      h('span', { class: 'cal-card-title' }, h('span', { class: 'cal-card-title-t' }, e.title)),
+      h('span', { class: 'cal-card-sub' }, sub)),
+    h('span', { class: 'cal-card-foot' },
+      h('span', { class: 'cal-card-note' + (n.hot ? ' is-hot' : '') }, n.text || null),
+      h('span', { class: 'cal-card-who' }, who(e))));
+  }
+  /** Рядок списку під днями (телефон). */
+  function line(e, today) {
+    const part = e.type === 'order' && e.note ? ', ' + e.note : '';
+    const day = e.hot === 'overdue' ? (e.day < today ? 'прострочено' : e.time || 'прострочено')
+      : `${HM().wdShort(e.day)} ${Number(e.day.slice(8))}` + (e.time ? ', ' + e.time : '');
+    return h('a', { class: 'hw-line cal-t-' + e.type + (e.hot ? ' is-hot' : ''), href: e.href, style: { '--pc': colorOf(e) }, dataset: { ev: e.id } },
+      h('span', { class: 'hw-line-main' },
+        h('span', { class: 'hw-line-title' }, e.title + part),
+        h('span', { class: 'hw-line-sub' }, ' · ' + (e.type === 'stage' ? `${e.sub}, ${e.note}` : e.sub))),
+      h('span', { class: 'hw-line-day mono' }, day),
+      h('span', { class: 'hw-line-who' }, who(e)));
+  }
+  function weekBlock(f) {
+    const wk = f.week;
+    const today = wk.today;
+    const tag = (d) => {
+      if (d === today) return h('span', { class: 'hw-tag' }, 'сьогодні');
+      if (wk.dense.n >= 2 && d === wk.dense.day) return h('span', { class: 'hw-tag is-dense' }, 'щільно');
+      return null;
+    };
+    const cols = h('div', { class: 'hw-cols' }, wk.days.map((d) => {
+      const list = wk.by.get(d);
+      return h('div', { class: 'hw-col' + (d === today ? ' is-today' : ''), dataset: { day: d } },
+        h('div', { class: 'hw-col-head' }, h('span', { class: 'hw-num mono' }, String(Number(d.slice(8)))), h('span', { class: 'hw-wd' }, HM().wdShort(d)),
+          tag(d), d === today && wk.dense.n >= 2 && d === wk.dense.day ? h('span', { class: 'hw-tag is-dense' }, 'щільно') : null),
+        list.length ? list.map((e) => card(e, today)) : h('span', { class: 'hw-free' }, 'вільно'));
+    }));
+    // Телефон: рядок із 7 днів і список під ним (2.10)
+    const strip = h('div', { class: 'hw-strip' }, wk.days.map((d) => {
+      const list = wk.by.get(d);
+      return h('a', {
+        class: 'hw-day' + (d === today ? ' is-today' : ''), href: `#/calendar?d=${d}&v=month`, dataset: { day: d },
+        'aria-label': U.dateHeading(d) + (list.length ? `, дедлайнів: ${list.length}` : ', вільно')
+      },
+      h('span', { class: 'hw-day-num mono' }, String(Number(d.slice(8)))),
+      h('span', { class: 'hw-day-wd' }, HM().wdShort(d)),
+      h('span', { class: 'hw-dots', 'aria-hidden': 'true' }, list.slice(0, 3).map((e) => h('span', { class: 'hw-dot' + (e.hot ? ' is-hot' : '') }))));
+    }));
+    const tomorrow = U.addDays(today, 1);
+    const soon = wk.all.filter((e) => e.day <= tomorrow);
+    const later = wk.all.filter((e) => e.day > tomorrow);
+    const group = (title, list) => (list.length ? h('div', { class: 'hw-group' }, h('div', { class: 'hw-group-label' }, title), list.map((e) => line(e, today))) : null);
+    const lines = h('div', { class: 'hw-lines' },
+      wk.all.length ? [group('Сьогодні і завтра', soon), group('Далі', later)] : h('p', { class: 'hw-free' }, 'Тиждень вільний — дедлайнів немає.'));
+    // Навантаження й найщільніший день
+    const maxLoad = Math.max(1, wk.load.marko, wk.load.nazik);
+    const load = (p) => h('span', { class: 'hw-load', dataset: { who: p } }, NG.ui.avatar(p, { size: 'sm' }),
+      h('b', { class: 'mono' }, String(wk.load[p])), h('span', { class: 'hw-load-w' }, U.plural(wk.load[p], ['робота', 'роботи', 'робіт'])),
+      h('span', { class: 'hw-load-bar', 'aria-hidden': 'true' }, h('span', { style: { '--pc': `var(--c-${p})`, width: Math.round((100 * wk.load[p]) / maxLoad) + '%' } })));
+    const foot = h('div', { class: 'hw-foot' },
+      h('span', { class: 'hw-foot-label' }, 'Навантаження тижня'),
+      load('marko'), load('nazik'),
+      h('span', { class: 'hw-dense' }, wk.dense.n ? ['Найщільніше — ', h('b', null, HM().dayName(wk.dense.day))] : 'Тиждень вільний'));
+    return shell('week', {
+      card: true, sub: 'дедлайни замовлень і частин',
+      tools: h('a', { class: 'hb-link', href: `#/calendar?d=${today}&v=week` }, 'Календар', NG.icon('arrow', { size: 'sm' })),
+      body: () => [cols, strip, lines, foot]
+    });
+  }
+
+  // ---------- Задачі на сьогодні (4.3) ----------
+  function tasksBlock(f) {
+    const p = me();
+    const partner = NG.dict.people[p].partner;
+    const today = f.today;
+    const mine = T().todayFor(p, today).sort(T().byUrgency);
+    const done = T().all().filter((t) => T().forPerson(t, p) && T().doneOn(t, today)).sort(T().byStatusAtDesc);
+    const theirs = T().all().filter((t) => t.to === partner && T().onToday(t, today)).sort(T().byUrgency);
+    const fresh = T().newFor(p).filter((t) => t.from === partner).length;
+    const toggle = h('button', {
+      type: 'button', class: 'btn btn-sm task-partner-toggle hb-partner' + (showPartner ? ' is-on' : ''), 'aria-pressed': showPartner ? 'true' : 'false',
+      dataset: { key: 'partner' }, onClick: () => { showPartner = !showPartner; document.dispatchEvent(new CustomEvent('ng:home-view')); }
+    },
+    h('span', null, `${showPartner ? 'Сховати' : 'Показати'} задачі ${ofPerson(partner)}`),
+    NG.ui.avatar(partner, { size: 'sm' }),
+    fresh ? h('span', { class: 'chip-new hb-fresh', title: `Нових задач від ${ofPerson(partner)}: ${fresh}` }, `${fresh} ${U.plural(fresh, ['нова', 'нові', 'нових'])}`) : null);
+    return shell('tasks', {
+      sub: 'мої і спільні',
+      tools: toggle,
+      body: () => [
+        mine.length || done.length ? NG.tasksUi.list(mine.concat(done), { today }) : h('p', { class: 'muted hb-empty' }, 'На сьогодні задач немає.'),
+        showPartner ? h('div', { class: 'hb-partner-block' },
+          h('h3', { class: 'hb-subtitle' }, `Задачі ${ofPerson(partner)} на сьогодні`, h('span', { class: 'order-group-count mono' }, String(theirs.length))),
+          theirs.length ? NG.tasksUi.list(theirs, { today }) : h('p', { class: 'muted hb-empty' }, `У ${ofPerson(partner)} на сьогодні задач немає.`)) : null
+      ]
+    });
+  }
+
+  // ---------- Чекаємо від клієнтів (4.5) ----------
+  function initials(c) {
+    if (!c) return '?';
+    const a = (c.firstName || '').trim().charAt(0);
+    const b = (c.lastName || '').trim().charAt(0);
+    return (a + b).toUpperCase() || '?';
+  }
+  function waitsBlock(f) {
+    const today = f.today;
+    const row = ({ order, wait }) => {
+      const c = NG.orders.clientOf(order);
+      const left = wait.due ? U.daysBetween(today, wait.due) : null;
+      const hot = wait.late || (left != null && left <= 2);
+      const span = wait.days + Math.max(0, left || 0);
+      const pct = wait.late ? 100 : span ? Math.round((100 * wait.days) / span) : 0;
+      const dueText = wait.due ? (wait.late ? `мали до ${NG.tasks.dm(wait.due, today)}` : `до ${NG.tasks.dm(wait.due, today)}`) : 'без дати';
+      return h('a', { class: 'hwt' + (hot ? ' is-hot' : ''), href: '#/orders/' + order.id, dataset: { order: order.id, wait: wait.id } },
+        h('span', { class: 'hwt-ini', 'aria-hidden': 'true' }, initials(c)),
+        h('span', { class: 'hwt-main' },
+          h('span', { class: 'hwt-title' }, h('b', null, NG.calendar.shortName(c)), h('span', { class: 'hwt-what' }, ' · ' + wait.label)),
+          h('span', { class: 'hwt-foot' },
+            h('span', { class: 'hwt-bar', 'aria-hidden': 'true' }, h('span', { style: { width: Math.max(4, pct) + '%' } })),
+            h('span', { class: 'hwt-days' }, `${wait.days} ${U.plural(wait.days, ['день', 'дні', 'днів'])}`),
+            h('span', { class: 'hwt-due' + (wait.late ? ' text-hot' : '') }, '· ' + dueText))));
+    };
+    return shell('waits', {
+      card: true,
+      body: () => (f.waits.length ? h('div', { class: 'hwt-list' }, f.waits.map(row)) : h('p', { class: 'muted hb-empty' }, 'Ні від кого нічого не чекаємо.'))
+    });
+  }
+
+  const RENDER = { figures: figuresBlock, week: weekBlock, tasks: tasksBlock, waits: waitsBlock };
+
+  // ---------- Сторінка ----------
+  function summaryEl(f) {
+    return HM().summary(f).map((x) => (x.strong ? h('b', null, x.t) : x.hot ? h('span', { class: 'text-hot home-hot' }, x.t) : x.t));
+  }
+
+  function render(container) {
+    const head = h('header', { class: 'home-head' });
+    const blocks = h('div', { class: 'home-blocks' });
+
+    function draw() {
+      const p = me();
+      if (!p) return;
+      const focusKey = document.activeElement && container.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+      const now = Date.now();
+      const today = U.kyivDay(now);
+      const loaded = ['orders', 'tasks', 'clients'].every((n) => NG.store.loaded(n));
+      const f = loaded ? HM().figures(p, now) : null;
+      NG.ui.mount(head,
+        h('p', { class: 'home-date' }, U.dateHeading(today)),
+        h('h1', { class: 'home-hello' }, `${HM().greeting(now)}, ${NG.dict.people[p].name}`),
+        h('p', { class: 'home-summary' }, f ? summaryEl(f) : 'Завантажую…'),
+        h('button', { type: 'button', class: 'btn home-tune', dataset: { key: 'tune' }, onClick: () => NG.homeSettings.open() }, NG.icon('sliders', { size: 'sm' }), h('span', null, 'Налаштувати Головну')));
+      if (!f) {
+        NG.ui.mount(blocks, h('div', { class: 'empty-small' }, NG.icon('loader', { size: 'lg', className: 'spin' }), h('div', null, 'Завантажую Головну…')));
+        return;
+      }
+      const ids = HM().visible();
+      if (!ids.length) {
+        NG.ui.mount(blocks, h('div', { class: 'empty' }, h('div', { class: 'empty-title' }, 'Усі блоки вимкнені'),
+          h('p', { class: 'muted' }, 'Увімкни потрібні в «Налаштувати Головну».')));
+        return;
+      }
+      NG.ui.mount(blocks, HM().rows(ids).map((r) => {
+        const sizes = r.map((id) => HM().block(id).size);
+        const cls = r.length === 2 ? (sizes[0] === 'wide' ? ' is-pair is-wn' : ' is-pair is-nw') : '';
+        return h('div', { class: 'home-row' + cls }, r.map((id) => RENDER[id](f)));
+      }));
+      if (focusKey) {
+        const again = container.querySelector(`[data-key="${focusKey}"]`);
+        if (again) again.focus();
+      }
+    }
+
+    NG.ui.mount(container, h('div', { class: 'home' }, head, blocks));
+    draw();
+
+    const offs = ['orders', 'tasks', 'clients'].map((n) => NG.store.on(n, draw));
+    const offS = NG.session.on((st, what) => { if (what === 'people') draw(); });
+    const timer = setInterval(draw, 5 * 60 * 1000); // «горить» і привітання залежать від часу
+    document.addEventListener('ng:daychange', draw);
+    document.addEventListener('ng:home-view', draw);
+    return () => {
+      offs.forEach((x) => x()); offS(); clearInterval(timer);
+      document.removeEventListener('ng:daychange', draw);
+      document.removeEventListener('ng:home-view', draw);
+    };
+  }
+
+  NG.router.register('home', { render });
+  NG.homeUi = { render, openUnpaid, figuresBlock, weekBlock, tasksBlock, waitsBlock };
+})(window.NG);
