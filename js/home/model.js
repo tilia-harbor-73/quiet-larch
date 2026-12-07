@@ -21,7 +21,10 @@
      поверх Головної (рішення Е2-17).
    • Привітання з підсумком дня (4.1): скільки задач на сьогодні, скільки
      дедлайнів горить, хто найдовше не надсилає матеріали.
-   Оновлено: 05.12.2026 · Етап 2, крок 4
+   Етап 3, крок 2: блок «Сезон запису» (4.7) готовий — стає одразу після
+     «Тижня» (рішення Е3-1), розрахунки — js/price/period.js; у «Чекаємо від
+     клієнтів» — ще й тема й методичка замовлень із раннім записом (4.5, 13.2а).
+   Оновлено: 07.12.2026 · Етап 3, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -40,7 +43,7 @@ window.NG = window.NG || {};
   const BLOCKS = [
     { id: 'figures', title: 'Цифри дня', desc: 'в роботі, дедлайни, чекаємо, не оплачено', size: 'full', ready: true, fold: false },
     { id: 'week', title: 'Тиждень', desc: 'дедлайни на 7 днів і навантаження', size: 'wide', ready: true },
-    { id: 'season', title: 'Сезон запису', desc: 'яка націнка діє сьогодні', size: 'narrow', stage: 3 },
+    { id: 'season', title: 'Сезон запису', desc: 'яка націнка діє сьогодні', size: 'narrow', ready: true },
     { id: 'tasks', title: 'Задачі на сьогодні', desc: 'мої і спільні, задачі партнера — за кнопкою', size: 'wide', ready: true },
     { id: 'waits', title: 'Чекаємо від клієнтів', desc: 'хто, що саме і до якої дати', size: 'narrow', ready: true },
     { id: 'money', title: 'Гроші коротко', desc: 'розрахунки, каса, дохід', size: 'wide', stage: 3 },
@@ -209,7 +212,9 @@ window.NG = window.NG || {};
     const now = nowIn == null ? Date.now() : nowIn;
     const today = U.kyivDay(now);
     const w = week(now);
-    const waits = NG.waits.active(today);
+    // Чекаємо: таблиця й план-графік (4.5) + тема й методичка раннього запису (13.2а); найдовше — спершу
+    const waits = NG.waits.active(today).concat(NG.period.materialsWaits(today))
+      .sort((a, b) => b.wait.days - a.wait.days || String(a.wait.due || '9999').localeCompare(String(b.wait.due || '9999')));
     return { now, today, week: w, work: inWork(), waits, longest: waits[0] || null, unpaid: unpaid(now), tasks: T().todayFor(p, today).length };
   }
 
@@ -242,7 +247,7 @@ window.NG = window.NG || {};
     if (f.tasks) parts.push({ t: 'Сьогодні в тебе ' }, { t: `${f.tasks} ${U.plural(f.tasks, ['задача', 'задачі', 'задач'])}`, strong: true }, { t: '.' });
     else parts.push({ t: 'Сьогодні задач немає.' });
     const lw = f.longest;
-    const waitText = lw ? `${K().shortName(NG.orders.clientOf(lw.order))} ${daysPhrase(lw.wait.days)} не надсилає ${(NG.waits.WHAT.find((x) => x.id === lw.wait.what) || {}).acc || 'матеріали'}` : '';
+    const waitText = lw ? `${K().shortName(NG.orders.clientOf(lw.order))} ${daysPhrase(lw.wait.days)} не надсилає ${lw.wait.acc || (NG.waits.WHAT.find((x) => x.id === lw.wait.what) || {}).acc || 'матеріали'}` : '';
     if (f.week.hot) {
       parts.push({ t: ' ' }, { t: hotPhrase(f.week.hot), hot: true });
       parts.push({ t: lw ? `, а ${waitText}.` : '.' });

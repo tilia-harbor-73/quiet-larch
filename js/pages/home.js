@@ -14,12 +14,16 @@
      – Задачі на сьогодні (4.3): мої й спільні, виконані сьогодні — закреслені
        внизу; задачі партнера — за кнопкою; скільки нових поставив партнер;
      – Чекаємо від клієнтів (4.5): хто, що саме, скільки днів чекаємо і до
-       якої дати. «Нагадати» (шаблон 5) і 14 днів на тему й методичку —
-       разом зі своїми розділами (етапи 5 і 3, рішення Е2-7).
+       якої дати; з етапу 3 — і до якої дати мають прийти тема й методичка
+       замовлень із раннім записом (13.2а). «Нагадати» (шаблон 5) — етап 5;
+     – Сезон запису (4.7, етап 3, крок 2): для курсової 2–3 курсу і
+       магістратури, курсової 4 курсу, емпірики бакалаврської й магістерської —
+       період сьогодні з націнкою, смужка з п’яти періодів із позначкою
+       «сьогодні» і коли ціна зміниться; внизу — кольори періодів (2.9).
      Кожен блок, крім цифр дня (рішення Е2-16), згортається стрілкою біля назви.
    • Щорічні нагадування на Головній (7.2) — задача від CRM у «Задачах на
      сьогодні» в день нагадування (рішення Е2-6).
-   Оновлено: 05.12.2026 · Етап 2, крок 4
+   Оновлено: 07.12.2026 · Етап 3, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -278,7 +282,8 @@ window.NG = window.NG || {};
       return h('a', { class: 'hwt' + (hot ? ' is-hot' : ''), href: '#/orders/' + order.id, dataset: { order: order.id, wait: wait.id } },
         h('span', { class: 'hwt-ini', 'aria-hidden': 'true' }, initials(c)),
         h('span', { class: 'hwt-main' },
-          h('span', { class: 'hwt-title' }, h('b', null, NG.calendar.shortName(c)), h('span', { class: 'hwt-what' }, ' · ' + wait.label)),
+          h('span', { class: 'hwt-title' }, h('b', null, NG.calendar.shortName(c)), h('span', { class: 'hwt-what' }, ' · ' + wait.label),
+            wait.early ? h('span', { class: 'hwt-early muted' }, wait.late ? ' · ранній тариф не діє' : ' · для раннього тарифу') : null),
           h('span', { class: 'hwt-foot' },
             h('span', { class: 'hwt-bar', 'aria-hidden': 'true' }, h('span', { style: { width: Math.max(4, pct) + '%' } })),
             h('span', { class: 'hwt-days' }, `${wait.days} ${U.plural(wait.days, ['день', 'дні', 'днів'])}`),
@@ -290,7 +295,49 @@ window.NG = window.NG || {};
     });
   }
 
-  const RENDER = { figures: figuresBlock, week: weekBlock, tasks: tasksBlock, waits: waitsBlock };
+  // ---------- Сезон запису (4.7) ----------
+  const PD = () => NG.period;
+  function seasonRow(x, today) {
+    const P = NG.price;
+    const lab = PD().label(x.pid);
+    const val = P.periodValue(PD().markups(), x.pid);
+    const n = x.next;
+    let foot;
+    if (PD().HOT.includes(x.pid)) {
+      foot = ['здача ', h('b', null, P.mdLong(x.cycle.due.slice(5))),
+        n ? ` · з ${PD().dm(n.day)} — ${n.id === 'very' ? PD().valueText('very') : `${PD().label(n.id)} ${P.periodValue(PD().markups(), n.id)}`}` : ''];
+    } else if (n) {
+      foot = [`${P.periodValue(PD().markups(), n.id)} з `, h('b', null, P.mdLong(n.day.slice(5))), ` · ще ${n.days} ${U.plural(n.days, ['день', 'дні', 'днів'])}`];
+    } else foot = [];
+    const segs = x.segs.map((sg) => h('span', {
+      class: 'hz-seg season-' + sg.id + (sg.id === x.pid ? ' is-now' : ''), style: { flexGrow: String(sg.share) },
+      title: `${U.cap(PD().label(sg.id))}: ${U.dateShort(sg.from)} – ${U.dateShort(sg.to)}`
+    }));
+    return h('div', { class: 'hz-row', dataset: { group: x.group.id, period: x.pid } },
+      h('div', { class: 'hz-head' },
+        h('span', { class: 'hz-title' }, x.group.label),
+        h('span', { class: 'hz-pill season-' + x.pid }, `${lab} · ${val}`)),
+      h('div', { class: 'hz-bar', role: 'img', 'aria-label': `${x.group.label}: сьогодні ${lab}, ${val}` },
+        segs, h('span', { class: 'hz-now', style: { left: (x.pos * 100).toFixed(2) + '%' }, title: 'сьогодні, ' + U.dateShort(today) })),
+      h('div', { class: 'hz-foot muted' }, foot));
+  }
+  function seasonBlock(f) {
+    return shell('season', {
+      sub: 'яка націнка діє сьогодні',
+      body: () => {
+        if (!PD().ready()) {
+          return h('p', { class: 'muted hb-empty' }, 'Націнок ще немає: їх додає стартовий вміст (Налаштування → Копії → «Завантажити стартовий вміст»).');
+        }
+        const rows = PD().groups().map((g) => PD().season(g, f.today)).filter(Boolean);
+        const m = PD().markups();
+        return h('div', { class: 'hz' }, rows.map((x) => seasonRow(x, f.today)),
+          h('div', { class: 'legend season-legend hz-legend' }, NG.price.PERIODS.map((x) => h('span', { class: 'legend-item', dataset: { period: x.id } },
+            NG.priceUi.dot(x.id), x.label + ' ' + NG.price.periodValue(m, x.id)))));
+      }
+    });
+  }
+
+  const RENDER = { figures: figuresBlock, week: weekBlock, season: seasonBlock, tasks: tasksBlock, waits: waitsBlock };
 
   // ---------- Сторінка ----------
   function summaryEl(f) {
@@ -338,7 +385,7 @@ window.NG = window.NG || {};
     NG.ui.mount(container, h('div', { class: 'home' }, head, blocks));
     draw();
 
-    const offs = ['orders', 'tasks', 'clients'].map((n) => NG.store.on(n, draw));
+    const offs = ['orders', 'tasks', 'clients', 'settings'].map((n) => NG.store.on(n, draw));
     const offS = NG.session.on((st, what) => { if (what === 'people') draw(); });
     const timer = setInterval(draw, 5 * 60 * 1000); // «горить» і привітання залежать від часу
     document.addEventListener('ng:daychange', draw);
@@ -351,5 +398,5 @@ window.NG = window.NG || {};
   }
 
   NG.router.register('home', { render });
-  NG.homeUi = { render, openUnpaid, figuresBlock, weekBlock, tasksBlock, waitsBlock };
+  NG.homeUi = { render, openUnpaid, figuresBlock, weekBlock, seasonBlock, tasksBlock, waitsBlock };
 })(window.NG);

@@ -10,7 +10,9 @@
    • «Респонденти» (8.3): ціль, +1 / +5, ручне введення, «34/60», дедлайн
      збору (= дедлайн етапу «збір даних»), потрібний темп, де поширювали.
      Серія натискань — одним записом в історії змін.
-   Оновлено: 05.11.2026 · Етап 1, крок 4
+   Етап 3, крок 2: у «Хто й коли» — період запису (13.2, 13.2а; повні пакети —
+   за теорією) і рядок про ранній тариф; особистим клієнтам — «без націнок» (Е3-18).
+   Оновлено: 07.12.2026 · Етап 3, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -205,8 +207,21 @@ window.NG = window.NG || {};
     const two = W().isTwoPart(o);
     return [
       kv('Здача до', o.dueBy ? h('span', null, W().dueLabel(o.dueBy), two ? h('span', { class: 'muted' }, ` (теорія); уся робота — до ${W().dueLabel(W().dueFinal(o))}`) : null) : null, 'не вказано'),
-      kv('Тема й методичка', o.materialsAt ? 'отримані ' + U.dateShort(o.materialsAt) : null, 'ще не отримані')
+      kv('Тема й методичка', o.materialsAt ? 'отримані ' + U.dateShort(o.materialsAt) : null, 'ще не отримані'),
+      periodRow(o)
     ];
+  }
+  /** Період запису (13.2) і ранній тариф (13.2а) — js/price/period.js. */
+  function periodRow(o) {
+    const inf = NG.period.info(o);
+    const d = NG.period.describe(inf);
+    if (!d) return null;
+    return h('div', { class: 'kv kv-period', dataset: { period: d.pid || (inf.personal ? 'personal' : 'none') } },
+      h('div', { class: 'kv-k' }, W().isTwoPart(o) ? 'Період запису (теорія)' : 'Період запису'),
+      h('div', { class: 'kv-v' + (d.pid ? '' : ' muted') },
+        h('span', { class: 'period-v' }, d.pid ? NG.priceUi.dot(d.pid) : null, d.text),
+        d.note ? h('div', { class: 'period-note muted' }, d.note) : null,
+        inf.line ? h('div', { class: 'period-line' + (inf.early.state === 'expired' ? ' is-off' : ''), dataset: { early: inf.early.state } }, U.cap(inf.line) + '.') : null));
   }
 
   NG.orderWork = { work, stages, respondents, sideDates, flush, setGot };

@@ -9,7 +9,10 @@
    Ширина — за шириною самої Головної (container query): у вузькому вікні
    з бічним меню і на телефоні блоки йдуть одним стовпчиком, тиждень —
    рядок із 7 днів і список під ним (2.10).
-   Оновлено: 05.12.2026 · Етап 2, крок 4
+   Етап 3, крок 2: «Сезон запису» (4.7) — рядки робіт, смужка з п’яти
+   періодів (кольори 2.9 — css/base.css, --season-*) з позначкою «сьогодні»,
+   кольори періодів унизу; у «Чекаємо» — позначка раннього тарифу.
+   Оновлено: 07.12.2026 · Етап 3, крок 2
    ========================================================================== */
 
 .home { container: home / inline-size; }
@@ -266,6 +269,29 @@
 @container home (max-width: 520px) {
   .hb-week .hb-sub { display: none; }
 }
+
+/* ---------- Сезон запису (4.7) ---------- */
+.hz { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.hz-row { display: flex; flex-direction: column; gap: 9px; padding: 15px 0 13px; }
+.hz-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.hz-title { font-size: 15px; font-weight: 600; }
+.hz-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sd) 18%, transparent);
+  color: color-mix(in srgb, var(--sd) 70%, var(--text));
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.hz-bar { position: relative; display: flex; gap: 3px; height: 7px; }
+.hz-seg { flex: 1 1 0; min-width: 6px; border-radius: 3px; background: var(--sd); opacity: .38; }
+.hz-seg.is-now { opacity: 1; }
+.hz-now { position: absolute; top: -5px; width: 3px; height: 17px; margin-left: -1.5px; border: 1px solid var(--bg); border-radius: 2px; background: var(--text); }
+.hz-foot { font-size: 13.5px; }
+.hz-foot b { color: var(--text); font-weight: 600; }
+.hz-legend { gap: 8px 14px; margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--text-3); font-size: 13px; }
+.hwt-early { font-size: 13px; }
 
 /* ---------- Телефон (2.10) ---------- */
 @media (max-width: 899px) {

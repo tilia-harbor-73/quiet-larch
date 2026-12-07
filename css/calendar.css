@@ -5,7 +5,8 @@
    який кожен обирає собі, 2.8); Налаштування → «Нагадування» (7.2, 25);
    список нагадування в задачі й у «Замовленнях» → «Не відбулись».
    Стиль — макет «Темний 2.0» (ТЗ 2.1, 2.6); телефон — 2.10.
-   Оновлено: 05.12.2026 · Етап 2, крок 3
+   Етап 3, крок 2: дати сезону (7.1) — кольором періоду запису (2.9).
+   Оновлено: 07.12.2026 · Етап 3, крок 2
    ========================================================================== */
 
 /* ---------- Панель: період, вигляд, фільтр ---------- */
@@ -108,6 +109,7 @@
 .cal-chip-time { flex-shrink: 0; color: var(--text-3); font-size: 11.5px; }
 .cal-chip.cal-t-stage { background: transparent; box-shadow: inset 3px 0 0 color-mix(in srgb, var(--pc) 55%, transparent); color: var(--text-2); }
 .cal-chip.cal-t-reminder { background: transparent; border: 1px dashed var(--accent-line); box-shadow: none; color: var(--text-2); }
+.cal-chip.cal-t-season { background: color-mix(in srgb, var(--pc) 14%, transparent); box-shadow: inset 3px 0 0 var(--pc); color: var(--text-2); }
 .cal-chip.is-hot { box-shadow: inset 3px 0 0 var(--hot); background: var(--hot-soft); color: var(--hot-text); font-weight: 500; }
 .cal-chip.is-hot .cal-chip-time { color: var(--hot-text); }
 .cal-chip.is-done, .cal-chip.is-dim { opacity: .55; }
@@ -151,6 +153,8 @@
 .cal-card-who .avatar + .avatar { margin-left: -5px; box-shadow: 0 0 0 2px var(--surface); }
 .cal-card.cal-t-stage { background: transparent; border-style: dashed; }
 .cal-card.cal-t-reminder { background: transparent; border-style: dashed; border-color: var(--accent-line); box-shadow: none; }
+.cal-card.cal-t-season { background: color-mix(in srgb, var(--pc) 8%, transparent); border-color: color-mix(in srgb, var(--pc) 40%, var(--line)); }
+.cal-card.cal-t-season .cal-card-title .icon { color: var(--pc); }
 .cal-card.is-hot { box-shadow: inset 3px 0 0 var(--hot); border-color: color-mix(in srgb, var(--hot) 45%, var(--line-strong)); }
 .cal-card.is-done, .cal-card.is-dim { opacity: .6; }
 .cal-card.is-done .cal-card-title-t { text-decoration: line-through; text-decoration-color: var(--text-3); font-weight: 500; }

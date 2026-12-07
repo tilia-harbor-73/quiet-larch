@@ -16,8 +16,10 @@
    «Налаштувати Головну») — CRM відкривається на ній.
    Етап 3, крок 1: прайс і стартовий вміст (js/price/model.js, start.js),
    розділ «Прайс» і Налаштування → «Прайс» — серед частин сторінки (К6-2).
+   Етап 3, крок 2: період запису й строки (js/price/period.js) і Налаштування →
+   «Націнки» — серед частин сторінки.
    Підключається останнім.
-   Оновлено: 06.12.2026 · Етап 3, крок 1
+   Оновлено: 07.12.2026 · Етап 3, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -35,9 +37,9 @@ window.NG = window.NG || {};
   // має збігатися з номером у js/pwa.js, і всі частини CRM мають бути на місці.
   const PARTS = ['utils', 'icon', 'logo', 'ui', 'dict', 'fb', 'session', 'store', 'history', 'form', 'look', 'router',
     'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderWorkForm', 'orderForm', 'waits',
-    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'startContent',
+    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'startContent',
     'notify', 'alerts', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
-    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderCard', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings'];
+    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderCard', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings'];
   const RELOAD_KEY = 'ng.mixedReload';
 
   function mismatch() {

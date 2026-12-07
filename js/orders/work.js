@@ -30,7 +30,13 @@
        urgency — normal | urgent | very; дата і година здачі — deadline,
        deadlineTime; output { text, theses } + presentation (К4-5).
    Автоматичні період, строки й ціни — етап 3 (27.1).
-   Оновлено: 05.11.2026 · Етап 1, крок 4
+   Етап 3, крок 2: «Здача до» — за датами з налаштувань націнок (13.4а,
+   js/price/period.js): найближча дата, дуже екстрений період якої ще не
+   скінчився; повні пакети — за курсом клієнта; у полі — лише дати цієї
+   роботи (напр., курсова 2–3 курсу — 1 травня). Поки стартового вмісту
+   немає — 1 травня й 1 листопада, як на етапі 1 (К4-1). Здача всієї роботи
+   повного пакета — найближча «Здача до» емпірики після теорії.
+   Оновлено: 07.12.2026 · Етап 3, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -159,18 +165,22 @@ window.NG = window.NG || {};
   const termLabel = (level, pkg, id) => label(termOptions(level, pkg), id) || label(TERMS, id);
 
   // ---------- «Здача до» (13.4а, 13.3, рішення К4-1) ----------
-  const MONTHS = { '05-01': '1 травня', '11-01': '1 листопада' };
+  const PD = () => NG.period;
+  const MONTHS_GEN = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
   /** '2027-05-01' → '1 травня 2027'. */
   function dueLabel(iso) {
-    if (!iso) return '';
-    const md = iso.slice(5);
-    return MONTHS[md] ? `${MONTHS[md]} ${iso.slice(0, 4)}` : U.dateShort(iso);
+    if (!iso || !/^\d{4}-\d\d-\d\d$/.test(iso)) return iso ? U.dateShort(iso) : '';
+    return `${Number(iso.slice(8))} ${MONTHS_GEN[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
   }
-  /** Варіанти для поля: 1 травня й 1 листопада з року до 2 років назад і на 3 роки вперед (+ поточне значення). */
-  function dueOptions(current, around) {
+  /**
+   * Варіанти для поля: дні mds ('ММ-ДД'; за замовчуванням — 1 травня й 1 листопада)
+   * з року до 2 років назад і на 3 роки вперед (+ поточне значення).
+   */
+  function dueOptions(current, around, mds) {
     const y = Number((around || U.today()).slice(0, 4));
+    const days = mds && mds.length ? mds : ['05-01', '11-01'];
     const out = [];
-    for (let k = y - 2; k <= y + 3; k++) out.push(`${k}-05-01`, `${k}-11-01`);
+    for (let k = y - 2; k <= y + 3; k++) days.forEach((md) => out.push(`${k}-${md}`));
     if (current && !out.includes(current)) out.push(current);
     return out.sort().map((d) => ({ id: d, label: dueLabel(d) }));
   }
@@ -180,6 +190,16 @@ window.NG = window.NG || {};
     const md = date.slice(5);
     if (month === 'may') return (md <= '05-31' ? y : y + 1) + '-05-01';
     return (md <= '11-30' ? y : y + 1) + '-11-01';
+  }
+  /** Те саме за налаштуваннями націнок (робота таблиці 13.2); без них — як на етапі 1. */
+  function near(work, month, date) {
+    const p = PD();
+    return (p && p.ready() && p.nearestDue(work, date)) || nearest(month, date);
+  }
+  /** 'ММ-ДД' «Здача до» роботи з налаштувань або запасне значення. */
+  function dueDay(work, fallback) {
+    const p = PD();
+    return (p && p.ready() && p.dueMd(work)) || fallback;
   }
   const NEXT = { b1: 'b2', b2: 'b3', b3: 'b4', m1: 'm2', m2: 'grad' };
   const PREV = { b2: 'b1', b3: 'b2', b4: 'b3', m2: 'm1' };
@@ -215,31 +235,32 @@ window.NG = window.NG || {};
   function proposeDue(level, pkg, client, date) {
     const d = date || U.today();
     if (!level) return null;
-    if (level === 'c2' || level === 'c3') return { date: nearest('may', d), why: 'найближча здача курсової 2–3 курсу' };
+    if (level === 'c2' || level === 'c3') return { date: near('course23', 'may', d), why: 'найближча здача курсової 2–3 курсу' };
     if (!pkg) return null;
     const Y = U.academicYear(d);
     const course = courseAt(client, Y);
     if (level === 'bachelor') {
-      if (pkg === 'theory') return { date: nearest('nov', d), why: 'найближча здача курсової 4 курсу' };
-      if (pkg === 'empirics') return { date: nearest('may', d), why: 'найближча здача емпірики бакалаврської' };
-      if (TO_B4[course] != null) return { date: `${Y + TO_B4[course]}-11-01`, why: 'теорія — у рік, коли клієнт на 4 курсі' };
-      return { date: nearest('nov', d), why: 'найближча здача теорії бакалаврської (курс клієнта не вказано)' };
+      if (pkg === 'theory') return { date: near('bachTheory', 'nov', d), why: 'найближча здача курсової 4 курсу' };
+      if (pkg === 'empirics') return { date: near('bachEmp', 'may', d), why: 'найближча здача емпірики бакалаврської' };
+      if (TO_B4[course] != null) return { date: `${Y + TO_B4[course]}-${dueDay('bachTheory', '11-01')}`, why: 'теорія — у рік, коли клієнт на 4 курсі', byCourse: true };
+      return { date: near('bachTheory', 'nov', d), why: 'найближча здача теорії бакалаврської (курс клієнта не вказано)' };
     }
     // магістерська
-    if (pkg === 'theory') return { date: nearest('may', d), why: 'найближча здача курсової магістратури' };
+    if (pkg === 'theory') return { date: near('mastTheory', 'may', d), why: 'найближча здача курсової магістратури' };
     if (ENTRY[course] != null) {
       const entry = Y + ENTRY[course];
-      if (pkg === 'empirics') return { date: `${entry + 1}-11-01`, why: '1 листопада наступного року після вступу (за курсом клієнта)' };
-      return { date: `${entry + 1}-05-01`, why: 'теорія — 1 травня першого року магістратури (за курсом клієнта)' };
+      if (pkg === 'empirics') return { date: `${entry + 1}-${dueDay('mastEmp', '11-01')}`, why: '1 листопада наступного року після вступу (за курсом клієнта)' };
+      return { date: `${entry + 1}-${dueDay('mastTheory', '05-01')}`, why: 'теорія — 1 травня першого року магістратури (за курсом клієнта)', byCourse: true };
     }
-    if (pkg === 'empirics') return { date: nearest('nov', d), why: 'найближча здача емпірики магістерської (курс клієнта не вказано)' };
-    return { date: nearest('may', d), why: 'найближча здача теорії магістерської (курс клієнта не вказано)' };
+    if (pkg === 'empirics') return { date: near('mastEmp', 'nov', d), why: 'найближча здача емпірики магістерської (курс клієнта не вказано)' };
+    return { date: near('mastTheory', 'may', d), why: 'найближча здача теорії магістерської (курс клієнта не вказано)' };
   }
-  /** Здача всієї роботи: у повних пакетах — через пів року після теорії (13.17), інакше — «Здача до». */
+  /** Здача всієї роботи: у повних пакетах — найближча «Здача до» емпірики після теорії (13.17), інакше — «Здача до». */
   function dueFinal(o) {
     if (!o || !o.dueBy) return '';
     if (!isTwoPart(o)) return o.dueBy;
-    return U.addMonths(o.dueBy, 6);
+    const p = PD();
+    return (p && p.ready() && p.finalDue(o.level, o.dueBy)) || U.addMonths(o.dueBy, 6);
   }
 
   // ---------- Частини повних пакетів (8.4, К4-2, К4-3) ----------

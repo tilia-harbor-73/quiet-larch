@@ -4,8 +4,9 @@
    квадратики кольорів періодів — з css/base.css, --season-*).
    Блоки різної ваги (ТЗ 2.1): курсові — на картці, решта — на фоні з
    тонкими лініями. На телефоні широкі таблиці гортаються вбік.
-   Етап 3, крок 1 (новий файл).
-   Оновлено: 06.12.2026 · Етап 3, крок 1
+   Етап 3, крок 1 (новий файл). Крок 2: Налаштування → «Націнки» — таблиця
+   періодів на всю ширину.
+   Оновлено: 07.12.2026 · Етап 3, крок 2
    ========================================================================== */
 
 /* ---------- Кольори періодів запису (2.9) ---------- */
@@ -164,6 +165,13 @@
 .start-status-item .icon { margin-top: 3px; color: var(--text-3); }
 .start-status-item.is-on .icon { color: var(--accent-text); }
 .start-status-item strong { color: var(--text); font-weight: 500; }
+
+/* ---------- Налаштування → «Націнки» (25, 13) ---------- */
+.set-row.set-row-wide { grid-template-columns: minmax(0, 1fr); }
+.set-row-wide .set-desc { max-width: 680px; }
+.ptable-markups th[scope="row"] { min-width: 170px; }
+.ptable-markups .input-price { width: 68px; }
+.ptable-markups td.muted { white-space: nowrap; }
 
 /* ---------- Телефон ---------- */
 @media (max-width: 899px) {

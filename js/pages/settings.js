@@ -10,7 +10,8 @@
    Етап 3, крок 1: вкладка «Прайс» (25.1, 12 — js/pages/settings-price.js) і у
    «Вигляді» — «Кольори сезону запису» (2.9): фіксовані, лише показані, як на
    макеті налаштувань; відсотки — з націнок у базі (стартовий вміст).
-   Оновлено: 06.12.2026 · Етап 3, крок 1
+   Етап 3, крок 2: вкладка «Націнки» (25.1, 13 — js/pages/settings-markups.js).
+   Оновлено: 07.12.2026 · Етап 3, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -24,6 +25,7 @@ window.NG = window.NG || {};
   const TABS = [
     { id: 'vyhliad', label: 'Вигляд', render: renderLook },
     { id: 'prais', label: 'Прайс', render: () => NG.priceSettings.render() },
+    { id: 'natsinky', label: 'Націнки', render: () => NG.markupsSettings.render() },
     { id: 'nahaduvannia', label: 'Нагадування', render: () => NG.remindersPage.render() },
     { id: 'kopii', label: 'Копії', render: () => NG.copiesPage.render() }
   ];

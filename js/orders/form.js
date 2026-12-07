@@ -9,7 +9,12 @@
      У повних пакетах бакалаврської й магістерської — окремо теорія й емпірика (8.4, К4-2).
    • Кожна зміна — в історії (1.5); ручна зміна ціни чи поділу (і в частинах) в уже
      створеному замовленні — сповіщення партнерові (1.5, 5.2, рішення П2 і К3-1).
-   Оновлено: 05.11.2026 · Етап 1, крок 4
+   Етап 3, крок 2: дата запису — за замовчуванням сьогодні (26.7); період запису
+   й ранній тариф — під датами (13.2, 13.2а); у строках частин — лише доступні
+   (13.8–13.11, Е3-19); дедлайн CRM ставить за обраним строком — від дати теми
+   й методички (поки її немає — від дати запису), емпірика повного пакета — від
+   здачі теорії чи отримання даних; змінений вручну дедлайн CRM не чіпає (Е3-5).
+   Оновлено: 07.12.2026 · Етап 3, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -214,13 +219,18 @@ window.NG = window.NG || {};
     const deadlineTime = F.input({ type: 'time', name: 'deadlineTime', value: v.deadlineTime || '' });
     const fRecord = F.field({ label: 'Дата запису', control: recordDate, required: true, hint: 'За замовчуванням — сьогодні.' });
     const fDeadline = F.field({ label: 'Дедлайн', control: deadline });
+    const deadlineHint = h('div', { class: 'field-hint deadline-hint' });
+    fDeadline.el.insertBefore(deadlineHint, fDeadline.el.querySelector('.field-error'));
     const fTime = F.field({ label: 'Час дедлайну', control: deadlineTime, hint: 'Необов’язково.' });
-    recordDate.addEventListener('input', () => work.refreshDue());
+    // Дедлайн за строком (Е3-5): у редагуванні CRM нічого не міняє, доки людина не змінить строк чи дати
+    let armed = !edit;
+    recordDate.addEventListener('input', () => { armed = true; work.refreshDue(); layout(); });
+    deadline.addEventListener('input', () => autoDeadlines());
 
     // --- Поля під тип (8.3–8.5) ---
     const work = NG.orderWorkForm.build(v, {
       edit, client: () => NG.store.get('clients', client.value), recordDate: () => recordDate.value || U.today(),
-      onChange: () => layout()
+      onChange: () => { armed = true; layout(); }
     });
 
     // --- Гроші: на все замовлення або по частинах (К4-2) ---
@@ -238,36 +248,85 @@ window.NG = window.NG || {};
     PART_KEYS.forEach((id) => {
       partBlocks[id] = M().block({ values: pv(id), prefix: id, currency: cur, onInput: drawTotal, priceLabel: 'Ціна ' + (id === 'theory' ? 'теорії' : 'емпірики') });
       partTerms[id] = h('select', { class: 'input select', name: id + 'Term' });
+      partTerms[id].dataset.value = pv(id).term || '';
+      partTerms[id].addEventListener('change', () => { partTerms[id].dataset.value = partTerms[id].value; armed = true; layout(); });
     });
+    const partHints = { theory: h('div', { class: 'field-hint term-hint' }), empirics: h('div', { class: 'field-hint term-hint' }) };
+    const partDlHints = { theory: h('div', { class: 'field-hint deadline-hint' }), empirics: h('div', { class: 'field-hint deadline-hint' }) };
     const totalEl = h('div', { class: 'topay topay-total' });
     function drawTotal() {
       const a = PART_KEYS.map((id) => partBlocks[id].toPay());
       const sum = a.every((x) => x == null) ? null : a.reduce((s, x) => s + (x || 0), 0);
       NG.ui.mount(totalEl, h('span', { class: 'muted' }, 'До сплати разом: '), h('strong', { class: 'mono' }, sum == null ? '—' : U.money(sum, cur())));
     }
+    /** Строки частин повного пакета — лише доступні (13.8–13.11, 13.17). */
     function drawPartTerms() {
+      if (!(kind.value === 'course' && W().twoPart(work.level(), work.pkg()))) return;
       PART_KEYS.forEach((id) => {
-        const el = partTerms[id];
-        const now = el.dataset.init != null ? el.dataset.init : el.value;
-        delete el.dataset.init;
-        NG.ui.mount(el, h('option', { value: '' }, 'не вказано'), work.termOptions().map((t) => h('option', { value: t.id }, t.label)));
-        el.value = work.termOptions().some((t) => t.id === now) ? now : '';
+        const r = work.fillTerms(partTerms[id], id);
+        partHints[id].textContent = work.termNote(r, partTerms[id], id);
       });
     }
-    PART_KEYS.forEach((id) => { partTerms[id].dataset.init = pv(id).term || ''; });
+
+    // ---------- Дедлайн за строком (Е3-5) ----------
+    const autoLast = {};
+    /** Що пропонує CRM: { order, theory } → { date, why } (order — дедлайн замовлення, у повних пакетах — емпірики). */
+    function proposals() {
+      if (kind.value !== 'course') return {};
+      const pick = (part, termId) => {
+        if (!termId) return null;
+        const r = work.termsOf(part);
+        const t = r.list.find((x) => x.id === termId);
+        if (!t || !t.deadline) return null;
+        const why = t.id === 'deadline' ? `${t.label} — ${part === 'empirics' ? 'здача всієї роботи' : '«Здача до»'}`
+          : `${t.label} від ${r.start.from} (${U.dateShort(r.start.day)})`;
+        return { date: t.deadline, why };
+      };
+      if (!W().twoPart(work.level(), work.pkg())) return { order: pick('', work.term()) };
+      return { theory: pick('theory', partTerms.theory.value), order: pick('empirics', partTerms.empirics.value) };
+    }
+    function autoDeadlines() {
+      const two = kind.value === 'course' && W().twoPart(work.level(), work.pkg());
+      const pr = proposals();
+      const targets = {
+        order: { get: () => deadline.value, set: (d) => { deadline.value = d; }, hint: two ? partDlHints.empirics : deadlineHint },
+        theory: { get: () => work.stageDeadline('theory'), set: (d) => work.setStageDeadline('theory', d), hint: partDlHints.theory }
+      };
+      deadlineHint.textContent = '';
+      Object.keys(targets).forEach((k) => {
+        const x = targets[k];
+        const p = pr[k];
+        if (!p) { x.hint.textContent = ''; return; }
+        const cur = x.get();
+        if (!armed) { if (cur === p.date) autoLast[k] = cur; } else if (!cur || cur === autoLast[k]) {
+          if (cur !== p.date) x.set(p.date);
+          autoLast[k] = p.date;
+        }
+        x.hint.textContent = x.get() === p.date ? `CRM поставила за строком: ${p.why}. Можна змінити.`
+          : `За строком CRM пропонує ${U.dateShort(p.date)} (${p.why}).`;
+      });
+      if (two && pr.order) deadlineHint.textContent = partDlHints.empirics.textContent;
+    }
     const singleCurBox = h('div', { class: 'cur-slot' });
     const partsCurBox = h('div', { class: 'form-grid cur-slot' });
     const priceSingle = h('div', { class: 'price-single' }, single.priceGrid, single.toPayEl);
     single.priceGrid.insertBefore(singleCurBox, single.priceGrid.children[1] || null);
+    function partTermField(id) {
+      const f = F.field({ label: 'Строк', control: partTerms[id], hint: id === 'theory' ? 'Дедлайн теорії — в етапі «теорія».' : 'Дедлайн емпірики — дедлайн замовлення.' });
+      const er = f.el.querySelector('.field-error');
+      f.el.insertBefore(partHints[id], er);
+      f.el.insertBefore(partDlHints[id], er);
+      return f.el;
+    }
     const partSec = (id) => h('div', { class: 'part-form', dataset: { part: id } },
       h('h3', { class: 'part-form-title' }, W().label(W().PARTS, id)),
-      h('div', { class: 'form-grid' }, F.field({ label: 'Строк', control: partTerms[id], hint: id === 'theory' ? 'Дедлайн теорії — в етапі «теорія».' : 'Дедлайн емпірики — дедлайн замовлення.' }).el),
+      h('div', { class: 'form-grid' }, partTermField(id)),
       partBlocks[id].priceGrid, partBlocks[id].toPayEl,
       h('div', { class: 'part-form-sub' }, 'Поділ ' + (id === 'theory' ? 'теорії' : 'емпірики')),
       partBlocks[id].splitGrid, partBlocks[id].splitHint);
     const priceParts = h('div', { class: 'price-parts' },
       partsCurBox,
-      h('div', { class: 'field-hint' }, 'Повний пакет: у кожної частини своя ціна, знижка, поділ і оплата (8.4). На етапі 3 CRM порахує їх сама (2/3 і 1/3).'),
+      h('div', { class: 'field-hint' }, 'Повний пакет: у кожної частини свій строк, ціна, знижка, поділ і оплата (8.4). Ціни частин CRM порахує сама на наступному кроці етапу 3 (2/3 і 1/3).'),
       partSec('theory'), partSec('empirics'), totalEl);
     const priceSec = h('fieldset', { class: 'form-sec' }, h('legend', { class: 'form-legend' }, 'Ціна'), priceSingle, priceParts);
     const splitSec = h('fieldset', { class: 'form-sec' }, h('legend', { class: 'form-legend' }, 'Поділ'), single.splitGrid, single.splitHint);
@@ -324,7 +383,9 @@ window.NG = window.NG || {};
         fRef.el.hidden = brought.value !== 'client';
       }
       drawPersonal();
-      work.refreshDue(); // «Здача до» залежить від курсу клієнта (13.3, 13.4а)
+      armed = true;
+      work.refreshDue(); // «Здача до» залежить від курсу клієнта (13.3, 13.4а); період — від особистого клієнта (1.9)
+      layout();
     }
 
     const setLabel = (f, text) => { const l = f.el.querySelector('.field-label'); if (l && l.firstChild) l.firstChild.textContent = text; };
@@ -339,6 +400,7 @@ window.NG = window.NG || {};
       setLabel(fDeadline, k === 'science' ? 'Дата здачі' : two ? 'Дедлайн емпірики й усієї роботи' : 'Дедлайн');
       setLabel(fTime, k === 'science' ? 'Година здачі' : 'Час дедлайну');
       drawPartTerms();
+      autoDeadlines();
       recalcAll();
     }
 
@@ -356,7 +418,7 @@ window.NG = window.NG || {};
       h('fieldset', { class: 'form-sec' },
         h('legend', { class: 'form-legend' }, 'Дати'),
         h('div', { class: 'form-grid form-grid-3' }, fRecord.el, fDeadline.el, fTime.el),
-        h('div', { class: 'form-grid form-grid-3' }, work.el.courseDates)),
+        h('div', { class: 'form-grid form-grid-3' }, work.el.courseDates), work.el.period),
       work.el.addons, work.el.output, work.el.stages, work.el.resp,
       priceSec, splitSec,
       h('fieldset', { class: 'form-sec' },

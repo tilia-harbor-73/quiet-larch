@@ -13,13 +13,15 @@
    • task — задачі з дедлайном (скасовані — ні);
    • reminder — щорічні нагадування (7.2), видно й заздалегідь; коли CRM
      поставила задачу нагадування — замість нього видно саму задачу.
-   Дати сезону — разом із прайсом і націнками (етап 3, рішення Е2-7).
+   • season — дати сезону (етап 3, крок 2; рішення Е2-7): з якого дня діє
+     кожен період запису (13.2) — для курсової 2–3 курсу і магістратури,
+     курсової 4 курсу, емпірик (js/price/period.js); у фільтрі — «спільні».
    Фільтр «мої / спільні / партнера» (рішення Е2-11): cls — mine (задачі мені,
    замовлення й етапи, які виконую я), shared (задачі обом, щорічні
    нагадування), partner (задачі партнерові, замовлення, які виконує він).
    «Горить» (2.8): прострочене або дедлайн у найближчі 48 годин, поки не
    виконано (як у замовленнях і задачах).
-   Оновлено: 05.12.2026 · Етап 2, крок 3
+   Оновлено: 07.12.2026 · Етап 3, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -32,7 +34,7 @@ window.NG = window.NG || {};
   const T = () => NG.tasks;
   const R = () => NG.reminders;
   const me = () => NG.session.state.person;
-  const RANK = { order: 0, stage: 1, task: 2, reminder: 3 };
+  const RANK = { order: 0, stage: 1, task: 2, reminder: 3, season: 4 };
   const HIDDEN = ['failed', 'cancelled'];
 
   /** «Олена К.» — ім’я й перша літера прізвища, як на макеті. */
@@ -122,6 +124,20 @@ window.NG = window.NG || {};
     });
   }
 
+  // ---------- Дати сезону (7.1, 13.2) ----------
+  function seasonEvents(from, to, today, out) {
+    if (!NG.period || !NG.period.ready()) return;
+    NG.period.dates(from, to).forEach((x) => {
+      const P = NG.period;
+      out.push({
+        id: `p-${x.group.id}-${x.pid}-${x.day}`, type: 'season', period: x.pid, day: x.day, time: '', href: '#/price',
+        title: x.group.label, sub: `сезон запису · здача ${NG.work.dueLabel(x.due)}`,
+        note: `${x.pid === 'early' ? 'ранній запис' : P.label(x.pid)}, ${P.valueText(x.pid)}`,
+        color: `var(--season-${x.pid})`, who: [], cls: 'shared', done: false, hot: null, dim: x.day < today
+      });
+    });
+  }
+
   /** Події з from по to (включно). opts.show — { mine, shared, partner } (фільтр), opts.now. */
   function events(from, to, opts) {
     const o = opts || {};
@@ -135,6 +151,7 @@ window.NG = window.NG || {};
       if (e) out.push(e);
     });
     reminderEvents(from, to, today, out);
+    seasonEvents(from, to, today, out);
     const show = o.show;
     return out.filter((e) => !show || show[e.cls] !== false).sort(byDay);
   }

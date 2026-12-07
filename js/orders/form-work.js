@@ -9,7 +9,13 @@
      дисципліна, викладач, тема або варіант, обсяг, вимоги, що на виході.
    Презентація — одна галочка (рішення К4-5): у курсових — серед add-ons,
    у наукових — у «Що на виході».
-   Оновлено: 05.11.2026 · Етап 1, крок 4
+   Етап 3, крок 2 (js/price/period.js): під датами — період запису (13.2,
+   13.2а) з рядком про ранній тариф; у «Здача до» — лише дати цієї роботи;
+   повний пакет після кінця дуже екстреного періоду теорії — не оформлюється,
+   CRM пропонує empirica only (8.9, 13.4а, Е3-17); у «Строк» — лише доступні
+   варіанти з націнкою (13.6, 13.8–13.11, Е3-19); особистим клієнтам Марка —
+   без націнок (1.9, Е3-18). Дедлайн за строком ставить js/orders/form.js (Е3-5).
+   Оновлено: 07.12.2026 · Етап 3, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -20,6 +26,7 @@ window.NG = window.NG || {};
   const F = NG.form;
   const U = NG.utils;
   const W = () => NG.work;
+  const PD = () => NG.period;
 
   const sec = (title, ...body) => h('fieldset', { class: 'form-sec' }, h('legend', { class: 'form-legend' }, title), ...body);
   const numIn = (v) => (v == null || v === '' ? '' : String(v));
@@ -63,15 +70,21 @@ window.NG = window.NG || {};
 
     // --- Дати курсової ---
     const materialsAt = F.input({ type: 'date', name: 'materialsAt', value: v.materialsAt || '' });
+    materialsAt.addEventListener('input', () => { termSelect(term); drawPeriod(); ctx.onChange(); });
     let dueTouched = !!v.dueBy;
     const dueSel = h('select', { class: 'input select', name: 'dueBy' });
     const dueHint = h('div', { class: 'field-hint' });
     const fDue = F.field({ label: 'Здача до', control: dueSel });
     fDue.el.insertBefore(dueHint, fDue.el.querySelector('.field-error'));
-    dueSel.addEventListener('change', () => { dueSel.dataset.value = dueSel.value; dueTouched = true; drawDue(); });
+    dueSel.addEventListener('change', () => { dueSel.dataset.value = dueSel.value; dueTouched = true; drawDue(); termSelect(term); ctx.onChange(); });
     const term = h('select', { class: 'input select', name: 'term' });
-    const fTerm = F.field({ label: 'Строк', control: term, hint: 'Вручну; які строки доступні й ціна з націнками — на етапі 3.' });
-    const courseDates = [F.field({ label: 'Тема й методичка отримані', control: materialsAt, hint: 'Дата; від неї залежить ранній тариф (етап 3).' }).el, fDue.el, fTerm.el];
+    const termHint = h('div', { class: 'field-hint term-hint' });
+    const fTerm = F.field({ label: 'Строк', control: term });
+    fTerm.el.insertBefore(termHint, fTerm.el.querySelector('.field-error'));
+    term.addEventListener('change', () => { term.dataset.value = term.value; drawTermHint(); ctx.onChange(); });
+    const courseDates = [F.field({ label: 'Тема й методичка отримані', control: materialsAt, hint: 'Дата; від неї залежить ранній тариф (13.2а).' }).el, fDue.el, fTerm.el];
+    // Період запису (13.2, 13.2а) — рядком під датами
+    const periodEl = h('div', { class: 'period-form', 'aria-live': 'polite' });
 
     // --- Add-ons (8.3, 12.4а) ---
     const addonBox = h('div', { class: 'addon-list' });
@@ -149,19 +162,74 @@ window.NG = window.NG || {};
       const prop = W().proposeDue(level.value, pkg.value, ctx.client(), ctx.recordDate());
       if (!dueTouched && prop) dueSel.dataset.value = prop.date;
       const cur = dueSel.dataset.value || '';
-      NG.ui.mount(dueSel, h('option', { value: '' }, 'не вказано'), W().dueOptions(cur, ctx.recordDate()).map((o) => h('option', { value: o.id }, o.label)));
+      const mds = PD().ready() ? PD().dueMds(level.value, pkg.value) : null;
+      NG.ui.mount(dueSel, h('option', { value: '' }, 'не вказано'), W().dueOptions(cur, ctx.recordDate(), mds).map((o) => h('option', { value: o.id }, o.label)));
       dueSel.value = cur;
       const lines = [];
       if (prop) lines.push(dueTouched && cur !== prop.date ? `CRM пропонує ${W().dueLabel(prop.date)} (${prop.why}).` : `Запропоновано CRM: ${prop.why}. Можна змінити.`);
-      if (cur && W().twoPart(level.value, pkg.value)) lines.push(`Це здача теорії; уся робота — до ${W().dueLabel(U.addMonths(cur, 6))}.`);
-      dueHint.textContent = lines.join(' ');
+      if (cur && W().twoPart(level.value, pkg.value)) lines.push(`Це здача теорії; уся робота — до ${W().dueLabel(W().dueFinal({ kind: 'course', level: level.value, pkg: pkg.value, dueBy: cur }))}.`);
+      const inf = info();
+      const closed = inf && inf.fullClosed;
+      NG.ui.mount(dueHint, lines.join(' '), closed ? h('span', { class: 'due-closed' }, ' ',
+        h('span', { class: 'text-hot' }, `Дуже екстрений період теорії з цією «Здача до» скінчився ${U.dateShort(inf.cycle.end)}: повний пакет уже недоступний, лише empirica only або повний пакет із наступною «Здача до» (8.9).`), ' ',
+        NG.ui.button({ label: 'Обрати empirica only', size: 'sm', className: 'btn-pick-empirics', onClick: () => { pkg.value = 'empirics'; dueTouched = false; changed(); } })) : null);
+      drawPeriod();
     }
     dueSel.dataset.value = v.dueBy || '';
 
+    /** Значення курсової з форми — для періоду й строків (js/price/period.js). */
+    function values() {
+      const c = ctx.client();
+      return {
+        kind: kindNow, level: level.value, pkg: pkg.value, recordDate: ctx.recordDate(), materialsAt: materialsAt.value,
+        dueBy: dueSel.dataset.value || dueSel.value || '', clientId: c ? c.id : '',
+        stages: Object.fromEntries(W().STAGES.map((s) => [s.id, { deadline: stageVals[s.id].deadline, done: stageVals[s.id].done }]))
+      };
+    }
+    const info = () => (kindNow === 'course' ? PD().info(values(), { client: ctx.client() || null }) : null);
+    /** Доступні строки частини: '' — уся робота, 'theory' / 'empirics' — частини повного пакета. */
+    const termsOf = (part) => PD().terms(values(), part || '', { client: ctx.client() || null });
+    /** Підпис варіанта строку з націнкою: «за місяць · +20%» (без націнки — лише назва). */
+    function optionText(t) {
+      return t.pct ? `${t.label} · +${U.num(t.pct)}%` : t.label;
+    }
+    /** Список строків у select: лише доступні (13.8); недоступне збережене значення не зберігається мовчки — підказка. */
+    function fillTerms(el, part, value) {
+      const cur = value != null ? value : (el.dataset.value != null ? el.dataset.value : el.value);
+      const r = termsOf(part);
+      NG.ui.mount(el, h('option', { value: '' }, 'не вказано'), r.list.map((t) => h('option', { value: t.id }, optionText(t))));
+      el.value = r.list.some((t) => t.id === cur) ? cur : '';
+      el.dataset.value = el.value;
+      el.dataset.lost = cur && !el.value ? cur : '';
+      return r;
+    }
+    /** Підказка під строком: від чого рахується, примітка 13.8–13.11, Е3-19. */
+    function termNote(r, el, part) {
+      if (r.manual) return PD().ready() ? 'Спершу обери пакет і «Здача до».' : 'Вручну: націнок у CRM ще немає (стартовий вміст).';
+      const parts = [];
+      if (el.dataset.lost) parts.push(`Строк «${W().termLabel(level.value, pkg.value, el.dataset.lost)}» тепер недоступний — обери інший.`);
+      if (r.note) parts.push(r.note);
+      else if (r.start) parts.push(`Лише доступні строки: від ${r.start.from} (${U.dateShort(r.start.day)}) до ${part === 'empirics' ? 'здачі всієї роботи' : '«Здача до»'} ${W().dueLabel(r.due)}.`);
+      return parts.join(' ');
+    }
     function termSelect(el, value) {
-      const cur = value != null ? value : el.value;
-      NG.ui.mount(el, h('option', { value: '' }, 'не вказано'), W().termOptions(level.value, pkg.value).map((t) => h('option', { value: t.id }, t.label)));
-      el.value = W().termOptions(level.value, pkg.value).some((t) => t.id === cur) ? cur : '';
+      const r = fillTerms(el, '', value);
+      termHint.textContent = termNote(r, el, '');
+    }
+    function drawTermHint() { termHint.textContent = termNote(termsOf(''), term, ''); }
+
+    // --- Період запису (13.2, 13.2а, 1.9) ---
+    function drawPeriod() {
+      const inf = kindNow === 'course' && level.value ? info() : null;
+      const d = PD().describe(inf);
+      periodEl.hidden = !d;
+      if (!d) return;
+      const two = W().twoPart(level.value, pkg.value);
+      NG.ui.mount(periodEl,
+        h('span', { class: 'period-k' }, two ? 'Період запису (теорія)' : 'Період запису'),
+        h('span', { class: 'period-v' + (d.pid ? '' : ' muted'), dataset: { period: d.pid || (inf && inf.personal ? 'personal' : 'none') } },
+          d.pid ? NG.priceUi.dot(d.pid) : null, h('b', null, d.text), d.note ? h('span', { class: 'muted' }, ' · ' + d.note) : null),
+        inf && inf.line ? h('span', { class: 'period-line' + (inf.early.state === 'expired' ? ' is-off' : ''), dataset: { early: inf.early.state } }, U.cap(inf.line) + (inf.early.state === 'pending' ? '.' : '.')) : null);
     }
 
     function drawAddons() {
@@ -218,6 +286,8 @@ window.NG = window.NG || {};
             if (!done.value) stageVals[s.id].doneBy = '';
             else if (!was || !stageVals[s.id].doneBy) stageVals[s.id].doneBy = me() || '';
           });
+          // Від здачі теорії / отримання даних рахується строк емпірики повного пакета (13.12, Е3-5)
+          if (s.id === 'theory' || s.id === 'waitTable') done.addEventListener('change', () => ctx.onChange());
           right = h('span', { class: 'stage-dates' },
             h('label', { class: 'stage-date' }, h('span', { class: 'muted' }, 'дедлайн'), dl),
             h('label', { class: 'stage-date' }, h('span', { class: 'muted' }, 'виконано'), done));
@@ -239,6 +309,11 @@ window.NG = window.NG || {};
       setKind(kindNow);
       ctx.onChange();
     }
+    /** Дата запису чи клієнт змінились (js/orders/form.js): «Здача до», період і строки. */
+    function refreshDue() {
+      drawDue();
+      termSelect(term);
+    }
 
     function setKind(k) {
       kindNow = k;
@@ -246,6 +321,7 @@ window.NG = window.NG || {};
       const science = k === 'science';
       courseSec.hidden = !course;
       courseDates.forEach((el) => { el.hidden = !course; });
+      drawPeriod();
       addonsSec.hidden = !course || !level.value;
       scienceSec.hidden = !science;
       reqSec.hidden = !science;
@@ -289,6 +365,8 @@ window.NG = window.NG || {};
     function validate(kind, d, err) {
       if (kind === 'course') {
         if (!d.level) return err(fLevel, 'Обери рівень.');
+        const inf = info();
+        if (inf && inf.fullClosed) return err(fPkg, `Повний пакет із теорією до ${W().dueLabel(d.dueBy)} уже недоступний: дуже екстрений період теорії скінчився ${U.dateShort(inf.cycle.end)}. Можна оформити empirica only або повний пакет із наступною «Здача до» (8.9).`);
         if (d.respondents && !respSec.hidden) {
           if (d.respondents.goal == null || isNaN(d.respondents.goal) || !(d.respondents.goal > 0)) return err(fGoal, 'Ціль — ціле число більше за 0, напр., 60.');
           if (d.respondents.got != null && isNaN(d.respondents.got)) return err(fGot, 'Зібрано — ціле число, напр., 34.');
@@ -304,6 +382,15 @@ window.NG = window.NG || {};
       return true;
     }
 
+    /** Дедлайн етапу (теорія повного пакета — дедлайн частини, К4-3): прочитати й поставити (Е3-5). */
+    const stageDeadline = (id) => (stageVals[id] ? stageVals[id].deadline : '');
+    function setStageDeadline(id, date) {
+      if (!stageVals[id] || stageVals[id].deadline === date) return;
+      stageVals[id].deadline = date;
+      const el = stageBox.querySelector(`[name="stage-${id}-deadline"]`);
+      if (el) el.value = date; else drawStages();
+    }
+
     drawPkgHint();
     drawDue();
     termSelect(term, v.term || '');
@@ -311,9 +398,9 @@ window.NG = window.NG || {};
     setKind(kindNow);
 
     return {
-      el: { course: courseSec, courseDates, addons: addonsSec, stages: stagesSec, resp: respSec, science: scienceSec, req: reqSec, output: outputSec },
-      setKind, refreshDue: drawDue, level: () => level.value, pkg: () => pkg.value, read, validate,
-      termOptions: () => W().termOptions(level.value, pkg.value),
+      el: { course: courseSec, courseDates, period: periodEl, addons: addonsSec, stages: stagesSec, resp: respSec, science: scienceSec, req: reqSec, output: outputSec },
+      setKind, refreshDue, level: () => level.value, pkg: () => pkg.value, read, validate,
+      values, info, termsOf, fillTerms, termNote, optionText, term: () => term.value, stageDeadline, setStageDeadline,
       fields: [fLevel, fPkg, fDue, fTerm, fGoal, fGot, fSciType, fTypeNote, fVolume, fSources, fTask]
     };
   }

@@ -6,8 +6,24 @@
    Крок 6: на сенсорному екрані кружечок «виконано» — більше місце для пальця.
    Етап 2, крок 2: блок «Чекаємо від клієнта» (4.5, Е2-1); у дзвіночку —
    позначка «спільне» (5.1).
-   Оновлено: 05.12.2026 · Етап 2, крок 2
+   Етап 3, крок 2: період запису й ранній тариф (13.2, 13.2а) — у формі під
+   датами й у картці («Хто й коли»); підказки строку й дедлайну за строком.
+   Оновлено: 07.12.2026 · Етап 3, крок 2
    ========================================================================== */
+
+/* ---------- Період запису (13.2, 13.2а) ---------- */
+.period-form { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); font-size: 14px; }
+.period-k { color: var(--text-3); }
+.period-v { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 7px; min-width: 0; }
+.period-v .season-dot { align-self: center; }
+.period-v b { font-weight: 600; }
+.period-line { flex-basis: 100%; color: var(--accent-text); }
+.period-line.is-off { color: var(--hot-text, var(--text-2)); }
+.kv-period .period-note { margin-top: 3px; font-size: 13px; }
+.kv-period .period-line { margin-top: 4px; font-size: 13.5px; }
+.term-hint:empty, .deadline-hint:empty { display: none; }
+.deadline-hint { color: var(--accent-text); }
+.due-closed .btn { margin-top: 6px; }
 
 /* ---------- Форма: add-ons і «що на виході» ---------- */
 .addon-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; }

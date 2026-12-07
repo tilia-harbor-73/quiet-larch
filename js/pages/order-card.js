@@ -400,8 +400,9 @@ window.NG = window.NG || {};
     const off = NG.store.on('orders', draw);
     const offC = NG.store.on('clients', draw);
     const offT = NG.store.on('tasks', draw);
+    const offS = NG.store.on('settings', draw); // націнки (період запису, етап 3)
     const timer = setInterval(draw, 5 * 60 * 1000);
-    return () => { off(); offC(); offT(); clearInterval(timer); NG.orderWork.flush(); };
+    return () => { off(); offC(); offT(); offS(); clearInterval(timer); NG.orderWork.flush(); };
   }
 
   NG.orderCard = { render, setStatus, openPayment };

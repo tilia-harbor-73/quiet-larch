@@ -11,9 +11,11 @@
      однаково на телефоні; рішення Е2-11).
    • «Горить» (2.8) — прострочене й дедлайн у найближчі 48 годин; виконане —
      приглушене з галочкою; колір картки — того, чия це робота чи задача (2.7).
-   Вигляд (місяць / тиждень) CRM пам’ятає на пристрої. Дати сезону — етап 3.
+   Вигляд (місяць / тиждень) CRM пам’ятає на пристрої.
+   Етап 3, крок 2: дати сезону (7.1) — з якого дня діє період запису, кольором
+   періоду (2.9), у фільтрі «спільні»; клік — розділ «Прайс».
    Що саме в подіях — js/calendar/events.js; нагадування — js/calendar/reminders.js.
-   Оновлено: 05.12.2026 · Етап 2, крок 3
+   Оновлено: 07.12.2026 · Етап 3, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -58,6 +60,7 @@ window.NG = window.NG || {};
   // ---------- Картка події ----------
   /** Колір смужки: того, чия робота чи задача (2.7); спільне — колір інтерфейсу. */
   function colorOf(e) {
+    if (e.color) return e.color; // дати сезону — кольори періодів (2.9)
     if (e.who && e.who.length === 1) return `var(--c-${e.who[0]})`;
     return 'var(--accent)';
   }
@@ -80,6 +83,7 @@ window.NG = window.NG || {};
   function icon(e) {
     if (e.type === 'reminder' || e.reminder) return NG.icon('repeat', { size: 'sm' });
     if (e.type === 'task') return NG.icon('tasks', { size: 'sm' });
+    if (e.type === 'season') return NG.icon('tag', { size: 'sm' });
     if (e.done) return NG.icon('check', { size: 'sm' });
     return null;
   }
@@ -101,6 +105,7 @@ window.NG = window.NG || {};
   /** Коротко для клітинки місяця. */
   function chipText(e) {
     if (e.type === 'task' || e.type === 'reminder') return e.title;
+    if (e.type === 'season') return `${e.title}: ${e.note}`;
     if (e.type === 'stage') return `${e.sub} · ${e.title.replace(/^Етап «(.*)»$/, '$1')}`;
     return `${e.sub} · ${e.note || e.title}`;
   }
@@ -205,7 +210,8 @@ window.NG = window.NG || {};
       [n('order'), ['дедлайн', 'дедлайни', 'дедлайнів']],
       [n('stage'), ['етап', 'етапи', 'етапів']],
       [list.filter((e) => e.type === 'task' && !e.reminder).length, ['задача', 'задачі', 'задач']],
-      [list.filter((e) => e.type === 'reminder' || e.reminder).length, ['нагадування', 'нагадування', 'нагадувань']]
+      [list.filter((e) => e.type === 'reminder' || e.reminder).length, ['нагадування', 'нагадування', 'нагадувань']],
+      [n('season'), ['дата сезону', 'дати сезону', 'дат сезону']]
     ].filter(([k]) => k).map(([k, f]) => `${k} ${U.plural(k, f)}`);
     const hot = list.filter((e) => e.hot).length;
     if (hot) parts.push(`${hot} ${U.plural(hot, ['горить', 'горять', 'горять'])}`);
@@ -268,7 +274,7 @@ window.NG = window.NG || {};
           }, v.label))),
         h('div', { class: 'cal-filter', role: 'group', 'aria-label': 'Що показувати' },
           toggle('mine', [NG.ui.avatar(i, { size: 'sm' }), h('span', null, 'Мої')], 'Мої задачі, замовлення й етапи, які виконую я'),
-          toggle('shared', [h('span', { class: 'cal-f-pair' }, NG.ui.avatar(i, { size: 'sm' }), NG.ui.avatar(partner, { size: 'sm' })), h('span', null, 'Спільні')], 'Задачі обом і щорічні нагадування'),
+          toggle('shared', [h('span', { class: 'cal-f-pair' }, NG.ui.avatar(i, { size: 'sm' }), NG.ui.avatar(partner, { size: 'sm' })), h('span', null, 'Спільні')], 'Задачі обом, щорічні нагадування й дати сезону'),
           toggle('partner', [NG.ui.avatar(partner, { size: 'sm' }), h('span', null, ofPerson(partner))], `Задачі ${ofPerson(partner)} й замовлення, які виконує ${NG.dict.people[partner].name}`)));
     }
 
