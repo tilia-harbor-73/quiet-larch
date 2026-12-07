@@ -22,7 +22,11 @@
    • Читань бази копія не додає: дані беруться з тих, що CRM уже має (26.9).
    • Етап 2, крок 1: у копії — ще й задачі (вкладка «Задачі» в Таблиці,
      розділ tasks у технічному файлі, кількість — у ngTasks).
-   Оновлено: 05.12.2026 · Етап 2, крок 1
+   • Етап 3, крок 1: у технічному файлі — ще й налаштування (розділ settings:
+     прайс з історією змін, націнки, поділ, каса, передоплата, дати щорічних
+     нагадувань), щоб CRM відновлювала все (24.2). У Таблиці окремої вкладки
+     для них немає (вкладки — за 24.2).
+   Оновлено: 06.12.2026 · Етап 3, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -43,6 +47,8 @@ window.NG = window.NG || {};
   const RUNNING_MS = 10 * 60 * 1000;
   // Що потрапляє в копію й відновлюється (задачі — з етапу 2; фінанси тощо — з наступних етапів)
   const COLLECTIONS = ['clients', 'orders', 'tasks'];
+  // Лише в технічному файлі, без кошика й без лічильників (етап 3, крок 1)
+  const EXTRA = ['settings'];
 
   const meta = { backup: {}, sync: {} };
   let metaReady = false;
@@ -69,7 +75,7 @@ window.NG = window.NG || {};
   function saveMeta(id, changes) { return metaRef(id).set(changes, { merge: true }); }
 
   // ---------- Стан ----------
-  const dataSynced = () => COLLECTIONS.every((n) => NG.store.synced(n));
+  const dataSynced = () => COLLECTIONS.concat(EXTRA).every((n) => NG.store.synced(n));
   const doneToday = () => B().lastDay === U.today();
   /** Диск бізнес-акаунта підключено на цьому пристрої. */
   function connectedHere() {
@@ -140,6 +146,7 @@ window.NG = window.NG || {};
     COLLECTIONS.forEach((n) => {
       data[n] = NG.store.list(n, { deleted: true }).filter((r) => !NG.trash.expired(r)).map((r) => JSON.parse(JSON.stringify(r)));
     });
+    EXTRA.forEach((n) => { data[n] = NG.store.list(n, { deleted: true }).map((r) => JSON.parse(JSON.stringify(r))); });
     return { app: APP, format: FORMAT, version: NG.pwa.VERSION, kind, madeAt: new Date().toISOString(), madeBy: me(), day: U.today(), counts: countsOf(data), data };
   }
   /** Скільки замовлень, клієнтів і задач (без кошика) і скільки в кошику. Задач немає в копіях до етапу 2 — тоді null. */
@@ -407,7 +414,7 @@ window.NG = window.NG || {};
   }
 
   NG.backup = {
-    APP, FORMAT, KEEP, COLLECTIONS, ROOT_NAME, FOLDER_NAME,
+    APP, FORMAT, KEEP, COLLECTIONS, EXTRA, ROOT_NAME, FOLDER_NAME,
     start, status, connectedHere, doneToday, connect, ensureAccess, copyNow, disconnectHere, run, makeCopy,
     listCopies, ensureFolders, countsOf, buildDump, saveMeta, hold, mountBanner, tick,
     get meta() { return meta; }, get running() { return !!running; }, get lastError() { return lastError; }, get ready() { return metaReady; }

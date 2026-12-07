@@ -7,7 +7,10 @@
    Кожен налаштовує вигляд для себе (рішення П11); дати нагадувань — спільні.
    Етап 2, крок 4: у «Вигляді» — «Головна» (25.1): кнопка «Налаштувати Головну»
    відкриває те саме вікно, що й на Головній (js/pages/home-settings.js).
-   Оновлено: 05.12.2026 · Етап 2, крок 4
+   Етап 3, крок 1: вкладка «Прайс» (25.1, 12 — js/pages/settings-price.js) і у
+   «Вигляді» — «Кольори сезону запису» (2.9): фіксовані, лише показані, як на
+   макеті налаштувань; відсотки — з націнок у базі (стартовий вміст).
+   Оновлено: 06.12.2026 · Етап 3, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -17,9 +20,10 @@ window.NG = window.NG || {};
   const { h } = NG.ui;
   const D = () => NG.dict;
 
-  // Порядок — як на макеті налаштувань (Вигляд, Прайс, Націнки, Поділ, Каса, Шаблони, Копії); «Нагадування» — після «Вигляду»
+  // Порядок — як на макеті налаштувань (Вигляд, Прайс, Націнки, Поділ, Каса, Шаблони, Копії); «Нагадування» — перед «Копіями»
   const TABS = [
     { id: 'vyhliad', label: 'Вигляд', render: renderLook },
+    { id: 'prais', label: 'Прайс', render: () => NG.priceSettings.render() },
     { id: 'nahaduvannia', label: 'Нагадування', render: () => NG.remindersPage.render() },
     { id: 'kopii', label: 'Копії', render: () => NG.copiesPage.render() }
   ];
@@ -100,13 +104,25 @@ window.NG = window.NG || {};
       h('span', { class: 'text-hot' }, '2 горять'),
       h('span', { class: 'muted' }, '· ' + D().hotName(p.hot) + (p.hot === D().defaults.hot ? ', за замовчуванням' : '')));
 
-    return h('div', { class: 'set-list' },
+    // Кольори сезону запису (2.9): фіксовані; відсотки — з націнок (якщо вже завантажено)
+    const seasonBox = h('div', { class: 'legend season-legend' });
+    const drawSeason = () => {
+      const m = NG.price.doc('markups');
+      NG.ui.mount(seasonBox, NG.price.PERIODS.map((x) => h('span', { class: 'legend-item', dataset: { period: x.id } },
+        NG.priceUi.dot(x.id), x.label + (m ? ' ' + NG.price.periodValue(m, x.id) : ''))));
+    };
+    drawSeason();
+
+    const list = h('div', { class: 'set-list' },
       row('Тема', 'За замовчуванням темна.', themeSeg),
       row('Колір інтерфейсу', 'Кнопки, активне меню, смужки прогресу і премії.', accent),
       row('Мій колір', `Ним позначені твої задачі, роботи й навантаження. ${pName} бачить тебе цим кольором.`, my, myLegend),
       row('Колір «горить» і «терміново»', 'Дедлайни в найближчі 48 годин, прострочене, не оплачено.', hot, hotSample),
+      row('Кольори сезону запису', 'Фіксовані, щоб завжди означали те саме.', seasonBox),
       row('Головна', 'Які блоки показувати, у якому порядку і які згорнуті. Це бачиш лише ти — однаково на комп’ютері й телефоні.',
         h('button', { type: 'button', class: 'btn home-tune', dataset: { key: 'home-tune' }, onClick: () => NG.homeSettings.open() }, NG.icon('sliders', { size: 'sm' }), h('span', null, 'Налаштувати Головну'))));
+    list._destroy = NG.store.on(NG.price.COL, drawSeason);
+    return list;
   }
 
   function render(container, route) {

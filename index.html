@@ -1,8 +1,8 @@
 <!doctype html>
 <!-- index.html — точка входу: каркас сторінки, стилі, скрипти.
      номер версії (data-ng-version) вписує instrumenty/make-sw.js (крок 6, К6-2).
-     Оновлено: 05.12.2026 · Етап 2, крок 4 (Головна) -->
-<html data-ng-version="2026.12.05-5" lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
+     Оновлено: 06.12.2026 · Етап 3, крок 1 (Прайс і стартовий вміст) -->
+<html data-ng-version="2026.12.06-1" lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -61,6 +61,7 @@
   <link rel="stylesheet" href="css/tasks.css">
   <link rel="stylesheet" href="css/calendar.css">
   <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/price.css">
 </head>
 <body>
   <div id="app"></div>
@@ -107,6 +108,10 @@
   <!-- Головна: розрахунки (етап 2, крок 4) -->
   <script src="js/home/model.js"></script>
 
+  <!-- Прайс, націнки, поділ як дані; стартовий вміст (етап 3) -->
+  <script src="js/price/model.js"></script>
+  <script src="js/price/start.js"></script>
+
   <!-- Спільні частини -->
   <script src="js/notify.js"></script>
   <script src="js/alerts.js"></script>
@@ -125,6 +130,8 @@
   <script src="js/pages/later.js"></script>
   <script src="js/pages/copies.js"></script>
   <script src="js/pages/settings-reminders.js"></script>
+  <script src="js/pages/price.js"></script>
+  <script src="js/pages/settings-price.js"></script>
   <script src="js/pages/settings.js"></script>
   <script src="js/pages/clients.js"></script>
   <script src="js/pages/client-card.js"></script>

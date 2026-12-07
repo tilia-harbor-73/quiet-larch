@@ -12,12 +12,16 @@
      видаляються. Вигляд, «Хто ти?» і сповіщення не змінюються.
      Копія, зроблена до етапу 2, задач не має — тоді задачі лишаються як є
      (CRM каже про це у вікні підтвердження).
+   • Етап 3, крок 1: налаштування (прайс з історією змін, націнки, поділ, каса,
+     передоплата, дати щорічних нагадувань) теж стають такими, як у копії.
+     У копіях, зроблених раніше, налаштувань немає — тоді вони лишаються як є
+     (CRM каже про це у вікні підтвердження).
    • В історії змін кожного запису — «відновлено з копії від …» (1.5).
    • Інший пристрій бачить мітку meta/sync.resetId і один раз перечитує
      дані з бази (js/core/store.js → resync).
    • Таблиця на Диску — лише для перегляду: відновлення йде з технічного
      файлу, зміни в таблиці в CRM не потрапляють (24.7).
-   Оновлено: 05.12.2026 · Етап 2, крок 1
+   Оновлено: 06.12.2026 · Етап 3, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -41,15 +45,16 @@ window.NG = window.NG || {};
     const dump = typeof d === 'string' ? JSON.parse(d) : d;
     if (!dump || dump.app !== BK().APP || !dump.data || typeof dump.data !== 'object') throw err('bad', 'Це не копія NewGen CRM або файл пошкоджений.');
     if (Number(dump.format) > BK().FORMAT) throw err('newer', 'Копію зроблено новішою версією CRM. Онови сторінку й спробуй ще раз.');
-    BK().COLLECTIONS.forEach((n) => {
-      if (n === 'tasks' && dump.data[n] === undefined) return; // копія до етапу 2
+    BK().COLLECTIONS.concat(BK().EXTRA).forEach((n) => {
+      if ((n === 'tasks' || BK().EXTRA.includes(n)) && dump.data[n] === undefined) return; // копія до етапу 2 (задачі) чи до етапу 3 (налаштування)
       const arr = dump.data[n] || [];
       if (!Array.isArray(arr) || arr.some((r) => !r || typeof r !== 'object' || !r.id)) throw err('bad', 'Копія пошкоджена: розділ «' + n + '».');
     });
     return dump;
   }
-  /** Що відновлюється з цієї копії: розділи, які в ній є (у копіях до етапу 2 задач немає). */
-  const parts = (dump) => BK().COLLECTIONS.filter((n) => Array.isArray(dump.data[n]) || n !== 'tasks');
+  /** Що відновлюється з цієї копії: розділи, які в ній є (у копіях до етапу 2 задач немає, до етапу 3 — налаштувань). */
+  const parts = (dump) => BK().COLLECTIONS.filter((n) => Array.isArray(dump.data[n]) || n !== 'tasks')
+    .concat(BK().EXTRA.filter((n) => Array.isArray(dump.data[n])));
 
   function nowData() {
     const data = {};
@@ -72,7 +77,10 @@ window.NG = window.NG || {};
           ? h('tr', null, h('th', { scope: 'row' }, 'Задач'), h('td', { class: 'muted' }, '—'), h('td', { class: 'mono' }, String(b.tasks || 0)))
           : row('Задач', String(a.tasks || 0), String(b.tasks || 0)),
         row('У кошику', String(a.trash), String(b.trash)))),
-    noTasks ? h('p', { class: 'muted restore-note restore-no-tasks' }, 'Копію зроблено до появи задач — задачі лишаться такими, як зараз.') : null];
+    noTasks ? h('p', { class: 'muted restore-note restore-no-tasks' }, 'Копію зроблено до появи задач — задачі лишаться такими, як зараз.') : null,
+    parts(dump).includes('settings')
+      ? h('p', { class: 'muted restore-note restore-settings' }, 'Налаштування (прайс з історією змін, націнки, поділ, каса, передоплата, дати нагадувань) теж стануть такими, як у копії.')
+      : h('p', { class: 'muted restore-note restore-no-settings' }, 'Копію зроблено до того, як налаштування потрапили в копію, — налаштування лишаться такими, як зараз.')];
   }
 
   /** Записати дані копії в базу: усе з копії — цілком, чого в копії немає — видалити. */

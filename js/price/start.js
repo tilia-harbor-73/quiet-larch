@@ -1,0 +1,239 @@
+/* ==========================================================================
+   js/price/start.js — «Завантажити стартовий вміст» (ТЗ 25, зміна П9).
+   Стартовий вміст — файл .json у папці NewGen-CRM поза `sait` (на GitHub
+   не потрапляє: чисел і текстів сервісу в публічному коді немає, ТЗ 3.6).
+   Етап 3: прайс, націнки, поділ доходу, каса, передоплата (документи
+   settings/price, markups, split, cash, prepay — опис у js/price/model.js).
+   На етапі 5 той самий спосіб додасть шаблони, цитати й правила співпраці.
+
+   Як працює (П9): обираєш файл → CRM перевіряє його, показує, що додасть,
+   і просить підтвердити. Додається лише те, чого в базі ще немає: розділ,
+   якого немає, — цілком; у розділ, що вже є, — лише нові поля. Те, що вже є,
+   не змінюється (зміни — у Налаштуваннях, з історією). Тож файл можна
+   завантажити ще раз — нічого не зламається.
+   Формат файлу: { app: 'newgen-crm', kind: 'start-content', stage, version,
+   settings: { price, markups, … } }.
+   Етап 3, крок 1 (новий файл).
+   Оновлено: 06.12.2026 · Етап 3, крок 1
+   ========================================================================== */
+window.NG = window.NG || {};
+
+(function (NG) {
+  'use strict';
+
+  const { h } = NG.ui;
+  const U = NG.utils;
+  const P = () => NG.price;
+  const FILE = 'startovyi-vmist-etap-3.json';
+  const MAX_BYTES = 2 * 1024 * 1024;
+  let busy = false;
+
+  // ---------- Що має бути у файлі ----------
+  const NUM = 'num';
+  const MD = 'md';
+  const MD0 = 'md?';
+  const STR = 'str';
+  const map = (ids, v) => Object.fromEntries(ids.map((i) => [i, v]));
+  function shapes() {
+    const LV = NG.work.LEVELS.map((x) => x.id);
+    const PK = NG.work.PACKAGES.map((x) => x.id);
+    const UR = P().URGENCY.map((x) => x.id);
+    const pair = { marko: NUM, nazik: NUM };
+    return {
+      price: {
+        base: { course: map(LV, map(PK, NUM)), addons: map(P().ADDONS.map((a) => a.id), NUM), science: map(UR, NUM), sciencePresentation: map(UR, NUM) },
+        texts: { coursesNote: STR, scienceNote: STR, packages: 'packages' }
+      },
+      markups: {
+        works: map(P().WORKS.map((w) => w.id), { due: MD, periods: { early: MD0, late: MD, later: MD, extreme: MD, very: MD }, veryEnd: MD }),
+        periods: { early: { pct: NUM }, late: { pct: NUM }, later: { pct: NUM }, extreme: { pct: NUM }, very: { mult: NUM } },
+        terms: { deadline: { pct: NUM }, season: { pct: NUM, months: NUM, monthsMaster: NUM }, month: { pct: NUM, months: NUM }, weeks2: { pct: NUM, days: NUM } },
+        minDays: NUM, roundUsd: NUM, earlyDays: NUM, extremeDays: NUM
+      },
+      split: {
+        course: { first: { exec: NUM, brought: NUM, other: NUM }, repeat: { exec: NUM, other: NUM, kasa: NUM } },
+        science: { markoMarko: pair, kasaNazikMarko: NUM, kasaRepeat: NUM, ratio: map(UR, pair), roundNazik: NUM, nazikExec: { exec: NUM, brought: NUM, marko: NUM } },
+        personal: pair, addons: { did: NUM, other: NUM }, respondents: pair, paidEdits: { did: NUM }
+      },
+      cash: { reserveStart: NUM, reserveMonths: NUM, normal: { marko: NUM, nazik: NUM, blackDay: NUM }, economy: { marko: NUM, nazik: NUM, blackDay: NUM } },
+      prepay: { science: { delays: NUM, unpaid: NUM }, course23: { delays: NUM, unpaid: NUM }, thesis: { delays: NUM, unpaid: NUM }, roundTo: NUM }
+    };
+  }
+  // Відсотки, які разом мають давати 100
+  const SUM100 = {
+    split: ['course.first', 'course.repeat', 'science.markoMarko', 'science.nazikExec', 'personal', 'addons', 'respondents', 'paidEdits']
+  };
+
+  const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  function okMd(v) {
+    if (typeof v !== 'string' || !/^\d\d-\d\d$/.test(v)) return false;
+    const m = Number(v.slice(0, 2));
+    const d = Number(v.slice(3));
+    return m >= 1 && m <= 12 && d >= 1 && d <= [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+  }
+  const okStr = (v) => typeof v === 'string' && v.trim().length > 0;
+  /** Перевірка значення за взірцем; помилки — шляхи «price → base → …». */
+  function check(v, shape, path, errs) {
+    const where = path.join(' → ');
+    if (shape === NUM) { if (typeof v !== 'number' || !isFinite(v) || v < 0) errs.push(where); return; }
+    if (shape === MD) { if (!okMd(v)) errs.push(where); return; }
+    if (shape === MD0) { if (v !== null && !okMd(v)) errs.push(where); return; }
+    if (shape === STR) { if (!okStr(v)) errs.push(where); return; }
+    if (shape === 'packages') {
+      if (!Array.isArray(v) || !v.length || v.some((p) => !isObj(p) || !okStr(p.title) || !okStr(p.text) || !Array.isArray(p.items) ||
+        p.items.some((it) => !isObj(it) || !okStr(it.head) || !okStr(it.text)))) errs.push(where);
+      return;
+    }
+    if (!isObj(v)) { errs.push(where); return; }
+    Object.keys(shape).forEach((k) => check(v[k], shape[k], path.concat(k), errs));
+  }
+  const TITLE = (id) => P().DOC_TITLES[id] || id;
+
+  /** Текст файлу → { stage, version, settings } або помилка з поясненням. */
+  function parse(text) {
+    let f = null;
+    try { f = JSON.parse(text); } catch (e) { throw new Error('Це не файл стартового вмісту NewGen CRM (не вдалося прочитати).'); }
+    if (!isObj(f) || f.app !== 'newgen-crm' || f.kind !== 'start-content' || !isObj(f.settings)) throw new Error('Це не файл стартового вмісту NewGen CRM.');
+    const sh = shapes();
+    const unknown = Object.keys(f.settings).filter((id) => !sh[id]);
+    if (unknown.length) throw new Error(`У файлі є розділи, яких ця версія CRM ще не знає (${unknown.join(', ')}). Онови сторінку й спробуй ще раз.`);
+    const errs = [];
+    Object.keys(f.settings).forEach((id) => check(f.settings[id], sh[id], [id], errs));
+    Object.keys(SUM100).forEach((id) => {
+      if (!f.settings[id]) return;
+      SUM100[id].forEach((pth) => {
+        const o = NG.store.getPath(f.settings[id], pth);
+        if (isObj(o) && Object.values(o).reduce((s, x) => s + (Number(x) || 0), 0) !== 100) errs.push(`${id} → ${pth.split('.').join(' → ')} (разом не 100%)`);
+      });
+    });
+    if (errs.length) throw new Error('Файл пошкоджений: немає або неправильне значення ' + errs.slice(0, 3).map((x) => `«${x}»`).join(', ') + (errs.length > 3 ? ` і ще ${errs.length - 3}` : '') + '.');
+    if (!Object.keys(f.settings).length) throw new Error('У файлі немає стартового вмісту.');
+    return { stage: f.stage || '', version: String(f.version || ''), settings: f.settings };
+  }
+
+  // ---------- Що додасть ----------
+  const META = ['id', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'deletedAt', 'history', 'loaded'];
+  /** [{ id, action: add | extend | same, keys }] — у порядку розділів етапу. */
+  function plan(file) {
+    const order = P().DOCS.concat(Object.keys(file.settings).filter((id) => !P().DOCS.includes(id)));
+    return order.filter((id) => file.settings[id]).map((id) => {
+      const cur = NG.store.get(P().COL, id);
+      const data = file.settings[id];
+      if (!cur) return { id, action: 'add', data };
+      const keys = Object.keys(data).filter((k) => !META.includes(k) && cur[k] === undefined);
+      return keys.length ? { id, action: 'extend', keys, data } : { id, action: 'same', data };
+    });
+  }
+
+  /** Короткий опис розділу для вікна підтвердження. */
+  function summary(id, d) {
+    const leaves = (o) => (isObj(o) ? Object.values(o).reduce((s, x) => s + leaves(x), 0) : typeof o === 'number' ? 1 : 0);
+    if (id === 'price') {
+      const b = d.base;
+      return `курсові й дипломи — ${leaves(b.course)} цін, add-ons — ${leaves(b.addons)}, наукові роботи — ${leaves(b.science)}, презентації до наукових — ${leaves(b.sciencePresentation)}; що входить у пакети`;
+    }
+    if (id === 'markups') {
+      return `періоди запису для ${Object.keys(d.works).length} робіт, ${Object.keys(d.terms).length} варіанти строку, ранній тариф (${d.earlyDays} днів на тему й методичку), мінімальний строк ${P().daysText(d.minDays)}, округлення до ${d.roundUsd} USD`;
+    }
+    if (id === 'split') return 'курсові й дипломи, наукові роботи, add-ons, залучення респондентів, платні правки, особисті клієнти Марка';
+    if (id === 'cash') return `стартовий ліміт резерву ${U.money(d.reserveStart, 'UAH')}, звичайний і економний розподіл`;
+    if (id === 'prepay') return 'передоплата для проблемних клієнтів: наукові, курсові 2–3 курсу, бакалаврські й магістерські';
+    return '';
+  }
+
+  function planRow(a) {
+    const title = TITLE(a.id);
+    if (a.action === 'same') {
+      return h('li', { class: 'start-item is-same', dataset: { doc: a.id, action: a.action } },
+        h('div', { class: 'start-item-head' }, NG.icon('check', { size: 'sm' }), h('strong', null, title), h('span', { class: 'muted' }, '— уже є, не змінюю')));
+    }
+    const what = a.action === 'add' ? 'додам' : 'доповню: ' + a.keys.join(', ');
+    let details = null;
+    if (a.action === 'add' && NG.priceUi && NG.priceUi.preview) {
+      const box = h('div', { class: 'start-preview' });
+      details = h('details', { class: 'start-details' }, h('summary', null, 'Показати значення'), box);
+      details.addEventListener('toggle', () => { if (details.open && !box.firstChild) NG.ui.mount(box, NG.priceUi.preview(a.id, a.data)); });
+    }
+    return h('li', { class: 'start-item is-' + a.action, dataset: { doc: a.id, action: a.action } },
+      h('div', { class: 'start-item-head' }, NG.icon('plus', { size: 'sm' }), h('strong', null, title), h('span', null, '— ' + what)),
+      a.action === 'add' ? h('div', { class: 'start-item-sub muted' }, summary(a.id, a.data)) : null,
+      details);
+  }
+
+  // ---------- Запис ----------
+  async function apply(file, name, steps) {
+    const loaded = { file: name, version: file.version, stage: file.stage };
+    const adds = steps.filter((a) => a.action === 'add').map((a) => ({ id: a.id, data: Object.assign({}, JSON.parse(JSON.stringify(a.data)), { loaded }) }));
+    if (adds.length) await NG.store.createMissing(P().COL, adds);
+    steps.filter((a) => a.action === 'extend').forEach((a) => {
+      const ch = {};
+      a.keys.forEach((k) => { ch[k] = JSON.parse(JSON.stringify(a.data[k])); });
+      NG.store.update(P().COL, a.id, ch, NG.store.entry('load', null, { file: name, version: file.version, keys: a.keys }));
+    });
+  }
+
+  async function waitSynced() {
+    for (let i = 0; i < 40 && !NG.store.synced(P().COL); i++) await new Promise((r) => setTimeout(r, 250));
+    return NG.store.synced(P().COL);
+  }
+
+  /** Вікно вибору файлу → File або null (закрили). */
+  function choose() {
+    return new Promise((resolve) => {
+      const input = h('input', { type: 'file', accept: '.json,application/json', class: 'start-file', hidden: true });
+      let done = false;
+      const finish = (f) => { if (done) return; done = true; input.remove(); resolve(f || null); };
+      input.addEventListener('change', () => finish(input.files && input.files[0]));
+      input.addEventListener('cancel', () => finish(null));
+      document.body.appendChild(input);
+      input.click();
+    });
+  }
+
+  /** Кнопка «Завантажити стартовий вміст». Повертає true, якщо щось додано. */
+  async function run() {
+    if (busy) return false;
+    busy = true;
+    try {
+      const f = await choose();
+      if (!f) return false;
+      if (f.size > MAX_BYTES) throw new Error('Файл завеликий для стартового вмісту — перевір, що обрано правильний файл.');
+      const file = parse(await f.text());
+      if (!(await waitSynced())) throw new Error('Дані ще не завантажилися з бази. Перевір інтернет і спробуй за хвилину.');
+      const steps = plan(file);
+      const todo = steps.filter((a) => a.action !== 'same');
+      const head = `Файл «${f.name}»` + (file.stage ? ` — етап ${file.stage}` : '') + (file.version ? `, версія від ${U.dateShort(file.version) || file.version}` : '') + '.';
+      if (!todo.length) {
+        await NG.ui.confirm({ title: 'Усе вже є', text: head + ' У CRM уже є все з цього файлу — нічого не додаю.', body: h('ul', { class: 'start-list' }, steps.map(planRow)), confirmText: 'Зрозуміло', cancelText: 'Закрити' });
+        return false;
+      }
+      const ok = await NG.ui.confirm({
+        title: 'Завантажити стартовий вміст?',
+        text: head + ' CRM додасть лише те, чого ще немає; те, що вже є, не змінить.',
+        body: h('div', { class: 'start-body' }, h('ul', { class: 'start-list' }, steps.map(planRow)),
+          h('p', { class: 'muted start-note' }, 'Потім ціни змінюються в Налаштуваннях → «Прайс», з історією змін.')),
+        confirmText: 'Додати', cancelText: 'Не зараз'
+      });
+      if (!ok) return false;
+      await apply(file, f.name, todo);
+      NG.ui.toast('Стартовий вміст додано: ' + todo.map((a) => TITLE(a.id).toLowerCase()).join(', ') + '.', { type: 'success', duration: 6000 });
+      return true;
+    } catch (e) {
+      console.warn('стартовий вміст', e);
+      NG.ui.toast(e && e.code ? `Не вдалося зберегти: потрібен інтернет (${e.code}).` : (e.message || 'Не вдалося завантажити файл.'), { type: 'error', duration: 12000 });
+      return false;
+    } finally {
+      busy = false;
+    }
+  }
+
+  /** Що вже завантажено: [{ id, title, at, by }] (at — '' , якщо ще немає). */
+  function status() {
+    return P().DOCS.map((id) => {
+      const d = NG.store.get(P().COL, id);
+      return { id, title: TITLE(id), at: d ? d.createdAt || '' : '', by: d ? d.createdBy || '' : '', file: d && d.loaded ? d.loaded.file : '' };
+    });
+  }
+
+  NG.startContent = { FILE, run, parse, plan, apply, status, summary, get busy() { return busy; } };
+})(window.NG);

@@ -4,7 +4,10 @@
    кошик живе тут, як на макеті налаштувань: окремої вкладки немає).
    Логіка — js/backup/backup.js, restore.js, trash.js; тут лише вигляд.
    Етап 2, крок 1: у копіях і кошику — ще й задачі.
-   Оновлено: 05.12.2026 · Етап 2, крок 1
+   Етап 3, крок 1: «Стартовий вміст» (ТЗ 25, зміна П9) — що вже завантажено
+   й кнопка «Завантажити стартовий вміст» (js/price/start.js); у копії тепер
+   і налаштування (прайс, націнки, поділ, каса, передоплата, дати нагадувань).
+   Оновлено: 06.12.2026 · Етап 3, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -139,16 +142,30 @@ window.NG = window.NG || {};
       list, 'trash');
   }
 
-  /** Вміст вкладки (settings.js). Перемальовується сам — від змін копій і кошика. */
+  // ---------- Стартовий вміст (П9) ----------
+  function startBlock() {
+    const st = NG.startContent.status();
+    const loaded = NG.store.loaded(NG.price.COL);
+    const list = h('ul', { class: 'start-status', role: 'list' }, st.map((x) => h('li', { class: 'start-status-item' + (x.at ? ' is-on' : ''), dataset: { doc: x.id } },
+      NG.icon(x.at ? 'check' : 'info', { size: 'sm' }),
+      h('span', null, h('strong', null, x.title), ' — ', !loaded ? '…' : x.at ? `є з ${U.dateShort(U.kyivDay(x.at))}` + (x.by ? ` · ${person(x.by)}` : '') : 'ще немає'))));
+    return row('Стартовий вміст',
+      `Прайс, націнки, поділ доходу, каса й передоплата — з файлу «${NG.startContent.FILE}» у папці NewGen-CRM → startovyi-vmist на комп’ютері (на сайті його немає). CRM показує, що додасть, і додає лише те, чого ще немає; те, що вже є, не змінює.`,
+      h('div', { class: 'copy-block' }, list,
+        h('div', { class: 'copy-actions' }, NG.ui.button({ label: 'Завантажити стартовий вміст', icon: 'fileUp', size: 'sm', variant: NG.price.complete() ? null : 'primary', className: 'btn-start-content', onClick: () => NG.startContent.run() })),
+        h('p', { class: 'copy-hint muted' }, 'Ціни потім змінюються в Налаштуваннях → «Прайс», з історією змін.')), 'start');
+  }
+
+  /** Вміст вкладки (settings.js). Перемальовується сам — від змін копій, кошика й налаштувань. */
   function render() {
     const state = { list: null, loading: false, error: null };
     const box = h('div', { class: 'set-list copies' });
-    const draw = () => NG.ui.mount(box, copyBlock(), restoreBlock(state, draw), trashBlock());
+    const draw = () => NG.ui.mount(box, copyBlock(), restoreBlock(state, draw), trashBlock(), startBlock());
     draw();
     NG.google.loadGis().catch(() => {});
     const on = () => draw();
     document.addEventListener('ng:backup', on);
-    const offs = NG.trash.COLLECTIONS.map((n) => NG.store.on(n, on));
+    const offs = NG.trash.COLLECTIONS.concat([NG.price.COL]).map((n) => NG.store.on(n, on));
     box._destroy = () => { document.removeEventListener('ng:backup', on); offs.forEach((f) => f()); };
     return box;
   }
