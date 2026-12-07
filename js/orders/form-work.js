@@ -15,7 +15,11 @@
    CRM пропонує empirica only (8.9, 13.4а, Е3-17); у «Строк» — лише доступні
    варіанти з націнкою (13.6, 13.8–13.11, Е3-19); особистим клієнтам Марка —
    без націнок (1.9, Е3-18). Дедлайн за строком ставить js/orders/form.js (Е3-5).
-   Оновлено: 07.12.2026 · Етап 3, крок 2
+   Етап 3, крок 3: values() віддає й строк, add-ons, презентацію, тип і
+   терміновість наукової — для автоматичної ціни (js/price/calc.js); посеред
+   роботи строк у формі заблоковано — його змінює «Змінити строк» у картці
+   (13.13, lockTerm); setTerm — обрати варіант строку з цінами (13.20).
+   Оновлено: 07.12.2026 · Етап 3, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -90,7 +94,7 @@ window.NG = window.NG || {};
     const addonBox = h('div', { class: 'addon-list' });
     const addonState = Object.assign({}, v.addons || {});
     let presentationOn = !!v.presentation;
-    const addonsSec = sec('Add-ons', addonBox, h('div', { class: 'field-hint' }, 'Ціна add-ons на етапі 1 — у загальній ціні; ті, що входять у пакет, до ціни не додаються.'));
+    const addonsSec = sec('Add-ons', addonBox, h('div', { class: 'field-hint' }, 'Add-ons — за прайсом, без націнок; презентація дорожчає разом із роботою (12.5а). Ті, що входять у пакет, до ціни не додаються. У повних пакетах — разом з емпірикою.'));
 
     // --- Етапи (8.3, П3, К4-3, К4-4) ---
     const stageVals = {};
@@ -132,7 +136,7 @@ window.NG = window.NG || {};
     const fVolume = F.field({ label: 'Обсяг', control: h('div', { class: 'range' }, volumeN, volumeUnit) });
     const scienceSec = sec('Наукова робота',
       h('div', { class: 'form-grid' }, fSciType.el, fTypeNote.el,
-        F.field({ label: 'Терміновість', control: urgency, wide: true, hint: 'Ціна й поділ з прайсу — на етапі 3; поки вручну.' }).el,
+        F.field({ label: 'Терміновість', control: urgency, wide: true, hint: 'Ціну й презентацію CRM бере з прайсу (12.6); «інше» — вручну. Поділ поки вручну.' }).el,
         F.field({ label: 'Дисципліна', control: discipline }).el, F.field({ label: 'Викладач', control: teacher }).el,
         F.field({ label: 'Тема або номер варіанта', control: sciTopic, wide: true }).el, fVolume.el));
     const reqFormat = F.input({ name: 'reqFormat', value: sv.reqFormat || '', maxlength: 300, placeholder: 'напр., Times New Roman 14, інтервал 1,5' });
@@ -147,6 +151,7 @@ window.NG = window.NG || {};
     const out0 = sv.output || (ctx.edit ? {} : { text: true });
     const outText = F.checkbox({ name: 'outText', label: 'Текст', checked: !!out0.text });
     const outPres = F.checkbox({ name: 'outPresentation', label: 'Презентація', checked: v.kind === 'science' ? !!v.presentation : false, hint: 'Add-on: додаткова послуга, навіть якщо її вимагає завдання (12.8).' });
+    outPres.input.addEventListener('change', () => ctx.onChange());
     const outTheses = F.checkbox({ name: 'outTheses', label: 'Тези виступу', checked: !!out0.theses });
     const outputSec = sec('Що на виході', h('div', { class: 'addon-list' }, outText, outPres, outTheses));
 
@@ -183,7 +188,10 @@ window.NG = window.NG || {};
       return {
         kind: kindNow, level: level.value, pkg: pkg.value, recordDate: ctx.recordDate(), materialsAt: materialsAt.value,
         dueBy: dueSel.dataset.value || dueSel.value || '', clientId: c ? c.id : '',
-        stages: Object.fromEntries(W().STAGES.map((s) => [s.id, { deadline: stageVals[s.id].deadline, done: stageVals[s.id].done }]))
+        stages: Object.fromEntries(W().STAGES.map((s) => [s.id, { deadline: stageVals[s.id].deadline, done: stageVals[s.id].done }])),
+        // Для ціни (крок 3): строк, add-ons, презентація; наукова — тип і терміновість
+        term: term.value, addons: effAddons(), presentation: kindNow === 'science' ? outPres.input.checked : presentationOn,
+        sciType: sciType.value, urgency: urgency.value
       };
     }
     const info = () => (kindNow === 'course' ? PD().info(values(), { client: ctx.client() || null }) : null);
@@ -212,11 +220,32 @@ window.NG = window.NG || {};
       else if (r.start) parts.push(`Лише доступні строки: від ${r.start.from} (${U.dateShort(r.start.day)}) до ${part === 'empirics' ? 'здачі всієї роботи' : '«Здача до»'} ${W().dueLabel(r.due)}.`);
       return parts.join(' ');
     }
+    // Посеред роботи строк змінюється лише кнопкою «Змінити строк» у картці (13.13): поле заблоковане
+    let lockText = '';
     function termSelect(el, value) {
+      if (lockText) {
+        const cur = value != null ? value : (el.dataset.value != null ? el.dataset.value : el.value);
+        NG.ui.mount(el, h('option', { value: cur || '' }, cur ? W().termLabel(level.value, pkg.value, cur) : 'не вказано'));
+        el.value = cur || '';
+        el.dataset.value = el.value;
+        el.disabled = true;
+        termHint.textContent = lockText;
+        return;
+      }
+      el.disabled = false;
       const r = fillTerms(el, '', value);
       termHint.textContent = termNote(r, el, '');
     }
-    function drawTermHint() { termHint.textContent = termNote(termsOf(''), term, ''); }
+    function drawTermHint() { termHint.textContent = lockText || termNote(termsOf(''), term, ''); }
+    function lockTerm(text) { lockText = text || ''; termSelect(term); }
+    /** Обрати строк (варіант строку з цінами, 13.20). */
+    function setTerm(id) {
+      if (lockText) return;
+      term.value = id;
+      term.dataset.value = term.value;
+      drawTermHint();
+      ctx.onChange();
+    }
 
     // --- Період запису (13.2, 13.2а, 1.9) ---
     function drawPeriod() {
@@ -400,7 +429,7 @@ window.NG = window.NG || {};
     return {
       el: { course: courseSec, courseDates, period: periodEl, addons: addonsSec, stages: stagesSec, resp: respSec, science: scienceSec, req: reqSec, output: outputSec },
       setKind, refreshDue, level: () => level.value, pkg: () => pkg.value, read, validate,
-      values, info, termsOf, fillTerms, termNote, optionText, term: () => term.value, stageDeadline, setStageDeadline,
+      values, info, termsOf, fillTerms, termNote, optionText, term: () => term.value, stageDeadline, setStageDeadline, lockTerm, setTerm,
       fields: [fLevel, fPkg, fDue, fTerm, fGoal, fGot, fSciType, fTypeNote, fVolume, fSources, fTask]
     };
   }

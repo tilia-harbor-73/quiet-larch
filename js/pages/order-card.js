@@ -14,7 +14,12 @@
    «+ Задача» з уже підставленою прив’язкою (рішення етапу 2, п. 9 — А).
    Етап 2, крок 2: блок «Чекаємо від клієнта» (4.5, рішення Е2-1) —
    js/pages/order-waits.js; в історії — що чекали й коли отримали.
-   Оновлено: 05.12.2026 · Етап 2, крок 2
+   Етап 3, крок 2: картка перемальовується й після зміни налаштувань (націнки).
+   Етап 3, крок 3: у «Гроші» — як CRM порахувала ціну (знімок calc, 13.7, 13.17,
+   12.5а) і ціна вручну з поясненням; блок «Варіанти строку з цінами» для нових
+   і погоджених (13.20) і «Змінити строк» (13.13) — js/pages/order-term.js;
+   в історії — зміна строку посеред роботи з поясненням.
+   Оновлено: 07.12.2026 · Етап 3, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -44,6 +49,7 @@ window.NG = window.NG || {};
       return c.to ? `позначив етап «${name}» виконаним` : `зняв «виконано» з етапу «${name}»`;
     },
     respondents: () => 'змінив кількість респондентів',
+    'term-change': () => 'змінив строк посеред роботи (13.13)',
     'wait-add': (e) => `почав чекати від клієнта: ${waitWhat(e)}`,
     'wait-edit': (e) => `змінив «чекаємо від клієнта»: ${waitWhat(e)}`,
     'wait-got': (e) => `позначив «отримано»: ${waitWhat(e)}`,
@@ -255,6 +261,23 @@ window.NG = window.NG || {};
   }
 
   // ---------- Блоки ----------
+  /** Як CRM порахувала ціну (знімок calc) і ціна вручну з поясненням (крок 3). */
+  function calcRows(o) {
+    const c = o.calc && o.calc.ok ? o.calc : null;
+    const out = [];
+    if (c) {
+      out.push(kv('Як порахувано', h('div', { class: 'price-calc price-calc-card' },
+        NG.pricing.explain(c).map((x) => h('div', { class: 'price-calc-line', dataset: { k: x.k } }, x.text)))));
+    }
+    if (o.priceWhy) {
+      const crm = c ? (c.parts ? `${U.money(c.parts.theory, c.cur)} + ${U.money(c.parts.empirics, c.cur)}` : U.money(c.total, c.cur)) : '';
+      out.push(kv('Ціна вручну', h('span', { class: 'price-manual' }, crm ? `CRM порахувала ${crm}. ` : '', h('span', { class: 'muted' }, 'Чому інша: '), o.priceWhy)));
+    }
+    const inf = o.kind === 'course' ? NG.period.info(o) : null;
+    if (inf && inf.early && inf.early.state === 'expired') out.push(h('div', { class: 'warn-line' }, 'Ранній тариф не діє: ціну CRM перерахує за датою отримання теми й методички (13.2а) — внеси її в «Редагувати».'));
+    return out;
+  }
+
   /** Рядки грошей замовлення (part не вказано) або частини повного пакета (part — theory | empirics). */
   function moneyRows(o, part) {
     const cur = o.currency;
@@ -270,6 +293,7 @@ window.NG = window.NG || {};
     const payBtn = NG.ui.button({ label: 'Записати оплату', icon: 'plus', size: 'sm', className: part ? 'pay-btn-' + part : '', onClick: () => openPayment(NG.store.get('orders', o.id) || o, part) });
     return [
       kv('Ціна', x.price != null ? h('span', { class: 'mono' }, U.money(x.price, cur)) : null, 'ще не вказано'),
+      part ? null : calcRows(o),
       x.discount ? kv('Знижка', h('span', null, h('span', { class: 'mono' }, '−' + U.money(x.discount, cur)), x.discountFor ? h('span', { class: 'muted' }, ' · ' + x.discountFor) : null)) : null,
       kv('До сплати', pay != null ? h('strong', { class: 'mono topay-val' }, U.money(pay, cur)) : null),
       kv('Поділ', split ? h('span', null, split, pay != null && sum !== pay ? h('div', { class: 'warn-line' }, `Разом ${U.money(sum, cur)} — не збігається з «До сплати».`) : null) : null, 'ще не вказано (на етапі 1 — вручну)'),
@@ -311,6 +335,7 @@ window.NG = window.NG || {};
     return section('Гроші', h('div', null,
       h('div', { class: 'kv-list' },
         kv('Ціна разом', pr.price != null ? h('span', { class: 'mono' }, U.money(pr.price, cur)) : null, 'ще не вказано'),
+        calcRows(o),
         kv('До сплати разом', pay != null ? h('strong', { class: 'mono topay-val' }, U.money(pay, cur)) : null),
         kv('Оплачено разом', paid.USD || paid.UAH ? [paid.USD ? U.money(paid.USD, 'USD') : '', paid.UAH ? U.money(paid.UAH, 'UAH') : ''].filter(Boolean).join(' · ') : null, 'ще нічого'),
         kv('Статус оплати', h('span', { class: 'order-pay order-pay-' + st }, O().label(O().PAY, st)))),
@@ -390,7 +415,7 @@ window.NG = window.NG || {};
       NG.ui.mount(container, h('div', { class: 'order-card' }, back, head,
         h('div', { class: 'client-grid order-grid' },
           h('div', { class: 'client-col-main' },
-            money(o), NG.orderWork.work(o), NG.orderWork.stages(o), NG.orderWaits.block(o), NG.orderWork.respondents(o),
+            money(o), NG.orderTerm.variantsBlock(o), NG.orderWork.work(o), NG.orderWork.stages(o), NG.orderWaits.block(o), NG.orderWork.respondents(o),
             NG.tasksUi.linkedBlock('order', o.id, { orderId: o.id, tag: 'order' }),
             section('Історія змін', NG.history.block(o, { fields: NG.orderForm.HIST_FIELDS, types: HIST_TYPES }), { className: 'csec-history' })),
           h('div', { class: 'client-col-side' }, side(o, c)))));

@@ -33,8 +33,9 @@
      тижні» з націнкою за строк (Е3-19). Дедлайн CRM ставить за обраним
      строком, його можна змінити (Е3-5).
    • Сезон запису для Головної (4.7) і дати сезону для Календаря (7.1).
-   Етап 3, крок 2 (новий файл).
-   Оновлено: 07.12.2026 · Етап 3, крок 2
+   Етап 3, крок 2 (новий файл). Крок 3: у строках можна задати свій початок
+   (зміна строку посеред роботи — від дня зміни, рішення Е3-21).
+   Оновлено: 07.12.2026 · Етап 3, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -274,14 +275,16 @@ window.NG = window.NG || {};
   /**
    * Варіанти строку частини (part: '' — уся робота, 'theory', 'empirics'):
    * { manual (налаштувань немає — усі варіанти, вручну), list: [{ id, label, pct,
-   *   deadline }], start, due, note, only2 }.
+   *   deadline }], start, due, note, only2 }. opts.start — свій початок строку (крок 3:
+   *   «Змінити строк» посеред роботи рахує від дня зміни, Е3-21).
    */
   function terms(v, part, opts) {
     const m = markups();
     const all = W().termOptions(v.level, v.pkg);
     if (!m || !v.level || !v.pkg) return { manual: true, list: all.map((t) => ({ id: t.id, label: t.label, pct: null, deadline: '' })) };
     const inf = info(v, opts);
-    const s = termStart(v, part);
+    // Зміна строку посеред роботи (13.13, Е3-21) — від дня зміни: opts.start = { day, from }
+    const s = (opts && opts.start) || termStart(v, part);
     const due = termDue(v, part);
     const t = m.terms;
     const pct = (id) => (t[id] ? t[id].pct : null);

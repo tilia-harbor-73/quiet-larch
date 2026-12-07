@@ -8,7 +8,10 @@
    позначка «спільне» (5.1).
    Етап 3, крок 2: період запису й ранній тариф (13.2, 13.2а) — у формі під
    датами й у картці («Хто й коли»); підказки строку й дедлайну за строком.
-   Оновлено: 07.12.2026 · Етап 3, крок 2
+   Етап 3, крок 3: як CRM порахувала ціну (у формі й у картці), ціна вручну,
+   варіанти строку з цінами (13.20), вікна «Термінове замовлення» (8.8, 13.14)
+   і «Змінити строк» (13.13).
+   Оновлено: 07.12.2026 · Етап 3, крок 3
    ========================================================================== */
 
 /* ---------- Період запису (13.2, 13.2а) ---------- */
@@ -192,3 +195,58 @@ button.stage-dot:hover { border-color: var(--accent); }
   button.stage-dot::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; }
   .wait-side .icon-btn, .wait-side .tag-x { width: 40px; height: 40px; }
 }
+
+/* ---------- Автоматична ціна (етап 3, крок 3) ---------- */
+.price-calc { display: flex; flex-direction: column; gap: 3px; margin-top: 10px; font-size: 13.5px; color: var(--text-2); line-height: 1.45; }
+.price-calc:empty { display: none; }
+.price-calc-head { color: var(--text); font-size: 14px; }
+.price-calc-total { font-size: 15px; }
+.price-calc-line { overflow-wrap: anywhere; }
+.price-calc-line[data-k="total"], .price-calc-line[data-k="split"] { color: var(--text); }
+.price-calc-note { font-size: 12.5px; }
+.price-calc-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; padding: 8px 10px; border-radius: var(--r); background: color-mix(in srgb, var(--hot-text, var(--accent)) 10%, transparent); color: var(--text); }
+.price-calc-warn > .icon { color: var(--hot-text, var(--accent-text)); flex: none; }
+.price-calc-card { margin-top: 0; }
+.price-manual { overflow-wrap: anywhere; }
+.form-sec-price > .field { margin-top: 12px; }
+
+/* Варіанти строку з цінами (13.20) — у формі: клік обирає строк */
+.term-variants { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.term-variants-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.term-variants-title .muted { font-weight: 400; }
+.term-variants-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.term-variant {
+  display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; max-width: 100%;
+  padding: 7px 12px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface-2);
+  color: var(--text); font: inherit; font-size: 13.5px; text-align: left; cursor: pointer;
+}
+.term-variant:hover { border-color: var(--accent-line, var(--accent)); }
+.term-variant.is-on { border-color: var(--accent); background: var(--accent-soft); }
+.term-variant-price { font-weight: 600; }
+.term-variant-total { font-size: 12.5px; }
+
+/* У картці (нове чи погоджене замовлення) */
+.variant-list { list-style: none; margin: 0 0 8px; padding: 0; border-top: 1px solid var(--line); }
+.variant-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 9px 2px; border-bottom: 1px solid var(--line); }
+.variant-label { flex: 1 1 220px; min-width: 0; }
+.variant-price { font-weight: 600; }
+.variant-total { flex-basis: 100%; font-size: 12.5px; }
+.variant-row.is-on .variant-label { color: var(--accent-text); }
+
+/* Термінове замовлення (8.8, 13.14) */
+.urgent-body { display: flex; flex-direction: column; gap: 14px; }
+.urgent-win { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md, var(--r)); background: var(--surface-2); }
+.urgent-head { font-size: 13.5px; color: var(--text-2); }
+.urgent-head b { color: var(--text); }
+.urgent-load { margin: 6px 0 0; font-size: 15px; font-weight: 600; color: var(--hot-text, var(--text)); }
+.urgent-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13.5px; }
+.urgent-list li { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.urgent-list li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.urgent-declined { align-items: center; }
+
+/* Змінити строк (13.13) */
+.term-change-part { display: flex; flex-direction: column; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.term-change-now { font-size: 13.5px; }
+.term-change-price { display: flex; flex-direction: column; gap: 3px; margin-top: 12px; font-size: 13.5px; color: var(--text-2); }
+.term-change-new { font-size: 15px; color: var(--text); }
+.btn-term-change { margin-left: auto; }

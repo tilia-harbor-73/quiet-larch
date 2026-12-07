@@ -1,8 +1,8 @@
 <!doctype html>
 <!-- index.html — точка входу: каркас сторінки, стилі, скрипти.
      номер версії (data-ng-version) вписує instrumenty/make-sw.js (крок 6, К6-2).
-     Оновлено: 07.12.2026 · Етап 3, крок 2 (Періоди запису, ранній тариф, строки) -->
-<html data-ng-version="2026.12.07-2" lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
+     Оновлено: 07.12.2026 · Етап 3, крок 3 (Автоматична ціна) -->
+<html data-ng-version="2026.12.07-3" lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -92,9 +92,11 @@
   <script src="js/orders/work.js"></script>
   <script src="js/orders/model.js"></script>
   <script src="js/orders/form-money.js"></script>
+  <script src="js/orders/form-price.js"></script>
   <script src="js/orders/form-work.js"></script>
   <script src="js/orders/form.js"></script>
   <script src="js/orders/waits.js"></script>
+  <script src="js/orders/urgent.js"></script>
 
   <!-- Задачі: розрахунки, форма, дії (етап 2) -->
   <script src="js/tasks/model.js"></script>
@@ -111,6 +113,7 @@
   <!-- Прайс, націнки, поділ як дані; стартовий вміст (етап 3) -->
   <script src="js/price/model.js"></script>
   <script src="js/price/period.js"></script>
+  <script src="js/price/calc.js"></script>
   <script src="js/price/start.js"></script>
 
   <!-- Спільні частини -->
@@ -140,6 +143,7 @@
   <script src="js/pages/orders.js"></script>
   <script src="js/pages/order-work.js"></script>
   <script src="js/pages/order-waits.js"></script>
+  <script src="js/pages/order-term.js"></script>
   <script src="js/pages/order-card.js"></script>
   <script src="js/pages/tasks.js"></script>
   <script src="js/pages/task-card.js"></script>

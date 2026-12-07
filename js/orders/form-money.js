@@ -3,7 +3,9 @@
    «за що», рішення К3-2), «До сплати» (26.2) і поділ Марко / Назік / каса.
    На етапі 1 — вручну (27.1). Один блок — на все замовлення; у повних пакетах
    бакалаврської й магістерської — свій блок у кожній частині (8.4, К4-2).
-   Оновлено: 05.11.2026 · Етап 1, крок 4 (винесено з js/orders/form.js)
+   Етап 3, крок 3: ціну ставить CRM (js/orders/form-price.js) — блок віддає поле
+   ціни (priceInput) і setPrice(); поділ поки вручну (крок 4).
+   Оновлено: 07.12.2026 · Етап 3, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -92,8 +94,14 @@ window.NG = window.NG || {};
       return true;
     }
 
+    /** Поставити ціну (CRM): без події input — щоб не вважалось ручною зміною. */
+    function setPrice(x) {
+      price.value = amountIn(x);
+      recalc();
+    }
+
     return {
-      fields, toPay, recalc, read, validate,
+      fields, toPay, recalc, read, validate, priceInput: price, priceField: fPrice, setPrice,
       priceGrid: h('div', { class: 'form-grid' }, fPrice.el, o.currencyField || null, fDiscount.el, fDiscountFor.el),
       toPayEl,
       splitGrid: h('div', { class: 'form-grid form-grid-3' }, fSM.el, fSN.el, fSC.el),

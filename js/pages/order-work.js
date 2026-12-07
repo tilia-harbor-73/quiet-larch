@@ -12,7 +12,9 @@
      Серія натискань — одним записом в історії змін.
    Етап 3, крок 2: у «Хто й коли» — період запису (13.2, 13.2а; повні пакети —
    за теорією) і рядок про ранній тариф; особистим клієнтам — «без націнок» (Е3-18).
-   Оновлено: 07.12.2026 · Етап 3, крок 2
+   Етап 3, крок 3: у «Робота» — кнопка «Змінити строк» посеред роботи (13.13,
+   js/pages/order-term.js); строк, якщо теорію рахували за попереднім.
+   Оновлено: 07.12.2026 · Етап 3, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -50,6 +52,13 @@ window.NG = window.NG || {};
       a.label, inc.includes(a.id) ? h('span', { class: 'addon-inc' }, ' · входить у пакет' + (W().includedNote(o.level, a.id) ? ` (${W().includedNote(o.level, a.id)})` : '')) : null)));
   }
 
+  /** Строк змінили посеред роботи, а теорію вже зробили: вона — за попереднім строком (13.13). */
+  function mixedNote(o) {
+    const c = o.calc;
+    if (!c || !c.ok || c.two || !c.shares || c.shares.length !== 2) return null;
+    return h('span', { class: 'muted' }, ` · теорія — за попереднім строком «${W().termLabel(o.level, o.pkg, c.shares[0].term)}»`);
+  }
+
   function courseWork(o) {
     const note = W().pkgNote(o.level, o.pkg);
     const two = W().isTwoPart(o);
@@ -58,7 +67,7 @@ window.NG = window.NG || {};
       kv('Тема', o.topic || null, 'ще немає'),
       kv('Методики', o.methods && o.methods.length ? h('span', { class: 'tag-list' }, o.methods.map((m) => h('span', { class: 'tag' }, m))) : null),
       kv('Науковий керівник', o.supervisor || null),
-      two ? null : kv('Строк', o.term ? W().termLabel(o.level, o.pkg, o.term) : null, 'не вказано'),
+      two ? null : kv('Строк', o.term ? h('span', null, W().termLabel(o.level, o.pkg, o.term), mixedNote(o)) : null, 'не вказано'),
       kv('Add-ons', addonsList(o), 'немає')
     ];
   }
@@ -82,7 +91,8 @@ window.NG = window.NG || {};
 
   function work(o) {
     const rows = o.kind === 'course' ? courseWork(o) : o.kind === 'science' ? scienceWork(o) : [];
-    return section(o.kind === 'science' ? 'Наукова робота' : 'Робота', h('div', { class: 'kv-list' }, rows, grade(o)));
+    const action = NG.orderTerm.can(o) ? NG.ui.button({ label: 'Змінити строк', icon: 'clock', size: 'sm', className: 'btn-term-change', onClick: () => NG.orderTerm.open(NG.store.get('orders', o.id) || o) }) : null;
+    return section(o.kind === 'science' ? 'Наукова робота' : 'Робота', h('div', { class: 'kv-list' }, rows, grade(o)), { action });
   }
 
   // ---------- «Етапи» ----------
