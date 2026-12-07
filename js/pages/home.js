@@ -19,11 +19,13 @@
      – Сезон запису (4.7, етап 3, крок 2): для курсової 2–3 курсу і
        магістратури, курсової 4 курсу, емпірики бакалаврської й магістерської —
        період сьогодні з націнкою, смужка з п’яти періодів із позначкою
-       «сьогодні» і коли ціна зміниться; внизу — кольори періодів (2.9).
+       «сьогодні» і коли ціна зміниться; внизу — кольори періодів (2.9);
+       у кожному рядку — здача з роком, а якщо здача в наступному навчальному
+       році — мітка «наступний навч. рік» (доповнення до 4.7, 07.12.2026).
      Кожен блок, крім цифр дня (рішення Е2-16), згортається стрілкою біля назви.
    • Щорічні нагадування на Головній (7.2) — задача від CRM у «Задачах на
      сьогодні» в день нагадування (рішення Е2-6).
-   Оновлено: 07.12.2026 · Етап 3, крок 2
+   Оновлено: 07.12.2026 · Етап 3, крок 2 (правка за переглядом: здача з роком, «наступний навч. рік»)
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -302,22 +304,29 @@ window.NG = window.NG || {};
     const lab = PD().label(x.pid);
     const val = P.periodValue(PD().markups(), x.pid);
     const n = x.next;
+    // Доповнення до 4.7 (Марко, 07.12.2026): здача з роком у кожному рядку; якщо здача —
+    // у наступному навчальному році (з 1 вересня), мітка «наступний навч. рік» і дати з роком
+    const due = x.cycle.due;
+    const nextYear = U.academicYear(due) > U.academicYear(today);
+    const withYear = (iso) => `${P.mdLong(iso.slice(5))} ${iso.slice(0, 4)}`;
+    const dueFoot = ['здача ', h('b', null, withYear(due))];
     let foot;
     if (PD().HOT.includes(x.pid)) {
-      foot = ['здача ', h('b', null, P.mdLong(x.cycle.due.slice(5))),
-        n ? ` · з ${PD().dm(n.day)} — ${n.id === 'very' ? PD().valueText('very') : `${PD().label(n.id)} ${P.periodValue(PD().markups(), n.id)}`}` : ''];
+      foot = dueFoot.concat(n ? ` · з ${PD().dm(n.day)} — ${n.id === 'very' ? PD().valueText('very') : `${PD().label(n.id)} ${P.periodValue(PD().markups(), n.id)}`}` : '');
     } else if (n) {
-      foot = [`${P.periodValue(PD().markups(), n.id)} з `, h('b', null, P.mdLong(n.day.slice(5))), ` · ще ${n.days} ${U.plural(n.days, ['день', 'дні', 'днів'])}`];
-    } else foot = [];
+      foot = dueFoot.concat([` · ${P.periodValue(PD().markups(), n.id)} з `, h('b', null, nextYear ? withYear(n.day) : P.mdLong(n.day.slice(5))), ` · ще ${n.days} ${U.plural(n.days, ['день', 'дні', 'днів'])}`]);
+    } else foot = dueFoot;
     const segs = x.segs.map((sg) => h('span', {
       class: 'hz-seg season-' + sg.id + (sg.id === x.pid ? ' is-now' : ''), style: { flexGrow: String(sg.share) },
       title: `${U.cap(PD().label(sg.id))}: ${U.dateShort(sg.from)} – ${U.dateShort(sg.to)}`
     }));
-    return h('div', { class: 'hz-row', dataset: { group: x.group.id, period: x.pid } },
+    return h('div', { class: 'hz-row' + (nextYear ? ' is-next-year' : ''), dataset: { group: x.group.id, period: x.pid, due, nextYear: nextYear ? '1' : '' } },
       h('div', { class: 'hz-head' },
-        h('span', { class: 'hz-title' }, x.group.label),
+        h('span', { class: 'hz-name' },
+          h('span', { class: 'hz-title' }, x.group.label),
+          nextYear ? h('span', { class: 'hz-next', title: `Здача ${withYear(due)} — наступний навчальний рік` }, 'наступний навч. рік') : null),
         h('span', { class: 'hz-pill season-' + x.pid }, `${lab} · ${val}`)),
-      h('div', { class: 'hz-bar', role: 'img', 'aria-label': `${x.group.label}: сьогодні ${lab}, ${val}` },
+      h('div', { class: 'hz-bar', role: 'img', 'aria-label': `${x.group.label}${nextYear ? ', наступний навчальний рік' : ''}, здача ${withYear(due)}: сьогодні ${lab}, ${val}` },
         segs, h('span', { class: 'hz-now', style: { left: (x.pos * 100).toFixed(2) + '%' }, title: 'сьогодні, ' + U.dateShort(today) })),
       h('div', { class: 'hz-foot muted' }, foot));
   }

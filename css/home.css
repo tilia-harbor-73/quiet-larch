@@ -12,7 +12,7 @@
    Етап 3, крок 2: «Сезон запису» (4.7) — рядки робіт, смужка з п’яти
    періодів (кольори 2.9 — css/base.css, --season-*) з позначкою «сьогодні»,
    кольори періодів унизу; у «Чекаємо» — позначка раннього тарифу.
-   Оновлено: 07.12.2026 · Етап 3, крок 2
+   Оновлено: 07.12.2026 · Етап 3, крок 2 (правка за переглядом: мітка «наступний навч. рік»)
    ========================================================================== */
 
 .home { container: home / inline-size; }
@@ -273,8 +273,18 @@
 /* ---------- Сезон запису (4.7) ---------- */
 .hz { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
 .hz-row { display: flex; flex-direction: column; gap: 9px; padding: 15px 0 13px; }
-.hz-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.hz-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 12px; }
+.hz-name { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; padding-top: 2px; }
 .hz-title { font-size: 15px; font-weight: 600; }
+.hz-next {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
 .hz-pill {
   padding: 3px 10px;
   border-radius: 999px;
