@@ -18,8 +18,8 @@
 'use strict';
 
 // ---- АВТОМАТИЧНИЙ БЛОК (instrumenty/make-sw.js) ----
-const VERSION = '2026.12.08-1';
-const BUILD = '46e038900b69';
+const VERSION = '2026.12.08-2';
+const BUILD = '75df15f2599e';
 const FILES = {
   'css/base.css': '04de3451001c99b7',
   'css/calendar.css': '7e58b7cabda062ef',
@@ -39,7 +39,7 @@ const FILES = {
   'icons/icon-512.png': 'ea594dee9e605ffc',
   'icons/icon-maskable-512.png': '1fe217c64cfa2d7f',
   'icons/icon.svg': 'fba4f098f7cdc55b',
-  'index.html': '70d7aa7ac400d745',
+  'index.html': '604a122267d21176',
   'js/alerts.js': 'ad87c1154f6b6f23',
   'js/app.js': '34f23dad5d9006da',
   'js/auth-screens.js': 'ff77b657ebaa4d55',
@@ -59,7 +59,7 @@ const FILES = {
   'js/core/history.js': '9c657c2df674f30e',
   'js/core/icons.js': 'cc9134f0e475571f',
   'js/core/session.js': '6503be98767c4f77',
-  'js/core/store.js': '17ef52476150979a',
+  'js/core/store.js': '313b631b10977f89',
   'js/core/ui.js': 'b24c3e41432705e3',
   'js/core/utils.js': '9bc58c51047f805e',
   'js/firebase-config.js': 'e9a0afae14c7ab96',
@@ -109,7 +109,7 @@ const FILES = {
   'js/price/period.js': '445839af2bcaee1b',
   'js/price/split.js': 'c39e6a17018c77e5',
   'js/price/start.js': 'fb263d2521993b56',
-  'js/pwa.js': '1bab543dd125773e',
+  'js/pwa.js': '13b63949d6376d39',
   'js/router.js': '40705de3cdd7b113',
   'js/search.js': 'ef15ef02f9c2939f',
   'js/shell.js': 'f9b9e7425c034f62',

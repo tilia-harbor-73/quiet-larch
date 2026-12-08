@@ -31,7 +31,18 @@
    Етап 2, крок 2: createMissing() — створити записи зі сталими номерами,
    лише якщо таких ще немає (транзакцією: сповіщення за часом, js/alerts.js —
    так дубля не буде, навіть коли CRM відкрита на кількох пристроях одночасно).
-   Оновлено: 05.12.2026 · Етап 2, крок 2
+   Етап 3, крок 5 (правка 08.12.2026):
+   • Firestore не приймає порожніх назв полів, навіть вкладених («Document
+     fields must not be empty»), а CRM усередині позначає «усе замовлення»
+     ключем '' (напр., splitCalc.blocks['']). Тож у базу такий ключ іде як
+     EMPTY_KEY ('_all'), а при читанні повертається назад — решта коду
+     нічого про це не знає;
+   • create() і update() спершу віддають запис базі, а вже потім показують
+     його на екрані: якщо база одразу відкинула дані, на екрані нічого не
+     з’являється (раніше лишався «привид», якого в базі немає), CRM показує
+     помилку, а create() / update() повідомляють про неї тому, хто записував
+     (вікно форми лишається відкритим).
+   Оновлено: 08.12.2026 · Етап 3, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -45,17 +56,31 @@ window.NG = window.NG || {};
   const cols = new Map();               // назва колекції → стан
 
   // ---------- Перетворення даних із бази ----------
-  /** Мітки часу Firestore → ISO-рядок; решта — як є (рекурсивно). */
+  /** Порожня назва поля ('') у базі — під цією назвою (Firestore порожніх не приймає). */
+  const EMPTY_KEY = '_all';
+
+  /** Мітки часу Firestore → ISO-рядок; EMPTY_KEY → ''; решта — як є (рекурсивно). */
   function plain(v) {
     if (v == null) return v;
     if (typeof v.toDate === 'function') return v.toDate().toISOString();
     if (Array.isArray(v)) return v.map(plain);
     if (typeof v === 'object') {
       const o = {};
-      Object.keys(v).forEach((k) => { o[k] = plain(v[k]); });
+      Object.keys(v).forEach((k) => { o[k === EMPTY_KEY ? '' : k] = plain(v[k]); });
       return o;
     }
     return v;
+  }
+
+  /** Дані CRM → для бази: вкладений ключ '' → EMPTY_KEY. Мітки й знаки Firestore (не звичайні об’єкти) — як є. */
+  function toDb(v) {
+    if (v == null || typeof v !== 'object') return v;
+    if (Array.isArray(v)) return v.map(toDb);
+    const proto = Object.getPrototypeOf(v);
+    if (proto !== Object.prototype && proto !== null) return v;
+    const o = {};
+    Object.keys(v).forEach((k) => { o[k === '' ? EMPTY_KEY : k] = toDb(v[k]); });
+    return o;
   }
 
   function fromDoc(doc) {
@@ -187,6 +212,12 @@ window.NG = window.NG || {};
     NG.ui.toast(`Не вдалося зберегти ${what}` + (e && e.code ? ` (${e.code})` : '') + '. Онови сторінку й спробуй ще раз.', { type: 'error' });
   }
 
+  /** База одразу відкинула дані (до відправки): на екрані нічого не змінюємо, показуємо помилку. */
+  function refused(e, what) {
+    console.error(e);
+    NG.ui.toast(`Не вдалося зберегти ${what}: база не прийняла дані` + (e && e.code ? ` (${e.code})` : '') + '. Нічого не записано — напиши Claude, що саме ти зберігав.', { type: 'error' });
+  }
+
   async function reread(name, id) {
     try {
       const d = await NG.fb.api.db.collection(name).doc(id).get();
@@ -204,12 +235,15 @@ window.NG = window.NG || {};
     const ref = NG.fb.api.db.collection(name).doc();
     const now = new Date().toISOString();
     const h = hist || entry('create');
-    const remote = Object.assign({}, data, {
-      createdAt: NG.fb.serverTime(), createdBy: me, updatedAt: NG.fb.serverTime(), updatedBy: me, deletedAt: null, history: [h]
+    const remote = Object.assign(toDb(data), {
+      createdAt: NG.fb.serverTime(), createdBy: me, updatedAt: NG.fb.serverTime(), updatedBy: me, deletedAt: null, history: [toDb(h)]
     });
+    // Спершу — базі: якщо вона одразу відкине дані, на екрані не з’явиться запис, якого в базі немає
+    let p;
+    try { p = ref.set(remote); } catch (e) { refused(e, 'запис'); throw e; }
     st.map.set(ref.id, Object.assign({}, data, { id: ref.id, createdAt: now, createdBy: me, updatedAt: now, updatedBy: me, deletedAt: null, history: [h] }));
     emit(st);
-    ref.set(remote).catch((e) => { writeError(e, 'запис'); reread(name, ref.id); });
+    p.catch((e) => { writeError(e, 'запис'); reread(name, ref.id); });
     return ref.id;
   }
 
@@ -233,8 +267,8 @@ window.NG = window.NG || {};
       snaps.forEach((snap, i) => {
         if (snap.exists) return;
         const h = entry('create', null, { by: list[i].data.by || me });
-        tx.set(refs[i], Object.assign({}, list[i].data, {
-          createdAt: NG.fb.serverTime(), createdBy: me, updatedAt: NG.fb.serverTime(), updatedBy: me, deletedAt: null, history: [h]
+        tx.set(refs[i], Object.assign(toDb(list[i].data), {
+          createdAt: NG.fb.serverTime(), createdBy: me, updatedAt: NG.fb.serverTime(), updatedBy: me, deletedAt: null, history: [toDb(h)]
         }));
         made.push({ r: list[i], h });
       });
@@ -270,18 +304,26 @@ window.NG = window.NG || {};
     const hs = hist ? (Array.isArray(hist) ? hist : [hist]) : [];
     const union = (opts && opts.union) || {};
     const now = new Date().toISOString();
-    const remote = Object.assign({}, changes, { updatedAt: NG.fb.serverTime(), updatedBy: me });
+    const remote = { updatedAt: NG.fb.serverTime(), updatedBy: me };
+    Object.keys(changes).forEach((k) => { remote[k] = toDb(changes[k]); }); // ключі — шляхи ('parts.theory.price'), змінюються лише значення
     const local = Object.assign({}, changes);
     Object.keys(union).forEach((k) => {
-      remote[k] = NG.fb.arrayUnion(...union[k]);
+      remote[k] = NG.fb.arrayUnion(...union[k].map(toDb));
       local[k] = (Array.isArray(cur[k]) ? cur[k] : []).concat(union[k]);
     });
-    if (hs.length) remote.history = NG.fb.arrayUnion(...hs);
+    if (hs.length) remote.history = NG.fb.arrayUnion(...hs.map(toDb));
+    // Спершу — базі: якщо вона одразу відкине дані, на екрані нічого не зміниться
+    let p;
+    try { p = NG.fb.api.db.collection(name).doc(id).update(remote); } catch (e) {
+      refused(e, 'зміни');
+      const r = Promise.reject(e);
+      r.catch(() => {}); // помилку вже показано; хто чекає — теж отримає її
+      return r;
+    }
     const next = Object.assign({}, cur);
     Object.keys(local).forEach((k) => setPath(next, k, local[k]));
     st.map.set(id, Object.assign(next, { updatedAt: now, updatedBy: me, history: (cur.history || []).concat(hs) }));
     emit(st);
-    const p = NG.fb.api.db.collection(name).doc(id).update(remote);
     p.catch((e) => { writeError(e, 'зміни'); reread(name, id); });
     return p;
   }
@@ -314,15 +356,15 @@ window.NG = window.NG || {};
     for (let i = 0; i < recs.length; i += BATCH) {
       const b = NG.fb.batch();
       recs.slice(i, i + BATCH).forEach((r) => {
-        const data = Object.assign({}, r);
+        const data = toDb(r);
         delete data.id;
-        data.history = (Array.isArray(r.history) ? r.history : []).concat(hist ? [hist] : []);
+        data.history = toDb((Array.isArray(r.history) ? r.history : []).concat(hist ? [hist] : []));
         data.createdAt = r.createdAt ? NG.fb.fromIso(r.createdAt) : NG.fb.serverTime();
         data.updatedAt = NG.fb.serverTime();
         data.updatedBy = me;
         if (data.deletedAt === undefined) data.deletedAt = null;
         b.set(db.collection(name).doc(r.id), data);
-        st.map.set(r.id, Object.assign({}, r, { history: data.history, updatedAt: now, updatedBy: me, deletedAt: data.deletedAt }));
+        st.map.set(r.id, Object.assign({}, r, { history: (Array.isArray(r.history) ? r.history : []).concat(hist ? [hist] : []), updatedAt: now, updatedBy: me, deletedAt: data.deletedAt }));
       });
       await b.commit();
     }
