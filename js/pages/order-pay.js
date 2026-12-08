@@ -6,12 +6,13 @@
      показує суму до сплати в цій валюті (вниз до цілого, 26.2) і записує
      обидві суми й курс (16.2); позначка «передоплата» (16.9);
    • рядки оплат, «Розподіл грошей» (не розподілено → поділено після повної
-     оплати, 16.3, 16.4, 16.8), передоплата (16.9–16.10).
+     оплати, 16.3, 16.4, 16.8), передоплата (16.9–16.10): рядок — лише поки
+     робота не почалась, у рахунок передоплати — усі отримані гроші (Е3-28).
    Повернення клієнту й скасування з оплатою за зроблене — js/pages/order-refund.js.
    Підказка про суму оплат (поза ТЗ, за згодою Марка, 05.11.2026) — тепер з
    урахуванням курсу.
    Етап 3, крок 5 (новий файл; вікно оплати й підказка перенесені з
-   js/pages/order-card.js).
+   js/pages/order-card.js; правка Е3-28 — 08.12.2026).
    Оновлено: 08.12.2026 · Етап 3, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
@@ -88,7 +89,7 @@ window.NG = window.NG || {};
     date.addEventListener('change', () => { rateLoad(); guess(); });
     const taker = F.segmented({ value: PM().takerDefault(o), options: PEOPLE_OPTS(), label: 'Хто взяв гроші' });
     const status = F.segmented({ value: '', options: O().PAY.filter((x) => x.id !== 'unpaid'), label: 'Статус оплати', onChange: () => { if (toPaid) toPaid.hidden = status.value !== 'paid'; hint(); } });
-    const prepayBox = pp ? F.checkbox({ name: 'payPrepay', label: 'Це передоплата (16.9)', checked: !!op.prepay || ((!part || part === 'theory') && !(o.payments || []).length && ['new', 'agreed'].includes(o.status)) }) : null;
+    const prepayBox = pp && (pp.show || op.prepay) ? F.checkbox({ name: 'payPrepay', label: 'Це передоплата (16.9)', checked: !!op.prepay || ((!part || part === 'theory') && !(o.payments || []).length && ['new', 'agreed'].includes(o.status)) }) : null;
 
     // Курс НБУ (26.3): лише якщо валюта оплати не та, що в замовленні
     const rate = F.input({ name: 'payRate', inputmode: 'decimal', placeholder: 'напр., 44,85' });
@@ -257,7 +258,7 @@ window.NG = window.NG || {};
   /** Передоплата (16.9, 16.10). */
   function prepayRow(o, kv) {
     const pp = PM().prepay(o);
-    if (!pp) return null;
+    if (!pp || !pp.show) return null; // Е3-28: лише до початку роботи (або передоплату вже отримано)
     if (o.status === 'cancelled' || o.status === 'failed') return null;
     if (pp.unknown) return kv('Передоплата', h('span', { class: 'prepay-line' }, 'Клієнт проблемний: обери в його картці, чому (затримки чи конфлікт / не оплатив попередню роботу) — CRM порахує передоплату (16.9, Е3-13).'));
     if (pp.amount == null) return kv('Передоплата', h('span', { class: 'prepay-line muted' }, pp.noPrice ? 'CRM порахує, коли буде ціна.' : 'CRM порахує, коли в ній буде стартовий вміст.'));

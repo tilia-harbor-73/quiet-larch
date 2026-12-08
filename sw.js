@@ -18,8 +18,8 @@
 'use strict';
 
 // ---- АВТОМАТИЧНИЙ БЛОК (instrumenty/make-sw.js) ----
-const VERSION = '2026.12.08-2';
-const BUILD = '75df15f2599e';
+const VERSION = '2026.12.08-3';
+const BUILD = '56f5f341047b';
 const FILES = {
   'css/base.css': '04de3451001c99b7',
   'css/calendar.css': '7e58b7cabda062ef',
@@ -39,7 +39,7 @@ const FILES = {
   'icons/icon-512.png': 'ea594dee9e605ffc',
   'icons/icon-maskable-512.png': '1fe217c64cfa2d7f',
   'icons/icon.svg': 'fba4f098f7cdc55b',
-  'index.html': '604a122267d21176',
+  'index.html': 'fd18cc67f03187c4',
   'js/alerts.js': 'ad87c1154f6b6f23',
   'js/app.js': '34f23dad5d9006da',
   'js/auth-screens.js': 'ff77b657ebaa4d55',
@@ -65,7 +65,7 @@ const FILES = {
   'js/firebase-config.js': 'e9a0afae14c7ab96',
   'js/home/model.js': '81472154739f5b09',
   'js/look.js': 'b4add8f5c387ee07',
-  'js/money/order.js': '42dca65db5717c40',
+  'js/money/order.js': 'a98cf0c035d37613',
   'js/money/rates.js': '94009f09070d96b8',
   'js/money/wallets.js': 'ba77bc84a4da69f6',
   'js/notify.js': '14973ee88bef823e',
@@ -89,7 +89,7 @@ const FILES = {
   'js/pages/home.js': '3af3024e22d335da',
   'js/pages/later.js': '3acb31f3548e4b1f',
   'js/pages/order-card.js': '2e8cd44138168a71',
-  'js/pages/order-pay.js': '20f62d302d12f7ae',
+  'js/pages/order-pay.js': '940999e529e202d9',
   'js/pages/order-refund.js': '62828b674d9bc9e0',
   'js/pages/order-split.js': 'c691ece0a6a5986b',
   'js/pages/order-term.js': 'ab488c70e68cc5ab',
@@ -109,7 +109,7 @@ const FILES = {
   'js/price/period.js': '445839af2bcaee1b',
   'js/price/split.js': 'c39e6a17018c77e5',
   'js/price/start.js': 'fb263d2521993b56',
-  'js/pwa.js': '13b63949d6376d39',
+  'js/pwa.js': '2bb348e9a7edd510',
   'js/router.js': '40705de3cdd7b113',
   'js/search.js': 'ef15ef02f9c2939f',
   'js/shell.js': 'f9b9e7425c034f62',

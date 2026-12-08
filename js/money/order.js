@@ -25,7 +25,12 @@
    розподілено» в того, хто їх узяв. Після повної оплати кожна валюта
    ділиться окремо (14.1) в пропорції поділу замовлення: ділимо ті гроші, які
    реально прийшли (16.2), до 0,01, різниця від округлення — виконавцю (26.1).
-   Етап 3, крок 5 (новий файл).
+   Передоплата (16.9, 16.10, Е3-28): у рахунок передоплати йдуть усі гроші,
+   отримані за замовлення (вона зараховується в ціну), а не лише оплати з
+   позначкою «передоплата»; рядок «Передоплата» потрібен, лише поки робота не
+   почалась (статуси «нове», «погоджено»), а вже отриману передоплату видно
+   завжди (show).
+   Етап 3, крок 5 (новий файл; правка Е3-28 — 08.12.2026).
    Оновлено: 08.12.2026 · Етап 3, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
@@ -239,13 +244,19 @@ window.NG = window.NG || {};
    * Відсоток — від повної суми замовлення (з націнками й add-ons), вгору до 5 грн чи $ (16.10),
    * але не більше за саму суму.
    */
+  const BEFORE_WORK = ['new', 'agreed'];
   function prepay(o) {
     const c = O().clientOf(o);
     if (!c || c.deletedAt || !c.problem || c.personal) return null;
     const why = c.problem.kind === 'delays' || c.problem.kind === 'unpaid' ? c.problem.kind : '';
     const cat = prepayCat(o);
-    const got = r2((o.payments || []).filter((p) => p && p.prepay).reduce((s, p) => s + eqOf(p, o), 0));
-    const out = { why, cat, cur: o.currency, got, unknown: !why, byParts: cat === 'thesis' && why === 'unpaid' };
+    // 16.10: передоплата зараховується в ціну — у її рахунок ідуть усі гроші, отримані за замовлення
+    const pays = (o.payments || []).filter(Boolean);
+    const got = r2(pays.reduce((s, p) => s + eqOf(p, o), 0));
+    const flagged = pays.some((p) => p.prepay);
+    // Е3-28: рядок потрібен, лише поки робота не почалась; уже отриману передоплату видно завжди
+    const show = BEFORE_WORK.includes(o.status) || flagged;
+    const out = { why, cat, cur: o.currency, got, flagged, show, unknown: !why, byParts: cat === 'thesis' && why === 'unpaid' };
     const pp = P().doc('prepay');
     if (!why || !cat || !pp || !pp[cat]) return Object.assign(out, { pct: null, amount: null });
     const pct = Number(pp[cat][why]);
