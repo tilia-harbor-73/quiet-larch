@@ -1,8 +1,8 @@
 <!doctype html>
 <!-- index.html — точка входу: каркас сторінки, стилі, скрипти.
      номер версії (data-ng-version) вписує instrumenty/make-sw.js (крок 6, К6-2).
-     Оновлено: 07.12.2026 · Етап 3, крок 3 (Автоматична ціна) -->
-<html data-ng-version="2026.12.07-4" lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
+     Оновлено: 08.12.2026 · Етап 3, крок 5 (Готівка й розрахунки) -->
+<html data-ng-version="2026.12.08-1" lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -62,6 +62,7 @@
   <link rel="stylesheet" href="css/calendar.css">
   <link rel="stylesheet" href="css/home.css">
   <link rel="stylesheet" href="css/price.css">
+  <link rel="stylesheet" href="css/finance.css">
 </head>
 <body>
   <div id="app"></div>
@@ -119,6 +120,11 @@
   <script src="js/price/split.js"></script>
   <script src="js/price/start.js"></script>
 
+  <!-- Готівка й розрахунки: курс НБУ, гроші замовлення, гаманці (етап 3, крок 5) -->
+  <script src="js/money/rates.js"></script>
+  <script src="js/money/order.js"></script>
+  <script src="js/money/wallets.js"></script>
+
   <!-- Спільні частини -->
   <script src="js/notify.js"></script>
   <script src="js/alerts.js"></script>
@@ -149,7 +155,11 @@
   <script src="js/pages/order-waits.js"></script>
   <script src="js/pages/order-term.js"></script>
   <script src="js/pages/order-split.js"></script>
+  <script src="js/pages/order-pay.js"></script>
+  <script src="js/pages/order-refund.js"></script>
   <script src="js/pages/order-card.js"></script>
+  <script src="js/pages/finance-forms.js"></script>
+  <script src="js/pages/finance.js"></script>
   <script src="js/pages/tasks.js"></script>
   <script src="js/pages/task-card.js"></script>
   <script src="js/pages/calendar.js"></script>

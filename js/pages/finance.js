@@ -1,0 +1,187 @@
+/* ==========================================================================
+   js/pages/finance.js — розділ «Фінанси» (#/finance, ТЗ 1.10, 16):
+   • «Гаманці» (16.1): у Марка, у Назіка і спільна каса — гривні й долари
+     окремо; у гаманці людини — чиї це гроші: його, партнера, для каси, не
+     розподілено (як у прикладі 16.5: «У Марка 2 600 грн: 1 800 — його,
+     500 — Назіка, 300 — для каси»);
+   • «Хто кому винен» (16.5, 26.1 — балансом) з кнопкою «Передав»;
+   • «Не розподілено» (16.3): отримані гроші замовлень, які ще не оплачені
+     повністю (чи без поділу);
+   • «Рух грошей»: оплати (хто взяв, курс), поділ після повної оплати (16.4,
+     16.8), повернення клієнтам (14.6), «Передав», стартові залишки;
+   • «Стартові залишки» (рішення Е3-2) і «Записати передачу».
+   Каса (резерв, закриття місяця) і витрати — наступні кроки етапу 3.
+   Етап 3, крок 5 (новий файл).
+   Оновлено: 08.12.2026 · Етап 3, крок 5
+   ========================================================================== */
+window.NG = window.NG || {};
+
+(function (NG) {
+  'use strict';
+
+  const { h } = NG.ui;
+  const U = NG.utils;
+  const O = () => NG.orders;
+  const W = () => NG.work;
+  const WL = () => NG.wallets;
+  const FF = () => NG.financeForms;
+  const PAGE = 50;
+  const KIND_LABEL = { start: 'Стартові залишки', pay: 'Оплата', split: 'Поділ після оплати', refund: 'Повернення клієнту', transfer: 'Передав' };
+  const FILTERS = [
+    { id: 'all', label: 'Усе' }, { id: 'pay', label: 'Оплати' }, { id: 'split', label: 'Поділ' },
+    { id: 'transfer', label: 'Передав' }, { id: 'refund', label: 'Повернення' }
+  ];
+  const who = (p) => (p === 'kasa' ? 'каса' : (NG.dict.people[p] || {}).name || '');
+  const whoGen = (p) => (p === 'marko' ? 'Марка' : p === 'nazik' ? 'Назіка' : 'каси');
+  const mm = (v, cur) => (v < 0 ? '−' + U.money(-v, cur) : U.money(v, cur));
+  const has = (v) => Math.round(Number(v) * 100) !== 0;
+  let filter = 'all';
+  let shown = PAGE;
+
+  function section(title, body, opts) {
+    const o = opts || {};
+    return h('section', { class: 'fsec' + (o.className ? ' ' + o.className : '') },
+      h('h2', { class: 'fsec-title' }, title, o.note ? h('span', { class: 'csec-note' }, o.note) : null, o.action || null), body);
+  }
+
+  // ---------- Гаманці (16.1) ----------
+  function personCard(p, s) {
+    const lines = (cur) => {
+      const x = s[cur][p];
+      const rows = [
+        ['його', x.own, 'own'],
+        [whoGen(NG.dict.people[p].partner), x.partner, 'partner'],
+        [x.kasa >= 0 ? 'для каси' : 'каса винна йому', Math.abs(x.kasa), 'kasa'],
+        ['не розподілено', x.free, 'free']
+      ].filter((r) => r[2] === 'own' || has(r[1]));
+      return h('div', { class: 'wallet-cur', dataset: { cur } },
+        h('div', { class: 'wallet-total mono' }, mm(x.total, cur)),
+        has(x.total) || rows.length > 1 ? h('div', { class: 'wallet-lines' }, rows.map((r) => h('div', { class: 'wallet-line', dataset: { k: r[2] } }, h('span', { class: 'muted' }, r[0]), h('span', { class: 'mono' }, mm(r[1], cur))))) : null);
+    };
+    return h('article', { class: 'wallet', dataset: { who: p } },
+      h('header', { class: 'wallet-head' }, NG.ui.avatar(p, { size: 'sm' }), h('span', null, 'У ' + whoGen(p))),
+      h('div', { class: 'wallet-curs' }, lines('UAH'), lines('USD')));
+  }
+  function kasaCard(s) {
+    const st = WL().startDoc();
+    const cur = (c) => {
+      const x = s[c].kasa;
+      return h('div', { class: 'wallet-cur', dataset: { cur: c } },
+        h('div', { class: 'wallet-total mono' }, mm(x.total, c)),
+        has(x.toCome) ? h('div', { class: 'wallet-lines' }, h('div', { class: 'wallet-line', dataset: { k: 'toCome' } },
+          h('span', { class: 'muted' }, x.toCome > 0 ? 'ще мають передати в касу' : 'каса має віддати'), h('span', { class: 'mono' }, mm(Math.abs(x.toCome), c)))) : null);
+    };
+    const res = st && st.reserve ? Number(st.reserve.UAH) || 0 : 0;
+    const bd = st && st.blackDay ? st.blackDay : {};
+    return h('article', { class: 'wallet wallet-kasa', dataset: { who: 'kasa' } },
+      h('header', { class: 'wallet-head' }, NG.icon('wallet', { size: 'sm' }), h('span', null, 'Спільна каса')),
+      h('div', { class: 'wallet-curs' }, cur('UAH'), cur('USD')),
+      st ? h('div', { class: 'wallet-note muted' }, `Резерв ${U.money(res, 'UAH')} · чорний день ${U.money(Number(bd.UAH) || 0, 'UAH')}` + (Number(bd.USD) ? `, ${U.money(Number(bd.USD), 'USD')}` : '') + ' — зі стартових залишків') : null);
+  }
+
+  // ---------- Хто кому винен (16.5) ----------
+  function debtsBlock(s) {
+    if (!s.debts.length) return h('p', { class: 'muted fin-empty' }, 'Усі розрахунки закрито: ніхто нікому нічого не винен.');
+    return h('div', { class: 'debts', role: 'list' }, s.debts.map((d) => h('div', { class: 'debt', role: 'listitem', dataset: { from: d.from, to: d.to, cur: d.cur } },
+      h('span', { class: 'debt-who' }, d.from === 'kasa' ? NG.icon('wallet', { size: 'sm' }) : NG.ui.avatar(d.from, { size: 'sm' }),
+        h('span', null, `${who(d.from)[0].toUpperCase() + who(d.from).slice(1)} → ${FF().toName(d.to)}`)),
+      h('strong', { class: 'mono debt-sum' }, U.money(d.amount, d.cur)),
+      NG.ui.button({ label: 'Передав', size: 'sm', variant: 'primary', className: 'btn-transfer', onClick: () => FF().openTransfer(d) }))));
+  }
+
+  // ---------- Не розподілено (16.3) ----------
+  function freeBlock() {
+    const list = WL().undistributed();
+    if (!list.length) return h('p', { class: 'muted fin-empty' }, 'Немає: усі отримані гроші поділено.');
+    return h('div', { class: 'free-list', role: 'list' }, list.map((x) => {
+      const part = x.k === 'theory' ? ' · теорія' : x.k === 'empirics' ? ' · емпірика' : '';
+      const why = x.reason === 'nosplit' ? 'поділу немає — вкажи його в замовленні'
+        : x.left != null && x.left > 0 ? `чекаємо повної оплати: ще ${U.money(x.left, x.order.currency)}` : 'постав статус оплати «оплачено», щоб поділити';
+      return h('a', { class: 'free-row', role: 'listitem', href: '#/orders/' + x.order.id, dataset: { id: x.order.id } },
+        h('span', { class: 'free-main' }, h('span', { class: 'free-title' }, O().title(x.order) + part), h('span', { class: 'muted' }, why)),
+        h('span', { class: 'free-sum' }, NG.ui.avatar(x.holder, { size: 'sm', title: 'Гроші в ' + whoGen(x.holder) }), h('span', { class: 'mono' }, U.money(x.amount, x.cur)),
+          x.prepay ? h('span', { class: 'tag-prepay' }, 'передоплата') : null));
+    }));
+  }
+
+  // ---------- Рух грошей ----------
+  function orderLink(m) {
+    const o = m.orderId ? NG.store.get('orders', m.orderId) : null;
+    if (!o) return null;
+    const part = m.k === 'theory' ? ' · теорія' : m.k === 'empirics' ? ' · емпірика' : '';
+    return h('a', { href: '#/orders/' + o.id, class: 'move-order' }, O().title(o) + part);
+  }
+  function moveText(m) {
+    if (m.kind === 'start') {
+      const st = m.doc;
+      const c = (o) => ['UAH', 'USD'].filter((k) => Number((o || {})[k])).map((k) => U.money(Number(o[k]), k)).join(', ') || '0';
+      return `Марко ${c(st.cash && st.cash.marko)}, Назік ${c(st.cash && st.cash.nazik)}, каса ${c(st.kasa)}`;
+    }
+    if (m.kind === 'pay') {
+      const rate = m.rate ? ` (= ${U.money(m.eq, m.ocur)}, курс ${NG.rates.text(m.rate)})` : '';
+      return [orderLink(m), ` — ${U.money(m.amount, m.cur)}${rate}, гроші взяв ${who(m.holder)}${m.prepay ? ' · передоплата' : ''}`];
+    }
+    if (m.kind === 'split') {
+      const a = m.alloc;
+      const parts = ['marko', 'nazik', 'cash'].filter((k) => has(a[k])).map((k) => `${k === 'cash' ? 'каса' : who(k)} ${mm(a[k], m.cur)}`).join(', ');
+      return [orderLink(m), ` — з ${U.money(m.amount, m.cur)} у ${whoGen(m.holder)}: ${parts}`];
+    }
+    if (m.kind === 'refund') return [orderLink(m), ` — ${U.money(m.amount, m.cur)} ${m.why === 'error' ? '(помилка виконавця, 14.6)' : '(скасування)'}, віддав: ${who(m.from)}${m.note ? ' · ' + m.note : ''}`];
+    if (m.kind === 'transfer') return `${who(m.from)[0].toUpperCase() + who(m.from).slice(1)} → ${FF().toName(m.to)}: ${U.money(m.amount, m.cur)}${m.note ? ' · ' + m.note : ''}`;
+    return '';
+  }
+  async function undo(m) {
+    const ok = await NG.ui.confirm({ title: 'Скасувати «Передав»?', danger: true, confirmText: 'Скасувати запис', text: `${moveText(m)} (${U.dateShort(m.date)}). Борг повернеться; запис лишиться в історії бази.` });
+    if (ok) WL().undoTransfer(m.doc);
+  }
+  function movesBlock(draw) {
+    const all = WL().moves().slice().reverse().filter((m) => filter === 'all' || m.kind === filter || (filter === 'pay' && m.kind === 'start'));
+    const list = all.slice(0, shown);
+    const seg = h('div', { class: 'segmented move-filter', role: 'radiogroup', 'aria-label': 'Що показати' }, FILTERS.map((f) => h('button', {
+      type: 'button', role: 'radio', class: f.id === filter ? 'is-active' : '', dataset: { value: f.id }, 'aria-checked': f.id === filter ? 'true' : 'false',
+      onClick: () => { filter = f.id; shown = PAGE; draw(); }
+    }, f.label)));
+    let month = '';
+    const rows = [];
+    list.forEach((m) => {
+      const mo = String(m.date || '').slice(0, 7);
+      if (mo !== month) { month = mo; rows.push(h('div', { class: 'move-month' }, mo ? U.cap(new Date(mo + '-15T12:00:00Z').toLocaleDateString('uk-UA', { month: 'long', year: 'numeric', timeZone: 'UTC' })) : 'Без дати')); }
+      rows.push(h('div', { class: 'move', dataset: { kind: m.kind } },
+        h('span', { class: 'move-date mono' }, U.dateShort(m.date)),
+        h('span', { class: 'move-kind' }, KIND_LABEL[m.kind]),
+        h('span', { class: 'move-text' }, moveText(m)),
+        m.kind === 'transfer' ? h('button', { type: 'button', class: 'tag-x', title: 'Скасувати запис «Передав»', 'aria-label': 'Скасувати запис «Передав»', onClick: () => undo(m) }, NG.icon('x', { size: 'sm' })) : null));
+    });
+    return h('div', null, seg,
+      rows.length ? h('div', { class: 'moves' }, rows) : h('p', { class: 'muted fin-empty' }, 'Ще нічого немає.'),
+      all.length > shown ? NG.ui.button({ label: `Показати ще (${all.length - shown})`, size: 'sm', className: 'btn-quiet', onClick: () => { shown += PAGE; draw(); } }) : null);
+  }
+
+  // ---------- Сторінка ----------
+  function render(container) {
+    function draw() {
+      const ready = NG.store.loaded('orders') && NG.store.loaded(WL().COL);
+      const s = WL().summary();
+      const st = WL().startDoc();
+      NG.ui.mount(container, h('div', { class: 'finance' },
+        h('header', { class: 'page-head finance-head' },
+          h('div', null, h('h1', { class: 'page-title' }, 'Фінанси'), h('p', { class: 'page-sub' }, 'Готівка й розрахунки: у кого які гроші і хто кому винен. Гривні й долари — окремо.')),
+          h('div', { class: 'finance-actions' },
+            NG.ui.button({ label: 'Записати передачу', icon: 'arrow', className: 'btn-quiet btn-new-transfer', onClick: () => FF().openTransfer() }),
+            NG.ui.button({ label: 'Стартові залишки', icon: 'pencil', className: 'btn-start', onClick: () => FF().openStart() }))),
+        !st && ready ? h('div', { class: 'callout callout-start' }, NG.icon('info', { size: 'sm' }),
+          h('span', { class: 'callout-text' }, 'Стартові залишки ще не внесено: один раз впиши, скільки готівки зараз у кожного й чия вона, у касі, резерві й чорному дні, і хто кому винен.'),
+          h('span', { class: 'callout-actions' }, NG.ui.button({ label: 'Внести', size: 'sm', variant: 'primary', onClick: () => FF().openStart() }))) : null,
+        section('Гаманці', h('div', { class: 'wallets' }, personCard('marko', s), personCard('nazik', s), kasaCard(s)), { note: '16.1' }),
+        section('Хто кому винен', debtsBlock(s), { note: 'балансом, 16.5, 26.1', className: 'fsec-debts' }),
+        section('Не розподілено', freeBlock(), { note: 'поділ — після повної оплати, 16.3', className: 'fsec-free' }),
+        section('Рух грошей', movesBlock(draw), { className: 'fsec-moves' })));
+    }
+    draw();
+    const offs = ['orders', 'clients', WL().COL, 'settings'].map((n) => NG.store.on(n, draw));
+    return () => offs.forEach((f) => f());
+  }
+
+  NG.router.register('finance', { render });
+  NG.financeUi = { render };
+})(window.NG);

@@ -22,7 +22,11 @@
    Етап 3, крок 4: у «Гроші» — поділ CRM і як поділено, поділ вручну з поясненням
    (14, 1.5 — js/pages/order-split.js); у «Хто й коли» — хто виконує теорію й
    емпіріку (Е3-6) і хто зробив add-ons, якщо не виконавець.
-   Оновлено: 07.12.2026 · Етап 3, крок 4
+   Етап 3, крок 5: вікно оплати (хто взяв гроші, курс НБУ, передоплата), підказка
+   про суму оплат, «Розподіл грошей», передоплата, повернення клієнту й
+   скасування з оплатою за зроблене — js/pages/order-pay.js і order-refund.js
+   (16, 14.6, Е3-25…Е3-27).
+   Оновлено: 08.12.2026 · Етап 3, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -44,8 +48,11 @@ window.NG = window.NG || {};
     edit: () => 'змінив',
     status: () => 'змінив статус',
     'pay-status': (e) => 'змінив статус оплати' + (e.part ? ' ' + partName(e.part) : ''),
-    'payment-add': (e) => `записав оплату ${U.money(e.payment.amount, e.payment.currency)} від ${U.dateShort(e.payment.date)}` + (e.payment.part ? ` (${W().label(W().PARTS, e.payment.part).toLowerCase()})` : ''),
+    'payment-add': (e) => NG.orderPay.HIST['payment-add'](e),
     'payment-remove': (e) => `видалив запис оплати ${U.money(e.payment.amount, e.payment.currency)} від ${U.dateShort(e.payment.date)}` + (e.payment.part ? ` (${W().label(W().PARTS, e.payment.part).toLowerCase()})` : ''),
+    'refund-add': (e) => NG.orderPay.HIST['refund-add'](e),
+    'refund-remove': (e) => NG.orderPay.HIST['refund-remove'](e),
+    'cancel-cost': (e) => NG.orderPay.HIST['cancel-cost'](e),
     stage: (e) => {
       const c = (e.changes || [])[0] || {};
       const name = W().stageLabel(e.stage);
@@ -113,17 +120,20 @@ window.NG = window.NG || {};
       diff.push({ f: 'status', from: o.status, to });
     }
     if (to === 'cancelled') {
-      const r = await ask({
-        title: 'Скасувати замовлення?', confirm: 'Скасувати замовлення', danger: true, label: 'Коли скасували',
-        text: 'Скасоване замовлення піде в «Архів». Чи вже почали роботу — важливо для статусів клієнта, а з етапів 3–4 — для оплати зробленого й рейтингу.',
-        options: [{ id: 'before', label: 'до початку роботи' }, { id: 'after', label: 'після початку роботи' }]
-      });
+      // До / після початку роботи; після — оплата за зроблене (14.6, 26.11, Е3-25…Е3-27), js/pages/order-refund.js
+      const r = await NG.orderRefund.cancelAsk(o);
       if (!r) return;
-      const after = r.value === 'after';
+      const after = r.after;
       if (!same || after !== !!o.cancelledAfterStart) {
         changes.cancelledAfterStart = after;
         diff.push({ f: 'cancelledAfterStart', from: same ? !!o.cancelledAfterStart : null, to: after });
       }
+      const prev = o.cancelCost && o.cancelCost.v ? o.cancelCost.sum : null;
+      if (after) {
+        changes.cancelCost = r.cost;
+        if (prev !== r.cost.sum) diff.push({ f: 'cancelCost', from: prev, to: r.cost.sum });
+        if (r.cost.why) diff.push({ f: 'cancelWhy', from: (o.cancelCost && o.cancelCost.why) || '', to: r.cost.why });
+      } else if (o.cancelCost) { changes.cancelCost = null; diff.push({ f: 'cancelCost', from: prev, to: null }); }
     } else if (to === 'failed') {
       const r = await ask({
         title: 'Запит не відбувся?', confirm: 'Позначити «не відбулось»', label: 'Чому', note: 'Пояснення',
@@ -136,6 +146,7 @@ window.NG = window.NG || {};
       if (r.note !== (o.failNote || '')) { changes.failNote = r.note; diff.push({ f: 'failNote', from: o.failNote || '', to: r.note }); }
     }
     if (to !== 'cancelled' && o.cancelledAfterStart) changes.cancelledAfterStart = false;
+    if (to !== 'cancelled' && o.cancelCost) changes.cancelCost = null;
     if (to !== 'failed' && (o.failReason || o.failNote)) { changes.failReason = null; changes.failNote = ''; }
     if (!diff.length) return;
     NG.store.update('orders', o.id, changes, NG.store.entry('status', diff));
@@ -152,116 +163,11 @@ window.NG = window.NG || {};
       O().FLOW.map(item), h('div', { class: 'menu-sep', role: 'separator' }), O().SIDE.map(item)), { align: 'left', className: 'popover-status' });
   }
 
-  // ---------- Звірка оплат із «До сплати» (поза ТЗ, за згодою Марка) ----------
-  /**
-   * Що сказати про суму оплат: null — нічого; інакше { text, warn }.
-   * extra — нова оплата, яку ще записують (у вікні оплати); status — статус оплати, який обрано.
-   */
-  function payHint(o, extra, status, part) {
-    const pay = O().toPay(o, part);
-    if (pay == null) return null;
-    const cur = o.currency;
-    const list = (o.payments || []).filter((p) => !part || p.part === part).concat(extra ? [extra] : []);
-    if (!list.length) return null;
-    const got = O().round2(list.filter((p) => p.currency === cur).reduce((a, p) => a + (Number(p.amount) || 0), 0));
-    const other = list.some((p) => p.currency !== cur);
-    if (extra && extra.currency !== cur) return { text: 'Валюта не та, що в замовленні: звірити з «До сплати» CRM зможе на етапі 3 (курс НБУ).', warn: false };
-    if (!got && other) return { text: 'Оплата в іншій валюті: звірити з «До сплати» CRM зможе на етапі 3 (курс НБУ).', warn: false };
-    const diff = O().round2(pay - got);
-    const lead = extra ? `Разом з цією оплатою — ${U.money(got, cur)}` : `Оплачено ${U.money(got, cur)}`;
-    if (diff > 0) {
-      return status === 'paid'
-        ? { text: `${lead}, а до сплати ${U.money(pay, cur)}: бракує ${U.money(diff, cur)}, хоча статус «оплачено». Перевір суму.`, warn: true }
-        : { text: `${lead} з ${U.money(pay, cur)}: до сплати ще ${U.money(diff, cur)}.`, warn: false };
-    }
-    if (diff < 0) return { text: `${lead} — це на ${U.money(-diff, cur)} більше, ніж «До сплати» (${U.money(pay, cur)}). Перевір суму.`, warn: true };
-    return status === 'paid' ? { text: `${lead}: оплачено повністю.`, warn: false }
-      : { text: `${lead}: оплачено повністю — можна поставити статус «оплачено».`, warn: false };
-  }
-  function hintEl(x) {
-    return x ? h('div', { class: 'pay-hint' + (x.warn ? ' is-warn' : '') }, x.warn ? NG.icon('alert', { size: 'sm' }) : null, h('span', null, x.text)) : null;
-  }
-
-  // ---------- Оплата (К3-3) ----------
-  /** Статус оплати замовлення або частини (part — theory | empirics, 8.4). */
-  function setPayStatus(o, to, part) {
-    const from = O().payStatusOf(o, part);
-    if (to === from) return;
-    const f = part ? `parts.${part}.payStatus` : 'payStatus';
-    NG.store.update('orders', o.id, { [f]: to }, NG.store.entry('pay-status', [{ f, from, to }], part ? { part } : null));
-  }
-
-  function openPayment(o, part) {
-    const pay = O().toPay(o, part);
-    const amount = F.input({ name: 'payAmount', inputmode: 'decimal', placeholder: pay != null ? String(pay) : 'напр., 152', 'data-autofocus': '' });
-    const currency = F.segmented({ value: o.currency || 'USD', options: [{ id: 'USD', label: '$ долари' }, { id: 'UAH', label: 'грн гривні' }], label: 'Валюта', onChange: guess });
-    const date = F.input({ type: 'date', name: 'payDate', value: U.today() });
-    const status = F.segmented({ value: '', options: O().PAY.filter((x) => x.id !== 'unpaid'), label: 'Статус оплати', onChange: () => { if (toPaid) toPaid.hidden = status.value !== 'paid'; hint(); } });
-    // У повних пакетах замовлення «оплачено», коли оплачені обидві частини
-    const other = part ? (part === 'theory' ? 'empirics' : 'theory') : null;
-    const lastPart = !part || O().payStatusOf(o, other) === 'paid';
-    const hintBox = h('div', { class: 'pay-hint-box' });
-    function hint() {
-      const a = O().parseAmount(amount.value);
-      NG.ui.mount(hintBox, a == null || isNaN(a) || !(a > 0) ? null : hintEl(payHint(o, { amount: a, currency: currency.value, part }, status.value, part)));
-    }
-    const fA = F.field({ label: 'Сума', control: amount, required: true });
-    const fD = F.field({ label: 'Дата оплати', control: date, required: true });
-    const fS = F.field({ label: 'Статус оплати після цього', control: status, required: true, hint: 'CRM підказує за сумою; перевір.' });
-    const toPaid = o.status === 'submitted' && lastPart ? F.checkbox({ label: 'Перевести замовлення в статус «оплачено»', checked: true }) : null;
-    function guess() {
-      const a = O().parseAmount(amount.value);
-      if (a == null || isNaN(a)) return;
-      const cur = currency.value;
-      const sum = O().round2((O().paidSum(o, part)[cur] || 0) + a);
-      status.value = pay != null && cur === o.currency && sum >= pay ? 'paid' : 'partial';
-      if (toPaid) toPaid.hidden = status.value !== 'paid';
-      hint();
-    }
-    amount.addEventListener('input', () => { guess(); hint(); });
-    if (toPaid) toPaid.hidden = true;
-    const save = () => {
-      [fA, fD, fS].forEach((f) => f.setError(''));
-      const a = O().parseAmount(amount.value);
-      if (a == null || isNaN(a) || !(a > 0)) { fA.setError('Сума — число більше за 0, напр., 152 або 152,50.'); return; }
-      if (!date.value) { fD.setError('Вкажи дату оплати.'); return; }
-      if (!status.value) { fS.setError('Обери статус оплати.'); return; }
-      const me = NG.session.state.person;
-      const p = Object.assign({ id: U.uid(), amount: a, currency: currency.value, date: date.value, by: me, at: new Date().toISOString() }, part ? { part } : {});
-      const changes = {};
-      const diff = [];
-      const f = part ? `parts.${part}.payStatus` : 'payStatus';
-      const from = O().payStatusOf(o, part);
-      if (status.value !== from) { changes[f] = status.value; diff.push({ f, from, to: status.value }); }
-      if (toPaid && status.value === 'paid' && toPaid.input.checked) {
-        changes.status = 'paid'; changes.statusAt = p.at;
-        diff.push({ f: 'status', from: o.status, to: 'paid' });
-      }
-      NG.store.update('orders', o.id, changes, NG.store.entry('payment-add', diff.length ? diff : null, { payment: Object.assign({ amount: p.amount, currency: p.currency, date: p.date }, part ? { part } : {}) }), { union: { payments: [p] } });
-      m.close();
-      NG.ui.toast('Оплату записано.');
-    };
-    const m = NG.ui.modal({
-      title: part ? 'Записати оплату ' + partName(part) : 'Записати оплату', className: 'modal-form modal-narrow',
-      text: pay != null ? `До сплати — ${U.money(pay, o.currency)}. Хто взяв гроші, курс НБУ й поділ — на етапі 3.` : 'Хто взяв гроші, курс НБУ й поділ — на етапі 3.',
-      body: h('form', { class: 'form', novalidate: true, onSubmit: (e) => { e.preventDefault(); save(); } },
-        h('div', { class: 'form-grid' }, fA.el, F.field({ label: 'Валюта', control: currency }).el, fD.el), hintBox, fS.el, toPaid,
-        h('button', { type: 'submit', hidden: true, tabIndex: -1 })),
-      footer: [NG.ui.button({ label: 'Скасувати', onClick: () => m.close() }), NG.ui.button({ label: 'Записати', variant: 'primary', onClick: save })]
-    });
-    amount.focus();
-  }
-
-  async function removePayment(o, p) {
-    const ok = await NG.ui.confirm({
-      title: 'Видалити запис оплати?', danger: true, confirmText: 'Видалити',
-      text: `${U.money(p.amount, p.currency)} від ${U.dateShort(p.date)}. Запис про це лишиться в історії змін; статус оплати зміни сам, якщо треба.`
-    });
-    if (!ok) return;
-    const cur = NG.store.get('orders', o.id) || o;
-    NG.store.update('orders', o.id, { payments: (cur.payments || []).filter((x) => x.id !== p.id) },
-      NG.store.entry('payment-remove', null, { payment: Object.assign({ amount: p.amount, currency: p.currency, date: p.date }, p.part ? { part: p.part } : {}) }));
-  }
+  // ---------- Оплати (К3-3): вікно, підказка, статус оплати — js/pages/order-pay.js (етап 3, крок 5) ----------
+  const openPayment = (o, part, opts) => NG.orderPay.openPayment(o, part, opts);
+  const setPayStatus = (o, to, part) => NG.orderPay.setPayStatus(o, to, part);
+  const hintEl = (x) => NG.orderPay.hintEl(x);
+  const payHint = (o, extra, status, part) => NG.orderPay.payHint(o, extra, status, part);
 
   // ---------- Блоки ----------
   /** Як CRM порахувала ціну (знімок calc) і ціна вручну з поясненням (крок 3). */
@@ -299,14 +205,13 @@ window.NG = window.NG || {};
       part ? null : NG.splitUi.manual(o, kv),
       (() => { const r = kv('Статус оплати', F.segmented({ value: st, options: O().PAY, label: part ? 'Статус оплати ' + partName(part) : 'Статус оплати', onChange: (v) => setPayStatus(NG.store.get('orders', o.id) || o, v, part) })); r.classList.add('kv-stack'); return r; })(),
       kv('Оплати', h('div', { class: 'pay-list' },
-        payments.length ? payments.map((p) => h('div', { class: 'pay-row' },
-          h('span', { class: 'mono pay-amount' }, U.money(p.amount, p.currency)),
-          h('span', { class: 'muted' }, U.dateShort(p.date)),
-          NG.dict.people[p.by] ? h('span', { class: 'pay-by' }, NG.ui.avatar(p.by, { size: 'sm' })) : null,
-          h('button', { type: 'button', class: 'tag-x', 'aria-label': 'Видалити запис оплати', title: 'Видалити запис оплати', onClick: () => removePayment(o, p) }, NG.icon('x', { size: 'sm' })))) : h('span', { class: 'muted' }, 'ще немає'),
+        payments.length ? payments.map((p) => NG.orderPay.payRow(o, p)) : h('span', { class: 'muted' }, 'ще немає'),
         payments.length ? h('div', { class: 'pay-total muted' }, 'Разом: ' + [paid.USD ? U.money(paid.USD, 'USD') : '', paid.UAH ? U.money(paid.UAH, 'UAH') : ''].filter(Boolean).join(' · ')) : null,
         hintEl(payHint(o, null, st, part)),
-        payBtn))
+        h('div', { class: 'pay-actions' }, payBtn, part ? null : NG.orderRefund.refundButton(o)))),
+      NG.orderPay.rows(o, part || '', kv),
+      part ? null : NG.orderPay.prepayRow(o, kv),
+      part ? null : NG.orderRefund.refundRows(o, kv)
     ];
   }
 
@@ -339,7 +244,11 @@ window.NG = window.NG || {};
         kv('До сплати разом', pay != null ? h('strong', { class: 'mono topay-val' }, U.money(pay, cur)) : null),
         kv('Оплачено разом', paid.USD || paid.UAH ? [paid.USD ? U.money(paid.USD, 'USD') : '', paid.UAH ? U.money(paid.UAH, 'UAH') : ''].filter(Boolean).join(' · ') : null, 'ще нічого'),
         kv('Статус оплати', h('span', { class: 'order-pay order-pay-' + st }, O().label(O().PAY, st))),
-        NG.splitUi.manual(o, kv)),
+        NG.splitUi.manual(o, kv),
+        NG.orderPay.prepayRow(o, kv),
+        NG.orderRefund.refundRows(o, kv),
+        loose.length ? NG.orderPay.rows(o, '', kv) : null,
+        NG.orderRefund.refundButton(o) ? kv('Повернення клієнту', NG.orderRefund.refundButton(o)) : null),
       loose.length ? h('div', { class: 'warn-line' }, 'Є оплати без частини (записані до вибору повного пакета): ' + loose.map((p) => U.money(p.amount, p.currency)).join(', ') + '.') : null,
       h('div', { class: 'parts-grid' }, partBlock(o, 'theory'), partBlock(o, 'empirics'))),
     { note: 'дві частини (8.4)' });
@@ -420,7 +329,7 @@ window.NG = window.NG || {};
           h('div', { class: 'client-col-main' },
             money(o), NG.orderTerm.variantsBlock(o), NG.orderWork.work(o), NG.orderWork.stages(o), NG.orderWaits.block(o), NG.orderWork.respondents(o),
             NG.tasksUi.linkedBlock('order', o.id, { orderId: o.id, tag: 'order' }),
-            section('Історія змін', NG.history.block(o, { fields: NG.orderForm.HIST_FIELDS, types: HIST_TYPES }), { className: 'csec-history' })),
+            section('Історія змін', NG.history.block(o, { fields: Object.assign({}, NG.orderForm.HIST_FIELDS, NG.orderPay.HIST_FIELDS), types: HIST_TYPES }), { className: 'csec-history' })),
           h('div', { class: 'client-col-side' }, side(o, c)))));
     }
 

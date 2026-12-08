@@ -8,7 +8,11 @@
    Етап 2, крок 2: у «Замовленнях» — колонка «Чекаємо від клієнта» (4.5).
    Таблиця — лише для перегляду: зміни в ній у CRM не потрапляють (24.7).
    Тут лише вміст таблиці (Sheets API: spreadsheets.create), без запитів.
-   Оновлено: 05.12.2026 · Етап 2, крок 2
+   Етап 3, крок 5: вкладка «Фінанси» (24.2) — рух грошей (оплати з тим, хто
+   взяв гроші, і курсом НБУ; поділ після повної оплати; повернення клієнтам;
+   «Передав»; стартові залишки), а внизу — гаманці й «Хто кому винен» на
+   момент копії (16.1, 16.5). У «Замовленнях» — «Хто взяв гроші».
+   Оновлено: 08.12.2026 · Етап 3, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -56,6 +60,7 @@ window.NG = window.NG || {};
       ['До сплати', (o) => num(O().toPay(o))],
       ['Статус оплати', (o) => O().label(O().PAY, O().payStatusOf(o))],
       ['Оплачено', (o) => moneyText(O().paidSum(o))],
+      ['Хто взяв гроші', (o) => Array.from(new Set((o.payments || []).map((p) => person(NG.payments.takerOf(p, o))))).join(', ')],
       ['Поділ: Марко / Назік / каса', (o) => (W().isTwoPart(o)
         ? W().PARTS.map((p) => { const t = splitText(W().partOf(o, p.id)); return t ? `${p.label.toLowerCase()}: ${t}` : ''; }).filter(Boolean).join('; ')
         : splitText(o))],
@@ -139,6 +144,49 @@ window.NG = window.NG || {};
     ];
   }
 
+  // ---------- Фінанси (16, 24.2) ----------
+  const KIND = { start: 'Стартові залишки', pay: 'Оплата', split: 'Поділ після оплати', refund: 'Повернення клієнту', transfer: 'Передав' };
+  const who = (p) => (p === 'kasa' ? 'каса' : person(p));
+  function financeRows(dump, clients, orders) {
+    const mv = NG.wallets.moves({ orders: dump.data.orders || [], money: dump.data.money || [] });
+    const work = (m) => { const o = orders.get(m.orderId); return o ? W().workLabel(o) + (m.k === 'theory' ? ' · теорія' : m.k === 'empirics' ? ' · емпірика' : '') : ''; };
+    const client = (m) => { const o = orders.get(m.orderId); const c = o ? clients.get(o.clientId) : null; return c ? C().fullName(c) : ''; };
+    const rows = mv.slice().reverse().map((m) => ({
+      date: U.dateShort(m.date), kind: KIND[m.kind] || m.kind, work: work(m), client: client(m), cur: m.cur || '',
+      amount: m.kind === 'refund' ? -m.amount : m.kind === 'start' ? null : m.amount,
+      rate: m.rate || null, eq: m.kind === 'pay' && m.rate ? m.eq : null,
+      from: m.kind === 'pay' ? who(m.holder) : m.kind === 'split' ? who(m.holder) : m.kind === 'refund' || m.kind === 'transfer' ? who(m.from) : '',
+      to: m.kind === 'transfer' ? who(m.to) : '',
+      marko: m.alloc ? m.alloc.marko : null, nazik: m.alloc ? m.alloc.nazik : null, cash: m.alloc ? m.alloc.cash : null,
+      note: [m.prepay ? 'передоплата' : '', m.kind === 'refund' ? (m.why === 'error' ? 'помилка виконавця' : 'скасування') : '', m.note || '',
+        m.kind === 'start' ? startText(m.doc) : ''].filter(Boolean).join(' · ')
+    }));
+    // Підсумок на момент копії: гаманці й «Хто кому винен»
+    const s = NG.wallets.summary(mv);
+    rows.push({});
+    ['UAH', 'USD'].forEach((cur) => {
+      ['marko', 'nazik'].forEach((p) => {
+        const x = s[cur][p];
+        rows.push({ date: U.dateShort(dump.day || U.today()), kind: 'Гаманець: у ' + (p === 'marko' ? 'Марка' : 'Назіка'), cur, amount: x.total,
+          marko: p === 'marko' ? x.own : x.partner, nazik: p === 'nazik' ? x.own : x.partner, cash: x.kasa, note: x.free ? 'не розподілено: ' + U.num(x.free) : '' });
+      });
+      rows.push({ date: U.dateShort(dump.day || U.today()), kind: 'Гаманець: каса', cur, amount: s[cur].kasa.total, cash: s[cur].kasa.total, note: s[cur].kasa.toCome ? 'ще мають передати в касу: ' + U.num(s[cur].kasa.toCome) : '' });
+    });
+    s.debts.forEach((d) => rows.push({ date: U.dateShort(dump.day || U.today()), kind: 'Хто кому винен', cur: d.cur, amount: d.amount, from: who(d.from), to: who(d.to) }));
+    return rows;
+  }
+  function startText(st) {
+    if (!st) return '';
+    const c = (o) => ['UAH', 'USD'].filter((k) => Number((o || {})[k])).map((k) => U.money(Number(o[k]), k)).join(', ') || '0';
+    return `готівка: Марко ${c(st.cash && st.cash.marko)}, Назік ${c(st.cash && st.cash.nazik)}, каса ${c(st.kasa)}; резерв ${c(st.reserve)}; чорний день ${c(st.blackDay)}`;
+  }
+  const financeCols = [
+    ['Дата', (r) => r.date || ''], ['Подія', (r) => r.kind || ''], ['Замовлення', (r) => r.work || ''], ['Клієнт', (r) => r.client || ''],
+    ['Валюта', (r) => r.cur || ''], ['Сума', (r) => num(r.amount)], ['Курс НБУ', (r) => num(r.rate)], ['У валюті замовлення', (r) => num(r.eq)],
+    ['Хто взяв / від кого', (r) => r.from || ''], ['Кому', (r) => r.to || ''],
+    ['Марко', (r) => num(r.marko)], ['Назік', (r) => num(r.nazik)], ['Каса', (r) => num(r.cash)], ['Примітка', (r) => r.note || '']
+  ];
+
   // ---------- Клітинки ----------
   function cell(v, bold) {
     const c = {};
@@ -170,7 +218,8 @@ window.NG = window.NG || {};
       sheets: [
         tab('Замовлення', orderCols(clients), orders),
         tab('Клієнти', clientCols(byClient, clients, dump.day || U.today()), clientsArr),
-        tab('Задачі', taskCols(clients, new Map(orders.map((o) => [o.id, o]))), tasks)
+        tab('Задачі', taskCols(clients, new Map(orders.map((o) => [o.id, o]))), tasks),
+        tab('Фінанси', financeCols, financeRows(dump, clients, new Map(orders.map((o) => [o.id, o]))))
       ]
     };
   }

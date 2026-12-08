@@ -24,8 +24,13 @@
    Етап 3, крок 4: поділ доходу (js/price/split.js, js/orders/form-split.js,
    js/orders/form-hist.js, js/pages/order-split.js, Налаштування → «Поділ») —
    теж у цій перевірці.
+   Етап 3, крок 5: готівка й розрахунки — курс НБУ (js/money/rates.js), гроші
+   замовлення (js/money/order.js), гаманці (js/money/wallets.js), вікна оплати
+   (js/pages/order-pay.js), повернення й скасування (js/pages/order-refund.js), розділ «Фінанси»
+   (js/pages/finance.js, finance-forms.js); спільні дані — ще й колекція money
+   (стартові залишки, «Передав»).
    Підключається останнім.
-   Оновлено: 07.12.2026 · Етап 3, крок 4
+   Оновлено: 08.12.2026 · Етап 3, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -43,9 +48,9 @@ window.NG = window.NG || {};
   // має збігатися з номером у js/pwa.js, і всі частини CRM мають бути на місці.
   const PARTS = ['utils', 'icon', 'logo', 'ui', 'dict', 'fb', 'session', 'store', 'history', 'form', 'look', 'router',
     'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderPrice', 'orderSplit', 'orderWorkForm', 'orderHist', 'orderForm', 'waits', 'urgent',
-    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'split', 'startContent',
+    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'split', 'startContent', 'rates', 'payments', 'wallets',
     'notify', 'alerts', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
-    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderCard', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings'];
+    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderPay', 'orderRefund', 'orderCard', 'financeForms', 'financeUi', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings'];
   const RELOAD_KEY = 'ng.mixedReload';
 
   function mismatch() {
@@ -101,7 +106,7 @@ window.NG = window.NG || {};
   function startData() {
     if (dataOn) return;
     dataOn = true;
-    ['clients', 'orders', 'tasks', 'notifications', 'settings'].forEach((name) => NG.store.open(name).catch((e) => console.error(name, e)));
+    ['clients', 'orders', 'tasks', 'notifications', 'settings', 'money'].forEach((name) => NG.store.open(name).catch((e) => console.error(name, e)));
     NG.trash.init();
     NG.backup.start();
     NG.alerts.start();

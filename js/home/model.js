@@ -24,7 +24,9 @@
    Етап 3, крок 2: блок «Сезон запису» (4.7) готовий — стає одразу після
      «Тижня» (рішення Е3-1), розрахунки — js/price/period.js; у «Чекаємо від
      клієнтів» — ще й тема й методичка замовлень із раннім записом (4.5, 13.2а).
-   Оновлено: 07.12.2026 · Етап 3, крок 2
+   Етап 3, крок 5: «Не оплачено» — оплати в іншій валюті рахуються за курсом
+     дня оплати (16.2, js/money/order.js).
+   Оновлено: 08.12.2026 · Етап 3, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -180,7 +182,8 @@ window.NG = window.NG || {};
         const st = O().payStatusOf(o, part || undefined);
         if (st === 'paid') return;
         const pay = O().toPay(o, part || undefined);
-        const paid = O().paidSum(o, part || undefined)[o.currency] || 0;
+        // Оплати в іншій валюті — за курсом дня оплати (16.2, етап 3, крок 5)
+        const paid = NG.payments.paidEq(o, part || undefined);
         const left = pay == null ? null : Math.max(0, O().round2(pay - paid));
         const days = day ? Math.max(0, U.daysBetween(day, today)) : null;
         items.push({ order: o, part: part || null, day: day || '', days, late: days != null && days >= 2, status: st, left, currency: o.currency === 'UAH' ? 'UAH' : 'USD' });

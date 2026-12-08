@@ -10,7 +10,11 @@
    замовлень, і «+ Задача» (рішення етапу 2, п. 9 — А).
    Етап 2, крок 3: дата переходу курсу — з Налаштувань → «Нагадування»
    (рішення Е2-12); в історії — день, коли CRM перевела курс.
-   Оновлено: 05.12.2026 · Етап 2, крок 3
+   Етап 3, крок 5: чому проблемний — «затримки чи конфлікт» / «не оплатив
+   попередню роботу» (для передоплати 16.9, рішення Е3-13): у вікні «Позначити»
+   (необов’язково) і в блоці «Чому проблемний»; для особистих клієнтів Марка —
+   ні (1.9).
+   Оновлено: 08.12.2026 · Етап 3, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -30,7 +34,8 @@ window.NG = window.NG || {};
   const HIST_TYPES = {
     create: () => 'створив картку',
     edit: () => 'змінив',
-    'problem-set': () => 'позначив «проблемний»',
+    'problem-set': (e) => 'позначив «проблемний»' + (e.kind ? ` (${kindLabel(e.kind)})` : ''),
+    'problem-kind': () => 'обрав, чому «проблемний» (для передоплати, 16.9)',
     'problem-unset': () => 'зняв «проблемний»',
     'course-auto': (e) => `перевів на наступний курс · ${onDay(e)}, ${e.year}`,
     'course-skip': (e) => `не перевів: стояла галочка «Не переводити» · ${onDay(e)}, ${e.year}`,
@@ -65,21 +70,27 @@ window.NG = window.NG || {};
   }
 
   // ---------- «Проблемний» (9.4) ----------
+  // Чому проблемний — для передоплати (16.9, рішення Е3-13): необов’язково, можна обрати й пізніше
+  const KINDS = () => NG.payments.PREPAY_WHY;
+  const kindLabel = (k) => (KINDS().find((x) => x.id === k) || {}).label || '';
+
   function askReason(o) {
     return new Promise((resolve) => {
       const ta = NG.form.textarea({ rows: 3, maxlength: 1000, 'data-autofocus': '' });
       const f = NG.form.field({ label: 'Причина', control: ta, required: true });
+      const kind = o.kind ? NG.form.segmented({ value: '', options: KINDS(), label: 'Чому проблемний — для передоплати' }) : null;
+      const fK = kind ? NG.form.field({ label: 'Для передоплати (16.9)', control: kind, hint: 'Від цього залежить розмір передоплати. Можна обрати й пізніше — у блоці «Чому проблемний».' }) : null;
       let result = null;
       const ok = NG.ui.button({
         label: o.confirm, variant: o.danger ? 'danger' : 'primary', onClick: () => {
           const r = ta.value.trim();
           if (!r) { f.setError('Напиши причину.'); return; }
-          result = r;
+          result = kind ? { reason: r, kind: kind.value || '' } : r;
           m.close();
         }
       });
       const m = NG.ui.modal({
-        title: o.title, text: o.text, body: h('div', { class: 'form' }, f.el),
+        title: o.title, text: o.text, body: h('div', { class: 'form' }, f.el, fK ? fK.el : null),
         footer: [NG.ui.button({ label: 'Скасувати', onClick: () => m.close() }), ok],
         onClose: () => resolve(result)
       });
@@ -88,14 +99,23 @@ window.NG = window.NG || {};
   }
 
   async function setProblem(c) {
-    const reason = await askReason({
-      title: 'Позначити «проблемний»?', confirm: 'Позначити', danger: true,
+    const r = await askReason({
+      title: 'Позначити «проблемний»?', confirm: 'Позначити', danger: true, kind: !c.personal,
       text: `${C().fullName(c)}. Позначку видно в картці й у списку; знімається вона лише вручну.`
     });
-    if (!reason) return;
+    if (!r) return;
+    const reason = typeof r === 'string' ? r : r.reason;
+    const kind = typeof r === 'string' ? '' : r.kind;
     const by = NG.session.state.person;
     const at = new Date().toISOString();
-    NG.store.update('clients', c.id, { problem: { reason, by, at } }, NG.store.entry('problem-set', null, { reason }));
+    NG.store.update('clients', c.id, { problem: Object.assign({ reason, by, at }, kind ? { kind } : {}) }, NG.store.entry('problem-set', null, Object.assign({ reason }, kind ? { kind } : {})));
+  }
+
+  /** Обрати чи змінити, чому проблемний (для передоплати, Е3-13). */
+  function setKind(c, kind) {
+    const from = (c.problem && c.problem.kind) || '';
+    if (!c.problem || kind === from) return;
+    NG.store.update('clients', c.id, { 'problem.kind': kind }, NG.store.entry('problem-kind', [{ f: 'problemKind', from, to: kind }]));
   }
 
   async function unsetProblem(c) {
@@ -109,10 +129,12 @@ window.NG = window.NG || {};
 
   function problemBlock(c) {
     const p = c.problem;
+    const kind = c.personal ? null : NG.form.segmented({ value: p.kind || '', options: KINDS(), label: 'Чому проблемний — для передоплати', onChange: (v) => setKind(NG.store.get('clients', c.id) || c, v) });
     return h('section', { class: 'problem-block', id: 'problem' },
       h('div', { class: 'problem-head' }, NG.icon('alert', { size: 'sm' }), h('h2', { class: 'csec-title' }, 'Чому проблемний')),
       kv('Причина', p.reason),
       kv('Поставив', personLine(p.by, p.at)),
+      kind ? (() => { const r = kv('Для передоплати', h('div', null, kind, h('div', { class: 'field-hint' }, p.kind ? 'Передоплату CRM рахує за таблицею 16.9.' : 'Обери — від цього залежить розмір передоплати (16.9).'))); r.classList.add('kv-stack'); return r; })() : null,
       kv('Події з журналу рейтингу', null, 'З’являться на етапі 4 разом із рейтингом класності.'),
       h('div', { class: 'problem-actions' }, NG.ui.button({ label: 'Зняти «проблемний»', size: 'sm', onClick: () => unsetProblem(c) })));
   }
@@ -218,7 +240,7 @@ window.NG = window.NG || {};
           h('div', { class: 'client-col-main' },
             orders(c, s),
             NG.tasksUi.linkedBlock('client', c.id, { clientId: c.id }),
-            section('Історія змін', NG.history.block(c, { fields: NG.clientForm.HIST_FIELDS, types: HIST_TYPES }), { className: 'csec-history' })),
+            section('Історія змін', NG.history.block(c, { fields: Object.assign({}, NG.clientForm.HIST_FIELDS, { problemKind: { label: 'Чому проблемний (для передоплати)', fmt: (v) => kindLabel(v) || '—' } }), types: HIST_TYPES }), { className: 'csec-history' })),
           h('div', { class: 'client-col-side' },
             contacts(c), study(c), origin(c),
             section('Попередній досвід', h('p', { class: 'prewrap' + (c.experience ? '' : ' muted') }, c.experience || '—')),
