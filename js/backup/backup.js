@@ -29,7 +29,11 @@
    • Етап 3, крок 5: у технічному файлі — ще й колекція money (стартові
      залишки, «Передав»); у Таблиці — вкладка «Фінанси» (24.2): рух грошей
      і гаманці (js/backup/sheet.js).
-   Оновлено: 08.12.2026 · Етап 3, крок 5
+   • Етап 3, крок 6: у технічному файлі — ще й колекція expenses (витрати);
+     у Таблиці — вкладка «Витрати» (24.2). Фото чеків — окремо, у папці
+     «NewGen CRM» → «Чеки» (subFolder, js/money/receipts.js; після щоденної
+     копії CRM переносить туди фото, що чекають).
+   Оновлено: 08.12.2026 · Етап 3, крок 6
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -51,8 +55,9 @@ window.NG = window.NG || {};
   // Що потрапляє в копію й відновлюється (задачі — з етапу 2; фінанси тощо — з наступних етапів)
   const COLLECTIONS = ['clients', 'orders', 'tasks'];
   // Лише в технічному файлі, без кошика й без лічильників (етап 3, крок 1; money — крок 5:
-  // стартові залишки й «Передав»; у Таблиці — вкладка «Фінанси», js/backup/sheet.js)
-  const EXTRA = ['settings', 'money'];
+  // стартові залишки й «Передав»; у Таблиці — вкладка «Фінанси», js/backup/sheet.js;
+  // expenses — крок 6: витрати, у Таблиці — вкладка «Витрати»)
+  const EXTRA = ['settings', 'money', 'expenses'];
 
   const meta = { backup: {}, sync: {} };
   let metaReady = false;
@@ -120,6 +125,18 @@ window.NG = window.NG || {};
     await saveMeta('backup', { rootId, folderId });
     meta.backup = Object.assign({}, meta.backup, { rootId, folderId });
     return folderId;
+  }
+  /** Інша папка в «NewGen CRM» (напр., «Чеки» — етап 3, крок 6); створюється, якщо її немає. Номер — у meta/backup (<tag>Id). */
+  async function subFolder(tag, name) {
+    const key = tag + 'Id';
+    let rootId = B().rootId;
+    let id = B()[key];
+    if (await folderOk(id)) return id;
+    if (!(await folderOk(rootId))) rootId = (await findFolder('root')) || (await createFolder(ROOT_NAME, 'root'));
+    id = (await findFolder(tag, rootId)) || (await createFolder(name, tag, rootId));
+    await saveMeta('backup', { rootId, [key]: id });
+    meta.backup = Object.assign({}, meta.backup, { rootId, [key]: id });
+    return id;
   }
 
   // ---------- Список копій ----------
@@ -248,6 +265,7 @@ window.NG = window.NG || {};
           lastDay: r.day, lastAt: r.madeAt, lastBy: me(), lastCounts: r.counts, lastJsonId: r.jsonId, lastSheetId: r.sheetId, running: null
         });
         if (o.manual) NG.ui.toast('Копію збережено на Google Диск', { type: 'success' });
+        if (NG.receipts) NG.receipts.flush(); // фото чеків, що чекають, — у «Чеки» (етап 3, крок 6)
         return true;
       } catch (e) {
         console.warn('копія', e);
@@ -420,7 +438,7 @@ window.NG = window.NG || {};
   NG.backup = {
     APP, FORMAT, KEEP, COLLECTIONS, EXTRA, ROOT_NAME, FOLDER_NAME,
     start, status, connectedHere, doneToday, connect, ensureAccess, copyNow, disconnectHere, run, makeCopy,
-    listCopies, ensureFolders, countsOf, buildDump, saveMeta, hold, mountBanner, tick,
+    listCopies, ensureFolders, subFolder, countsOf, buildDump, saveMeta, hold, mountBanner, tick,
     get meta() { return meta; }, get running() { return !!running; }, get lastError() { return lastError; }, get ready() { return metaReady; }
   };
 })(window.NG);

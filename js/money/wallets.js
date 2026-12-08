@@ -12,16 +12,20 @@
      помилку виконавця — з каси, 14.6);
    • колекція money: стартові залишки (запис start — вікно «Стартові
      залишки», рішення Е3-2) і «Передав» (type transfer: from, to, amount,
-     currency, date, note).
+     currency, date, note);
+   • витрати (етап 3, крок 6, js/money/expenses.js): з каси — гроші каси
+     (заплатив Марко чи Назік — каса винна йому), прямі — гроші того, хто
+     заплатив; вони повертаються йому з оплати замовлення, коли її ділять
+     (14.6, 16.4); особисті гаманців не змінюють.
    Усередині — таблиця «у кого гроші (holder) → чиї вони (owner)»: holder —
    marko | nazik | kasa, owner — marko | nazik | kasa | free (не розподілено).
    Розрахунки між Марком і Назіком — балансом (26.1): зустрічні борги
    взаємно гасяться, видно лише різницю.
    Каса, резерв і чорний день — окремі (15.3, 16.6): резерв і чорний день
-   зі стартових залишків показуються тут лише для довідки; рух каси,
-   витрати й закриття місяця — кроки 6–7.
-   Етап 3, крок 5 (новий файл).
-   Оновлено: 08.12.2026 · Етап 3, крок 5
+   зі стартових залишків показуються тут лише для довідки; рух каси
+   і закриття місяця — крок 7.
+   Етап 3, крок 5 (новий файл); крок 6 — витрати, moves(…, until).
+   Оновлено: 08.12.2026 · Етап 3, крок 6
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -49,14 +53,15 @@ window.NG = window.NG || {};
 
   // ---------- Рух грошей ----------
   /**
-   * Усі рухи: [{ id, kind (start | pay | split | refund | transfer), date, at, by, cur, amount,
-   * orderId, k, holder, from, to, why, rate, eq, prepay, alloc, deltas [{ holder, owner, cur, amount }] }].
-   * data — { orders, money } (за замовчуванням — з бази на пристрої).
+   * Усі рухи: [{ id, kind (start | pay | split | refund | expense | transfer), date, at, by, cur, amount,
+   * orderId, k, holder, from, to, why, rate, eq, prepay, alloc, back, cat, deltas [{ holder, owner, cur, amount }] }].
+   * data — { orders, money, expenses } (за замовчуванням — з бази на пристрої); until — лише до цього дня (РРРР-ММ-ДД).
    */
-  function moves(dataIn) {
+  function moves(dataIn, until) {
     const data = dataIn || {};
     const orders = (data.orders || NG.store.list('orders')).filter((o) => o && !o.deletedAt);
     const money = (data.money || NG.store.list(COL)).filter((x) => x && !x.deletedAt);
+    const exps = NG.expenses ? NG.expenses.all(data.expenses || undefined) : [];
     const out = [];
     const st = startDoc(money);
     if (st) {
@@ -94,14 +99,25 @@ window.NG = window.NG || {};
           k: r.part || '', from, why: r.why, note: r.note || '', deltas: [{ holder: from, owner, cur: r.currency, amount: -n0(r.amount) }]
         });
       });
-      PM().allocation(o).forEach((b) => {
+      PM().allocation(o, data.expenses ? exps : undefined).forEach((b) => {
         if (b.reason) return;
         const day = splitDay(o, b.k);
         b.groups.forEach((g) => {
           const deltas = [{ holder: g.holder, owner: 'free', cur: g.cur, amount: -g.amount }];
           ['marko', 'nazik', 'cash'].forEach((key) => { const v = n0(g.alloc[key]); if (v) deltas.push({ holder: g.holder, owner: key === 'cash' ? 'kasa' : key, cur: g.cur, amount: v }); });
-          out.push({ id: `s-${o.id}-${b.k || 'all'}-${g.holder}-${g.cur}`, kind: 'split', date: day, at: '', by: '', cur: g.cur, amount: g.amount, orderId: o.id, k: b.k, holder: g.holder, alloc: g.alloc, deltas });
+          // прямі витрати (14.6): тому, хто заплатив, — з цих грошей
+          if (g.back) ['marko', 'nazik', 'kasa'].forEach((key) => { const v = n0(g.back[key]); if (v) deltas.push({ holder: g.holder, owner: key, cur: g.cur, amount: v }); });
+          out.push({ id: `s-${o.id}-${b.k || 'all'}-${g.holder}-${g.cur}`, kind: 'split', date: day, at: '', by: '', cur: g.cur, amount: g.amount, orderId: o.id, k: b.k, holder: g.holder, alloc: g.alloc, back: g.back, deltas });
         });
+      });
+    });
+    exps.forEach((e) => {
+      const deltas = NG.expenses.deltas(e);
+      if (!deltas.length) return; // особисті — гаманців не змінюють
+      const o = e.orderId ? orders.find((x) => x.id === e.orderId) : null;
+      out.push({
+        id: 'e-' + e.id, kind: 'expense', date: e.date || U.kyivDay(e.createdAt), at: e.createdAt || '', by: e.createdBy || '', cur: e.currency, amount: n0(e.amount),
+        holder: deltas[0].holder, cat: e.cat, src: e.src || NG.expenses.srcOf(e.cat), orderId: o ? o.id : '', k: o && e.cat === 'direct' ? NG.expenses.blockOf(e, o) : '', note: e.what || '', doc: e, deltas
       });
     });
     transfers(money).forEach((t) => {
@@ -113,9 +129,9 @@ window.NG = window.NG || {};
       else deltas = [{ holder: t.from, owner: t.to, cur: t.currency, amount: -a }, { holder: t.to, owner: t.to, cur: t.currency, amount: a }];
       out.push({ id: 't-' + t.id, kind: 'transfer', date: t.date || U.kyivDay(t.createdAt), at: t.createdAt || '', by: t.createdBy || '', cur: t.currency, amount: a, from: t.from, to: t.to, note: t.note || '', doc: t, deltas });
     });
-    const rank = { start: 0, pay: 1, refund: 2, split: 3, transfer: 4 };
+    const rank = { start: 0, pay: 1, refund: 2, expense: 3, split: 4, transfer: 5 };
     out.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || rank[a.kind] - rank[b.kind] || String(a.at || '').localeCompare(String(b.at || '')));
-    return out;
+    return until ? out.filter((m) => !m.date || m.date <= until) : out;
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 

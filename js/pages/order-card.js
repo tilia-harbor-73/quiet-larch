@@ -26,7 +26,8 @@
    про суму оплат, «Розподіл грошей», передоплата, повернення клієнту й
    скасування з оплатою за зроблене — js/pages/order-pay.js і order-refund.js
    (16, 14.6, Е3-25…Е3-27).
-   Оновлено: 08.12.2026 · Етап 3, крок 5
+   Етап 3, крок 6: блок «Витрати» (14.6) — js/pages/finance-expenses.js.
+   Оновлено: 08.12.2026 · Етап 3, крок 6
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -327,7 +328,7 @@ window.NG = window.NG || {};
       NG.ui.mount(container, h('div', { class: 'order-card' }, back, head,
         h('div', { class: 'client-grid order-grid' },
           h('div', { class: 'client-col-main' },
-            money(o), NG.orderTerm.variantsBlock(o), NG.orderWork.work(o), NG.orderWork.stages(o), NG.orderWaits.block(o), NG.orderWork.respondents(o),
+            money(o), NG.expensesUi.orderBlock(o), NG.orderTerm.variantsBlock(o), NG.orderWork.work(o), NG.orderWork.stages(o), NG.orderWaits.block(o), NG.orderWork.respondents(o),
             NG.tasksUi.linkedBlock('order', o.id, { orderId: o.id, tag: 'order' }),
             section('Історія змін', NG.history.block(o, { fields: Object.assign({}, NG.orderForm.HIST_FIELDS, NG.orderPay.HIST_FIELDS), types: HIST_TYPES }), { className: 'csec-history' })),
           h('div', { class: 'client-col-side' }, side(o, c)))));
@@ -338,8 +339,9 @@ window.NG = window.NG || {};
     const offC = NG.store.on('clients', draw);
     const offT = NG.store.on('tasks', draw);
     const offS = NG.store.on('settings', draw); // націнки (період запису, етап 3)
+    const offE = NG.store.on('expenses', draw); // витрати по замовленню (етап 3, крок 6)
     const timer = setInterval(draw, 5 * 60 * 1000);
-    return () => { off(); offC(); offT(); offS(); clearInterval(timer); NG.orderWork.flush(); };
+    return () => { off(); offC(); offT(); offS(); offE(); clearInterval(timer); NG.orderWork.flush(); };
   }
 
   NG.orderCard = { render, setStatus, openPayment };

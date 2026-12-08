@@ -30,8 +30,14 @@
    позначкою «передоплата»; рядок «Передоплата» потрібен, лише поки робота не
    почалась (статуси «нове», «погоджено»), а вже отриману передоплату видно
    завжди (show).
+   Етап 3, крок 6: прямі витрати по замовленню (14.6, 16.4; js/money/expenses.js)
+   віднімаються від суми до поділу: коли блок ділять, той, хто заплатив,
+   спершу отримує свою витрату з грошей цього блоку — у тій самій валюті,
+   якщо клієнт платив у ній, інакше за курсом НБУ на день витрати (Е3-11);
+   решта ділиться в пропорції поділу, тож кожна частка менша на той самий
+   відсоток (Е3-32). Витрата, записана після поділу, перераховує його (Е3-34).
    Етап 3, крок 5 (новий файл; правка Е3-28 — 08.12.2026).
-   Оновлено: 08.12.2026 · Етап 3, крок 5
+   Оновлено: 08.12.2026 · Етап 3, крок 6
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -191,23 +197,67 @@ window.NG = window.NG || {};
   }
 
   /**
-   * Як розподілено гроші замовлення: [{ k, paid, split, reason, groups: [{ holder, cur, amount,
-   * alloc { marko, nazik, cash } | null, prepay }] }]. reason — чому не розподілено: unpaid (ще не
-   * оплачено повністю), nosplit (поділу немає), '' — розподілено. holder — у кого гроші.
-   * Повернення через скасування зменшують отримане в того, хто їх віддав.
+   * Прямі витрати блоку (14.6, Е3-11, Е3-32): з грошей блоку (groups — { holder, cur, amount, eq })
+   * спершу повертаємо кожну витрату тому, хто заплатив: та сама валюта — з грошей у цій валюті
+   * (спершу з тих, що в нього самого), інша — за еквівалентом (курс НБУ на день витрати; гроші
+   * в іншій валюті — за курсом оплати). → { rem (центи, що лишилися до поділу), back (центи
+   * кому повернули: { marko, nazik, kasa }), items [{ id, payer, cur, amount, eq, short }] }.
+   * short — скільки не вистачило грошей замовлення (у валюті витрати).
    */
-  function allocation(o) {
+  function reimburse(o, list, exps) {
+    const rem = new Map(list.map((g) => [g, cents(g.amount)]));
+    const back = new Map(list.map((g) => [g, { marko: 0, nazik: 0, kasa: 0 }]));
+    const ratio = (g) => (g.cur === o.currency ? 1 : (Number(g.amount) ? (Number(g.eq) || 0) / Number(g.amount) : 0));
+    const items = [];
+    exps.forEach((e) => {
+      const payer = ['marko', 'nazik', 'kasa'].includes(e.payer) ? e.payer : 'kasa';
+      const amt = Number(e.amount) || 0;
+      const eEq = NG.expenses.eqOf(e, o);
+      const first = (a, b) => (a.holder === payer ? 0 : 1) - (b.holder === payer ? 0 : 1);
+      let need = cents(amt);
+      list.filter((g) => g.cur === e.currency).sort(first).forEach((g) => {
+        const t = Math.min(need, rem.get(g));
+        if (t > 0) { rem.set(g, rem.get(g) - t); back.get(g)[payer] += t; need -= t; }
+      });
+      if (need > 0 && eEq > 0 && amt > 0) {
+        const per = eEq / amt; // валюта замовлення за одиницю валюти витрати
+        let needEq = need * per;
+        list.filter((g) => g.cur !== e.currency).sort(first).forEach((g) => {
+          const rt = ratio(g);
+          if (!(rt > 0) || needEq < 0.5) return;
+          const t = Math.min(rem.get(g), Math.round(needEq / rt));
+          if (t > 0) { rem.set(g, rem.get(g) - t); back.get(g)[payer] += t; needEq -= t * rt; }
+        });
+        need = needEq >= 0.5 ? Math.round(needEq / per) : 0;
+      }
+      items.push({ id: e.id, payer, cur: e.currency, amount: amt, eq: eEq, short: need / 100 });
+    });
+    return { rem, back, items };
+  }
+
+  /**
+   * Як розподілено гроші замовлення: [{ k, paid, split, reason, groups: [{ holder, cur, amount, eq,
+   * alloc { marko, nazik, cash } | null, back { marko, nazik, kasa } | null, prepay }], exps }]. reason —
+   * чому не розподілено: unpaid (ще не оплачено повністю), nosplit (поділу немає), '' — розподілено.
+   * holder — у кого гроші. Повернення через скасування зменшують отримане в того, хто їх віддав.
+   * back — скільки з цих грошей повернуто тим, хто заплатив прямі витрати (14.6); exps — прямі
+   * витрати блоку (повернуто / ще чекають поділу). expsIn — прямі витрати замовлення (для копії),
+   * за замовчуванням — з бази на пристрої.
+   */
+  function allocation(o, expsIn) {
+    const direct = NG.expenses ? (expsIn ? NG.expenses.directOf(o, expsIn) : NG.expenses.directOf(o)) : [];
     return blocks(o).map((k) => {
       const groups = new Map();
       const g = (holder, cur) => {
         const id = holder + '|' + cur;
-        if (!groups.has(id)) groups.set(id, { holder, cur, amount: 0, prepay: 0 });
+        if (!groups.has(id)) groups.set(id, { holder, cur, amount: 0, eq: 0, prepay: 0 });
         return groups.get(id);
       };
       paymentsOf(o, k).forEach((p) => {
         if (!(Number(p.amount) > 0) || !p.currency) return;
         const x = g(takerOf(p, o), p.currency);
         x.amount = r2(x.amount + Number(p.amount));
+        x.eq = r2(x.eq + eqOf(p, o));
         if (p.prepay) x.prepay = r2(x.prepay + Number(p.amount));
       });
       refundsOf(o, k, 'cancel').forEach((r) => {
@@ -215,13 +265,24 @@ window.NG = window.NG || {};
         const holder = r.from === 'marko' || r.from === 'nazik' ? r.from : takerDefault(o);
         const x = g(holder, r.currency);
         x.amount = r2(x.amount - Number(r.amount));
+        x.eq = r2(x.eq - eqOf(r, o));
       });
       const list = Array.from(groups.values()).filter((x) => cents(x.amount) !== 0);
       const paid = isPaid(o, k);
       const split = splitOf(o, k);
       const reason = !paid ? 'unpaid' : !split ? 'nosplit' : '';
-      list.forEach((x) => { x.alloc = reason ? null : shareProp(x.amount, split, execOf(o, k)); });
-      return { k, paid, split, reason, groups: list };
+      const exps = direct.filter((e) => NG.expenses.blockOf(e, o) === k);
+      if (reason) {
+        list.forEach((x) => { x.alloc = null; x.back = null; });
+        return { k, paid, split, reason, groups: list, exps: exps.map((e) => ({ id: e.id, payer: e.payer, cur: e.currency, amount: Number(e.amount) || 0, eq: NG.expenses.eqOf(e, o), wait: true })) };
+      }
+      const rb = reimburse(o, list, exps);
+      list.forEach((x) => {
+        const b = rb.back.get(x);
+        x.back = (b.marko || b.nazik || b.kasa) ? { marko: b.marko / 100, nazik: b.nazik / 100, kasa: b.kasa / 100 } : null;
+        x.alloc = shareProp(rb.rem.get(x) / 100, split, execOf(o, k));
+      });
+      return { k, paid, split, reason, groups: list, exps: rb.items };
     });
   }
 
@@ -345,7 +406,7 @@ window.NG = window.NG || {};
 
   NG.payments = {
     KEYS, PREPAY_WHY, CAT_LABEL, takerDefault, takerOf, blocks, paymentsOf, refundsOf, eqOf, convertDue, convertRaw, eqFor,
-    cancelledAfter, cancelledBefore, due, paidEq, left, guessStatus, splitOf, isPaid, execOf, shareProp, allocation,
+    cancelledAfter, cancelledBefore, due, paidEq, left, guessStatus, splitOf, isPaid, execOf, shareProp, reimburse, allocation,
     prepayCat, prepay, pieces, doneGuess, piecePrice, cancelCalc, cancelSplit
   };
 })(window.NG);

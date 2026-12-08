@@ -13,7 +13,8 @@
    урахуванням курсу.
    Етап 3, крок 5 (новий файл; вікно оплати й підказка перенесені з
    js/pages/order-card.js; правка Е3-28 — 08.12.2026).
-   Оновлено: 08.12.2026 · Етап 3, крок 5
+   Етап 3, крок 6: у «Розподілі грошей» — прямі витрати (14.6, 16.4).
+   Оновлено: 08.12.2026 · Етап 3, крок 6
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -242,17 +243,23 @@ window.NG = window.NG || {};
       h('button', { type: 'button', class: 'tag-x', 'aria-label': 'Видалити запис оплати', title: 'Видалити запис оплати', onClick: () => removePayment(o, p) }, NG.icon('x', { size: 'sm' })));
   }
 
-  /** Розподіл грошей блоку (16.3, 16.4): «не розподілено — у Назіка 80 $» або «поділено: …». */
+  /** Розподіл грошей блоку (16.3, 16.4): «не розподілено — у Назіка 80 $» або «поділено: …» (з прямими витратами, 14.6). */
+  const dat = (p) => (p === 'marko' ? 'Марку' : p === 'nazik' ? 'Назіку' : 'касі');
   function allocText(o, k) {
     const b = PM().allocation(o).find((x) => x.k === (k || ''));
     if (!b || !b.groups.length) return null;
     const sp = (a, cur) => ['marko', 'nazik', 'cash'].filter((x) => Math.round(a[x] * 100)).map((x) => `${x === 'cash' ? 'каса' : pname(x)} ${NG.split.money(a[x], cur)}`).join(', ');
+    const bk = (a, cur) => ['marko', 'nazik', 'kasa'].filter((x) => Math.round((a[x] || 0) * 100)).map((x) => `${dat(x)} ${NG.split.money(a[x], cur)}`).join(', ');
     if (b.reason) {
       const where = b.groups.map((g) => `у ${g.holder === 'marko' ? 'Марка' : 'Назіка'} ${U.money(g.amount, g.cur)}`).join(', ');
       const why = b.reason === 'unpaid' ? 'поділ — після повної оплати (16.3)' : 'поділу немає — вкажи його в «Редагувати»';
-      return h('span', { class: 'alloc alloc-free' }, h('span', { class: 'alloc-tag' }, 'не розподілено'), ` ${where} · ${why}`);
+      const ex = (b.exps || []).length ? ` · прямі витрати (${b.exps.map((e) => U.money(e.amount, e.cur)).join(', ')}) повернуться тим, хто заплатив, коли гроші поділять (14.6)` : '';
+      return h('span', { class: 'alloc alloc-free' }, h('span', { class: 'alloc-tag' }, 'не розподілено'), ` ${where} · ${why}${ex}`);
     }
-    return h('span', { class: 'alloc alloc-done' }, b.groups.map((g) => h('div', null, `з ${U.money(g.amount, g.cur)} у ${g.holder === 'marko' ? 'Марка' : 'Назіка'}: ${sp(g.alloc, g.cur)}`)));
+    const short = (b.exps || []).filter((e) => e.short > 0.004);
+    return h('span', { class: 'alloc alloc-done' }, b.groups.map((g) => h('div', null, `з ${U.money(g.amount, g.cur)} у ${g.holder === 'marko' ? 'Марка' : 'Назіка'}: ${sp(g.alloc, g.cur)}`,
+      g.back ? h('span', { class: 'alloc-back' }, ` · на прямі витрати: ${bk(g.back, g.cur)}`) : null)),
+    short.length ? h('div', { class: 'warn-line' }, 'Грошей замовлення не вистачило, щоб повернути прямі витрати: ' + short.map((e) => `${dat(e.payer)} ще ${U.money(e.short, e.cur)}`).join(', ') + '.') : null);
   }
 
   /** Передоплата (16.9, 16.10). */

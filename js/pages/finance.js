@@ -10,9 +10,12 @@
    • «Рух грошей»: оплати (хто взяв, курс), поділ після повної оплати (16.4,
      16.8), повернення клієнтам (14.6), «Передав», стартові залишки;
    • «Стартові залишки» (рішення Е3-2) і «Записати передачу».
-   Каса (резерв, закриття місяця) і витрати — наступні кроки етапу 3.
+   Етап 3, крок 6: вкладки «Готівка» (#/finance) і «Витрати» (#/finance/vytraty,
+   js/pages/finance-expenses.js); у русі грошей — витрати (фільтр «Витрати»)
+   і «на прямі витрати» в поділі (14.6, 16.4). Каса (резерв, закриття
+   місяця) — крок 7.
    Етап 3, крок 5 (новий файл).
-   Оновлено: 08.12.2026 · Етап 3, крок 5
+   Оновлено: 08.12.2026 · Етап 3, крок 6
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -26,11 +29,19 @@ window.NG = window.NG || {};
   const WL = () => NG.wallets;
   const FF = () => NG.financeForms;
   const PAGE = 50;
-  const KIND_LABEL = { start: 'Стартові залишки', pay: 'Оплата', split: 'Поділ після оплати', refund: 'Повернення клієнту', transfer: 'Передав' };
+  const KIND_LABEL = { start: 'Стартові залишки', pay: 'Оплата', split: 'Поділ після оплати', refund: 'Повернення клієнту', expense: 'Витрата', transfer: 'Передав' };
   const FILTERS = [
     { id: 'all', label: 'Усе' }, { id: 'pay', label: 'Оплати' }, { id: 'split', label: 'Поділ' },
-    { id: 'transfer', label: 'Передав' }, { id: 'refund', label: 'Повернення' }
+    { id: 'transfer', label: 'Передав' }, { id: 'refund', label: 'Повернення' }, { id: 'expense', label: 'Витрати' }
   ];
+  const TABS = [{ id: '', label: 'Готівка' }, { id: 'vytraty', label: 'Витрати' }];
+  /** Вкладки розділу «Фінанси» (1.10): «Готівка», «Витрати» (каса — крок 7). */
+  function tabsEl(cur) {
+    return h('div', { class: 'tabs fin-tabs', role: 'tablist', 'aria-label': 'Розділи фінансів' }, TABS.map((t) => h('a', {
+      class: 'tab-link' + (t.id === cur ? ' is-active' : ''), href: '#/finance' + (t.id ? '/' + t.id : ''), role: 'tab', 'aria-selected': t.id === cur ? 'true' : 'false', dataset: { tab: t.id || 'cash' }
+    }, t.label)));
+  }
+  const dat = (p) => (p === 'marko' ? 'Марку' : p === 'nazik' ? 'Назіку' : 'касі');
   const who = (p) => (p === 'kasa' ? 'каса' : (NG.dict.people[p] || {}).name || '');
   const whoGen = (p) => (p === 'marko' ? 'Марка' : p === 'nazik' ? 'Назіка' : 'каси');
   const mm = (v, cur) => (v < 0 ? '−' + U.money(-v, cur) : U.money(v, cur));
@@ -124,7 +135,13 @@ window.NG = window.NG || {};
     if (m.kind === 'split') {
       const a = m.alloc;
       const parts = ['marko', 'nazik', 'cash'].filter((k) => has(a[k])).map((k) => `${k === 'cash' ? 'каса' : who(k)} ${mm(a[k], m.cur)}`).join(', ');
-      return [orderLink(m), ` — з ${U.money(m.amount, m.cur)} у ${whoGen(m.holder)}: ${parts}`];
+      const back = m.back ? ['marko', 'nazik', 'kasa'].filter((k) => has(m.back[k])).map((k) => `${dat(k)} ${U.money(m.back[k], m.cur)}`).join(', ') : '';
+      return [orderLink(m), ` — з ${U.money(m.amount, m.cur)} у ${whoGen(m.holder)}: ${parts}${back ? ' · на прямі витрати: ' + back : ''}`];
+    }
+    if (m.kind === 'expense') {
+      const X = NG.expenses;
+      const lead = `${X.catLabel(m.cat)}${m.note ? ' — ' + m.note : ''}: ${U.money(m.amount, m.cur)}, заплатив ${who(m.holder)} (${m.src === 'order' ? 'повернеться з оплати замовлення' : 'з каси'})`;
+      return m.orderId ? [lead, ' · ', orderLink(m)] : lead;
     }
     if (m.kind === 'refund') return [orderLink(m), ` — ${U.money(m.amount, m.cur)} ${m.why === 'error' ? '(помилка виконавця, 14.6)' : '(скасування)'}, віддав: ${who(m.from)}${m.note ? ' · ' + m.note : ''}`];
     if (m.kind === 'transfer') return `${who(m.from)[0].toUpperCase() + who(m.from).slice(1)} → ${FF().toName(m.to)}: ${U.money(m.amount, m.cur)}${m.note ? ' · ' + m.note : ''}`;
@@ -158,7 +175,8 @@ window.NG = window.NG || {};
   }
 
   // ---------- Сторінка ----------
-  function render(container) {
+  function render(container, route) {
+    if (route && route.sub === 'vytraty') return NG.expensesUi.render(container, route, tabsEl('vytraty'));
     function draw() {
       const ready = NG.store.loaded('orders') && NG.store.loaded(WL().COL);
       const s = WL().summary();
@@ -169,6 +187,7 @@ window.NG = window.NG || {};
           h('div', { class: 'finance-actions' },
             NG.ui.button({ label: 'Записати передачу', icon: 'arrow', className: 'btn-quiet btn-new-transfer', onClick: () => FF().openTransfer() }),
             NG.ui.button({ label: 'Стартові залишки', icon: 'pencil', className: 'btn-start', onClick: () => FF().openStart() }))),
+        tabsEl(''),
         !st && ready ? h('div', { class: 'callout callout-start' }, NG.icon('info', { size: 'sm' }),
           h('span', { class: 'callout-text' }, 'Стартові залишки ще не внесено: один раз впиши, скільки готівки зараз у кожного й чия вона, у касі, резерві й чорному дні, і хто кому винен.'),
           h('span', { class: 'callout-actions' }, NG.ui.button({ label: 'Внести', size: 'sm', variant: 'primary', onClick: () => FF().openStart() }))) : null,
@@ -178,10 +197,10 @@ window.NG = window.NG || {};
         section('Рух грошей', movesBlock(draw), { className: 'fsec-moves' })));
     }
     draw();
-    const offs = ['orders', 'clients', WL().COL, 'settings'].map((n) => NG.store.on(n, draw));
+    const offs = ['orders', 'clients', WL().COL, 'settings', 'expenses'].map((n) => NG.store.on(n, draw));
     return () => offs.forEach((f) => f());
   }
 
   NG.router.register('finance', { render });
-  NG.financeUi = { render };
+  NG.financeUi = { render, tabsEl };
 })(window.NG);
