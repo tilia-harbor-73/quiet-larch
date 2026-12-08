@@ -21,8 +21,11 @@
    Етап 3, крок 3: автоматична ціна (js/price/calc.js, js/orders/form-price.js),
    попередження про термінове (js/orders/urgent.js), «Змінити строк» і варіанти
    строку з цінами (js/pages/order-term.js) — у перевірці «сторінка з однієї версії».
+   Етап 3, крок 4: поділ доходу (js/price/split.js, js/orders/form-split.js,
+   js/orders/form-hist.js, js/pages/order-split.js, Налаштування → «Поділ») —
+   теж у цій перевірці.
    Підключається останнім.
-   Оновлено: 07.12.2026 · Етап 3, крок 3
+   Оновлено: 07.12.2026 · Етап 3, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -39,10 +42,10 @@ window.NG = window.NG || {};
   // сторінки (<html data-ng-version>, його вписує instrumenty/make-sw.js)
   // має збігатися з номером у js/pwa.js, і всі частини CRM мають бути на місці.
   const PARTS = ['utils', 'icon', 'logo', 'ui', 'dict', 'fb', 'session', 'store', 'history', 'form', 'look', 'router',
-    'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderPrice', 'orderWorkForm', 'orderForm', 'waits', 'urgent',
-    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'startContent',
+    'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderPrice', 'orderSplit', 'orderWorkForm', 'orderHist', 'orderForm', 'waits', 'urgent',
+    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'split', 'startContent',
     'notify', 'alerts', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
-    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'orderCard', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings'];
+    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderCard', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings'];
   const RELOAD_KEY = 'ng.mixedReload';
 
   function mismatch() {

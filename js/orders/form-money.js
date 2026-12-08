@@ -4,8 +4,11 @@
    На етапі 1 — вручну (27.1). Один блок — на все замовлення; у повних пакетах
    бакалаврської й магістерської — свій блок у кожній частині (8.4, К4-2).
    Етап 3, крок 3: ціну ставить CRM (js/orders/form-price.js) — блок віддає поле
-   ціни (priceInput) і setPrice(); поділ поки вручну (крок 4).
-   Оновлено: 07.12.2026 · Етап 3, крок 3
+   ціни (priceInput) і setPrice().
+   Етап 3, крок 4: поділ ставить CRM (js/orders/form-split.js, js/price/split.js) —
+   блок віддає поля поділу (splitInputs) і setSplit(); під ними — місце для
+   «як поділено» (splitCalcEl).
+   Оновлено: 07.12.2026 · Етап 3, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -17,13 +20,20 @@ window.NG = window.NG || {};
   const U = NG.utils;
   const O = () => NG.orders;
 
-  const amountIn = (v) => (v == null || v === '' ? '' : String(v).replace('.', ','));
+  const amountIn = (v) => (v == null || v === '' ? '' : String(v).replace('.', ',').replace(/^-/, '−'));
+  /** Частка поділу: як сума, але може бути від’ємною (каса оплачує знижку на наукову, 14.6). */
+  function parseShare(s) {
+    const t = String(s == null ? '' : s).replace(/[\s  ]/g, '').replace(/^[−–]/, '-');
+    if (/^-\d/.test(t)) { const x = O().parseAmount(t.slice(1)); return x == null || isNaN(x) ? NaN : -x; }
+    return O().parseAmount(t);
+  }
 
   /**
    * Блок грошей. o.values — { price, discount, discountFor, split }; o.prefix — '' для
    * замовлення, 'theory' / 'empirics' для частини (імена полів: theoryPrice…);
    * o.currency() — поточна валюта; o.onInput — після кожної зміни.
-   * → { priceEl, splitEl, read(), validate(err), recalc(), toPay() }
+   * → { priceGrid, splitGrid, splitHint, splitCalcEl, splitInputs, read(), validate(err),
+   *     recalc(), toPay(), setPrice(), setSplit() }
    */
   function block(o) {
     const v = o.values || {};
@@ -52,12 +62,13 @@ window.NG = window.NG || {};
       return p != null && !isNaN(p) && (d == null || !isNaN(d)) ? O().toPayOne({ price: p, discount: d }) : null;
     }
 
-    function recalc() {
+    /** «До сплати» і підказка під поділом (без o.onInput). */
+    function draw() {
       const cur = o.currency();
       const pay = toPay();
       NG.ui.mount(toPayEl, h('span', { class: 'muted' }, 'До сплати: '), h('strong', { class: 'mono' }, pay == null ? '—' : U.money(pay, cur)),
         h('span', { class: 'muted' }, ' — ціна мінус знижка, вниз до цілого'));
-      const parts = [sMarko, sNazik, sCash].map((x) => O().parseAmount(x.value));
+      const parts = [sMarko, sNazik, sCash].map((x) => parseShare(x.value));
       const any = parts.some((x) => x != null);
       const bad = parts.some((x) => x != null && isNaN(x));
       const sum = O().round2(parts.reduce((a, x) => a + (x && !isNaN(x) ? x : 0), 0));
@@ -65,13 +76,16 @@ window.NG = window.NG || {};
       splitHint.textContent = !any ? `Частки у валюті замовлення (${cur === 'USD' ? 'долари' : 'гривні'}). Можна заповнити пізніше.`
         : bad ? 'Частка — число, напр., 121,60.'
           : `Разом ${U.money(sum, cur)}` + (pay == null ? '' : sum === pay ? ' — збігається з «До сплати».' : ` — не збігається з «До сплати» (${U.money(pay, cur)}).`);
+    }
+    function recalc() {
+      draw();
       if (o.onInput) o.onInput();
     }
     [price, discount, sMarko, sNazik, sCash].forEach((x) => x.addEventListener('input', recalc));
 
     function read() {
       const t = (el) => el.value.trim().replace(/\s+/g, ' ');
-      const parts = { marko: O().parseAmount(sMarko.value), nazik: O().parseAmount(sNazik.value), cash: O().parseAmount(sCash.value) };
+      const parts = { marko: parseShare(sMarko.value), nazik: parseShare(sNazik.value), cash: parseShare(sCash.value) };
       const anySplit = Object.keys(parts).some((k) => parts[k] != null);
       const disc = O().parseAmount(discount.value);
       return {
@@ -99,9 +113,21 @@ window.NG = window.NG || {};
       price.value = amountIn(x);
       recalc();
     }
+    /** Поставити поділ (CRM): s — { marko, nazik, cash } або null (очистити); без o.onInput. */
+    function setSplit(s) {
+      sMarko.value = s ? amountIn(s.marko) : '';
+      sNazik.value = s ? amountIn(s.nazik) : '';
+      sCash.value = s ? amountIn(s.cash) : '';
+      draw();
+    }
+    /** Поділ у полях: { marko, nazik, cash } (null — порожньо, NaN — не число). */
+    const splitNow = () => ({ marko: parseShare(sMarko.value), nazik: parseShare(sNazik.value), cash: parseShare(sCash.value) });
+    // «Як поділено» — під полями поділу (заповнює js/orders/form-split.js)
+    const splitCalcEl = h('div', { class: 'split-calc', 'aria-live': 'polite' });
 
     return {
       fields, toPay, recalc, read, validate, priceInput: price, priceField: fPrice, setPrice,
+      splitInputs: { marko: sMarko, nazik: sNazik, cash: sCash }, setSplit, splitNow, splitCalcEl,
       priceGrid: h('div', { class: 'form-grid' }, fPrice.el, o.currencyField || null, fDiscount.el, fDiscountFor.el),
       toPayEl,
       splitGrid: h('div', { class: 'form-grid form-grid-3' }, fSM.el, fSN.el, fSC.el),
@@ -109,5 +135,5 @@ window.NG = window.NG || {};
     };
   }
 
-  NG.orderMoney = { block, amountIn };
+  NG.orderMoney = { block, amountIn, parseShare };
 })(window.NG);

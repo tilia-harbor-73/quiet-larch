@@ -12,7 +12,10 @@
    • «Варіанти строку з цінами» (13.20) — для замовлень зі статусом «нове» чи
      «погоджено»: те, що CRM назвала б клієнту (шаблони повідомлень — етап 5).
    Етап 3, крок 3 (новий файл).
-   Оновлено: 07.12.2026 · Етап 3, крок 3
+   Етап 3, крок 4: разом із новою ціною CRM ділить її заново (14, js/price/split.js);
+   «повторне» — як у поділі під час запису (Е3-9); якщо поділ був ручним — CRM ставить
+   свій, інший можна вписати в «Редагувати».
+   Оновлено: 07.12.2026 · Етап 3, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -46,6 +49,21 @@ window.NG = window.NG || {};
   const curDl = (o, p) => (p === 'theory' ? W().partDeadline(o, 'theory') : o.deadline || '');
   const termName = (o, id) => (id ? PD().termName(id, o.level, o.pkg) : 'не вказано');
   const priceNow = (o) => (W().isTwoPart(o) ? O().priceOf(o).price : o.price);
+
+  /** Замовлення з новою ціною c (копія o): ціна, у повних пакетах — ціни частин, і знімок calc. */
+  function withPrice(o, c) {
+    const d = JSON.parse(JSON.stringify(o));
+    if (W().isTwoPart(o)) W().PARTS.forEach((x) => { d.parts = d.parts || {}; d.parts[x.id] = Object.assign({}, d.parts[x.id] || {}, { price: c.parts[x.id] }); });
+    else d.price = c.total;
+    d.calc = JSON.parse(JSON.stringify(c));
+    return d;
+  }
+  /** Поділ нової ціни (14; «повторне» — як під час запису, Е3-9) або null. */
+  function splitFor(o, d) {
+    if (!NG.split || !NG.split.ready()) return null;
+    const r = NG.split.calc(d, o.splitCalc && o.splitCalc.ok ? { repeat: o.splitCalc.repeat } : {});
+    return r && r.ok ? r : null;
+  }
 
   /** Вікно «Змінити строк». */
   function open(o0) {
@@ -142,6 +160,13 @@ window.NG = window.NG || {};
           h('span', { class: 'mono term-change-was' }, was != null ? U.money(was, o.currency) : '—'), ' → ', h('strong', { class: 'mono term-change-new' }, U.money(calc.total, calc.cur))));
         PR().explain(calc).forEach((x) => lines.push(h('div', { class: 'price-calc-line', dataset: { k: x.k } }, x.text)));
         if (o.priceWhy) lines.push(h('div', { class: 'price-calc-warn' }, NG.icon('alert', { size: 'sm' }), h('span', null, `Зараз ціна вписана вручну (${o.priceWhy}). Після зміни строку CRM поставить свою; іншу ціну можна вписати в «Редагувати».`)));
+        // Поділ нової ціни (крок 4)
+        const sr = splitFor(o, withPrice(o, calc));
+        if (sr) {
+          const txt = Object.keys(sr.blocks).filter((k) => sr.blocks[k]).map((k) => (k ? PART_NAMES[k].toLowerCase() + ' — ' : '') + NG.split.splitText(sr.blocks[k].split, sr.cur)).join('; ');
+          lines.push(h('div', { class: 'price-calc-line term-change-split', dataset: { k: 'split' } }, `Новий поділ: ${txt}.`));
+          if (o.splitWhy) lines.push(h('div', { class: 'price-calc-warn' }, NG.icon('alert', { size: 'sm' }), h('span', null, `Зараз поділ вписаний вручну (${o.splitWhy}). Після зміни строку CRM поділить нову ціну сама; інший поділ можна вписати в «Редагувати».`)));
+        }
       }
       NG.ui.mount(priceBox, lines);
     }
@@ -186,10 +211,25 @@ window.NG = window.NG || {};
         d.calc = JSON.parse(JSON.stringify(calc));
         diff.push({ f: 'calc', from: null, to: null });
         if (o.priceWhy) { diff.push({ f: 'priceWhy', from: o.priceWhy, to: '' }); d.priceWhy = ''; }
+        // Нова ціна — новий поділ (крок 4, 14)
+        const sr = splitFor(o, d);
+        if (sr) {
+          Object.keys(sr.blocks).forEach((k) => {
+            const b = sr.blocks[k];
+            if (!b) return;
+            const was = k ? W().partOf(o, k).split || null : o.split || null;
+            if (NG.split.equal(was, b.split)) return;
+            diff.push({ f: k ? `parts.${k}.split` : 'split', from: was, to: b.split });
+            if (k) d.parts[k].split = b.split; else d.split = b.split;
+          });
+          d.splitCalc = JSON.parse(JSON.stringify(sr));
+          diff.push({ f: 'splitCalc', from: null, to: null });
+          if (o.splitWhy) { diff.push({ f: 'splitWhy', from: o.splitWhy, to: '' }); d.splitWhy = ''; }
+        }
       }
       const why = explainText(calc);
       const changes = NG.orderForm.changesFor(o, d, diff);
-      const shown = diff.filter((x) => x.f !== 'calc');
+      const shown = diff.filter((x) => x.f !== 'calc' && x.f !== 'splitCalc');
       NG.store.update('orders', o.id, changes, NG.store.entry('term-change', shown, { reason: why }));
       // Сповіщення партнерові (Е3-15)
       const me = NG.session.state.person;

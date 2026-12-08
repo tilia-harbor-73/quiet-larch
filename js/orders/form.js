@@ -4,8 +4,8 @@
    • Хто привів — з картки клієнта, можна змінити.
    • Особистий клієнт Марка — «хто виконує» заблоковане на Марку (1.9, тест 28.7),
      «Згода з правилами» не показується (рішення К3-4).
-   • Ціна, знижка (сума + «за що», К3-2) і поділ на етапі 1 вписуються вручну (27.1),
-     js/orders/form-money.js; «До сплати» = ціна − знижка, вниз до цілого (26.2).
+   • Ціна, знижка (сума + «за що», К3-2) і поділ — js/orders/form-money.js (на етапі 1 —
+     вручну, 27.1); «До сплати» = ціна − знижка, вниз до цілого (26.2).
      У повних пакетах бакалаврської й магістерської — окремо теорія й емпірика (8.4, К4-2).
    • Кожна зміна — в історії (1.5); ручна зміна ціни чи поділу (і в частинах) в уже
      створеному замовленні — сповіщення партнерові (1.5, 5.2, рішення П2 і К3-1).
@@ -22,7 +22,13 @@
    робіт» з «Беремо» / «Відмовитися» (8.8, 13.14, Е3-14, js/orders/urgent.js);
    після відмови — довший строк або «не відбулось». Посеред роботи строк у формі
    заблоковано — «Змінити строк» у картці (13.13, js/pages/order-term.js).
-   Оновлено: 07.12.2026 · Етап 3, крок 3
+   Етап 3, крок 4: поділ ставить CRM (js/orders/form-split.js, js/price/split.js):
+   у полях поділу — частки Марка, Назіка й каси за 14.2–14.6 і 12.7, під ними —
+   як поділено; «Виконують удвох або роботу передали» — хто виконує теорію й
+   емпіріку (Е3-6), «хто зробив» add-ons; ручний поділ — з поясненням і
+   сповіщенням партнерові (1.5, 14.7). Історія змін і сповіщення винесено в
+   js/orders/form-hist.js (файл став завеликим).
+   Оновлено: 07.12.2026 · Етап 3, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -37,102 +43,8 @@ window.NG = window.NG || {};
   const W = () => NG.work;
   const M = () => NG.orderMoney;
 
-  const STAGE_KEYS = ['plan', 'theory', 'questionnaire', 'collection', 'waitTable', 'empirics', 'revisions'];
+  const HS = () => NG.orderHist;
   const PART_KEYS = ['theory', 'empirics'];
-  // Поля форми, зміни яких пишуться в історію (вкладені — через крапку, рішення кроку 4)
-  const FIELDS = ['kind', 'clientId', 'broughtBy', 'referrerId', 'executor', 'recordDate', 'deadline', 'deadlineTime',
-    'price', 'currency', 'discount', 'discountFor', 'split', 'priceWhy', 'calc', 'presentation', 'grade', 'driveUrl', 'chatUrl', 'rulesAgreed',
-    'level', 'pkg', 'topic', 'methods', 'supervisor', 'materialsAt', 'dueBy', 'term', 'addons']
-    .concat(...STAGE_KEYS.map((s) => ['mode', 'deadline', 'done', 'doneBy'].map((k) => `stages.${s}.${k}`)))
-    .concat(['respondents.goal', 'respondents.got', 'respondents.note'])
-    .concat(...PART_KEYS.map((p) => ['price', 'discount', 'discountFor', 'split', 'term'].map((k) => `parts.${p}.${k}`)))
-    .concat(['sciType', 'sciTypeNote', 'urgency', 'discipline', 'teacher', 'volume', 'reqFormat', 'reqLang', 'reqSources', 'taskUrl', 'output']);
-  // Ручна зміна цих полів → сповіщення партнерові (ціна чи поділ)
-  const PRICE = ['price', 'currency', 'discount', 'priceWhy'].concat(...PART_KEYS.map((p) => [`parts.${p}.price`, `parts.${p}.discount`]));
-  const SPLIT = ['split'].concat(PART_KEYS.map((p) => `parts.${p}.split`));
-
-  const yesNo = (v) => (v ? 'так' : 'ні');
-  const nameOf = (id) => { const c = NG.store.get('clients', id); return c ? C().fullName(c) : 'клієнт (видалено)'; };
-  const part = (v) => (v == null || v === '' ? '—' : U.num(v));
-  const splitText = (s) => `Марко ${part(s.marko)} · Назік ${part(s.nazik)} · каса ${part(s.cash)}`;
-  const lab = (list, v) => W().label(list, v) || v;
-  const termText = (v) => W().label(W().TERMS, v) || v;
-
-  const HIST_FIELDS = {
-    kind: { label: 'Тип', fmt: (v) => O().kindLabel(v) },
-    clientId: { label: 'Клієнт', fmt: nameOf },
-    broughtBy: { label: 'Хто привів', fmt: (v) => C().label(C().BROUGHT, v) },
-    referrerId: { label: 'Хто порекомендував', fmt: nameOf },
-    executor: { label: 'Хто виконує', fmt: (v) => (NG.dict.people[v] || {}).name || v },
-    recordDate: { label: 'Дата запису', fmt: U.dateShort },
-    deadline: { label: 'Дедлайн', fmt: U.dateShort },
-    deadlineTime: { label: 'Час дедлайну' },
-    price: { label: 'Ціна', fmt: (v) => U.num(v) },
-    currency: { label: 'Валюта', fmt: (v) => (v === 'USD' ? 'долари' : 'гривні') },
-    discount: { label: 'Знижка', fmt: (v) => U.num(v) },
-    discountFor: { label: 'Знижка — за що' },
-    split: { label: 'Поділ', fmt: splitText },
-    priceWhy: { label: 'Чому ціна інша, ніж порахувала CRM' },
-    presentation: { label: 'Презентація', fmt: yesNo },
-    grade: { label: 'Оцінка', fmt: (v) => `${part(v.got)} з ${part(v.max)}` },
-    driveUrl: { label: 'Папка на Google Диску' },
-    chatUrl: { label: 'Чат у Telegram' },
-    rulesAgreed: { label: 'Згода з правилами', fmt: (v) => `${U.dateShort(v.date)}, версія ${O().ruleLabel(v.version)}` },
-    status: { label: 'Статус', fmt: (v) => O().label(O().STATUSES, v) },
-    cancelledAfterStart: { label: 'Скасовано', fmt: (v) => (v ? 'після початку роботи' : 'до початку роботи') },
-    failReason: { label: 'Чому не відбулось', fmt: (v) => O().label(O().FAIL_REASONS, v) },
-    failNote: { label: 'Причина' },
-    payStatus: { label: 'Статус оплати', fmt: (v) => O().label(O().PAY, v) },
-    // Крок 4: курсова чи диплом (8.3, 8.4)
-    level: { label: 'Рівень', fmt: (v) => lab(W().LEVELS, v) },
-    pkg: { label: 'Пакет', fmt: (v) => lab(W().PACKAGES, v) },
-    topic: { label: 'Тема' },
-    methods: { label: 'Методики', fmt: (v) => v.join(', ') },
-    supervisor: { label: 'Науковий керівник' },
-    materialsAt: { label: 'Тема й методичка отримані', fmt: U.dateShort },
-    dueBy: { label: 'Здача до', fmt: (v) => W().dueLabel(v) },
-    term: { label: 'Строк', fmt: termText },
-    addons: { label: 'Add-ons', fmt: (v) => W().ADDONS.filter((a) => v[a.id]).map((a) => a.label).join(', ') || 'немає' },
-    'respondents.goal': { label: 'Респонденти — ціль' },
-    'respondents.got': { label: 'Респонденти — зібрано' },
-    'respondents.note': { label: 'Респонденти — де поширювали' },
-    // Наукова (8.5)
-    sciType: { label: 'Тип наукової', fmt: (v) => lab(W().SCI_TYPES, v) },
-    sciTypeNote: { label: 'Що саме' },
-    urgency: { label: 'Терміновість', fmt: (v) => lab(W().URGENCY, v) },
-    discipline: { label: 'Дисципліна' },
-    teacher: { label: 'Викладач' },
-    volume: { label: 'Обсяг', fmt: (v) => W().volumeText(v) },
-    reqFormat: { label: 'Оформлення' },
-    reqLang: { label: 'Мова' },
-    reqSources: { label: 'Кількість джерел' },
-    taskUrl: { label: 'Файл із завданням' },
-    output: { label: 'Що на виході', fmt: (v) => ['text', 'theses'].filter((k) => v[k]).map((k) => W().label(W().OUTPUTS, k)).join(', ') || '—' }
-  };
-  STAGE_KEYS.forEach((s) => {
-    const n = `Етап «${W().stageLabel(s)}»`;
-    HIST_FIELDS[`stages.${s}.mode`] = { label: n, fmt: (v) => (v === 'on' ? 'увімкнено вручну' : v === 'off' ? 'вимкнено вручну' : 'за пакетом') };
-    HIST_FIELDS[`stages.${s}.deadline`] = { label: n + ' — дедлайн', fmt: U.dateShort };
-    HIST_FIELDS[`stages.${s}.done`] = { label: n + ' — виконано', fmt: U.dateShort };
-  });
-  PART_KEYS.forEach((p) => {
-    const n = W().label(W().PARTS, p);
-    HIST_FIELDS[`parts.${p}.price`] = { label: n + ' — ціна', fmt: (v) => U.num(v) };
-    HIST_FIELDS[`parts.${p}.discount`] = { label: n + ' — знижка', fmt: (v) => U.num(v) };
-    HIST_FIELDS[`parts.${p}.discountFor`] = { label: n + ' — знижка за що' };
-    HIST_FIELDS[`parts.${p}.split`] = { label: n + ' — поділ', fmt: splitText };
-    HIST_FIELDS[`parts.${p}.term`] = { label: n + ' — строк', fmt: termText };
-    HIST_FIELDS[`parts.${p}.payStatus`] = { label: n + ' — статус оплати', fmt: (v) => O().label(O().PAY, v) };
-  });
-  // Хто позначив етап виконаним і знімок розрахунку ціни — службові поля, в історії не показуємо (видно в картці)
-  const SILENT = (f) => /\.doneBy$/.test(f) || f === 'calc';
-
-  /** Рядок зміни для сповіщення: «Ціна: 160 → 180». */
-  function changeLine(c) {
-    const def = HIST_FIELDS[c.f] || { label: c.f };
-    const v = (x) => (x == null || x === '' ? 'порожньо' : def.fmt ? def.fmt(x) : String(x));
-    return `${def.label}: ${v(c.from)} → ${v(c.to)}`;
-  }
 
   // ---------- Посилання ----------
   const normUrl = (s) => NG.orderWorkForm.normUrl(s);
@@ -145,74 +57,6 @@ window.NG = window.NG || {};
     return null;
   }
 
-  // ---------- Сповіщення партнерові (К3-1) ----------
-  /**
-   * Ручна зміна ціни чи поділу (1.5, К3-1). З етапу 3 ціну ставить CRM: її власні
-   * перерахунки (змінили пакет, строк, дати) — не ручна зміна; ручна — коли ціна
-   * інша, ніж порахувала CRM (є пояснення), була такою або в замовленні немає
-   * розрахунку CRM. Знижка й валюта — завжди вручну. prevWhy — пояснення до зміни.
-   */
-  function notifyPartner(o, diff, prevWhy) {
-    const me = NG.session.state.person;
-    const p = NG.dict.people[me];
-    if (!p) return;
-    const crmOnly = !!(o.calc && o.calc.ok) && !o.priceWhy && !prevWhy;
-    const priceCh = diff.filter((x) => PRICE.includes(x.f) && !(crmOnly && /(^|\.)price$/.test(x.f)));
-    const splitCh = diff.filter((x) => SPLIT.includes(x.f));
-    if (!priceCh.length && !splitCh.length) return;
-    const what = priceCh.length && splitCh.length ? 'ціну й поділ' : priceCh.length ? 'ціну' : 'поділ';
-    const lines = priceCh.concat(splitCh).filter((x) => x.f !== 'priceWhy').map(changeLine);
-    const crm = o.priceWhy && o.calc && o.calc.ok ? ` CRM порахувала ${crmText(o)}.` : '';
-    NG.notify.send(p.partner, {
-      type: 'price-change', orderId: o.id,
-      title: `${p.name} вручну змінив ${what} в замовленні`,
-      text: `${O().title(o)}. ${lines.join('; ')}${lines.length ? '.' : ''}${crm}` + (o.priceWhy ? ` Чому ціна інша: ${o.priceWhy}.` : ''),
-      changes: priceCh.concat(splitCh)
-    });
-  }
-  /** Ціна CRM із знімка: «$195» або «$220 + $132» (теорія + емпірика). */
-  function crmText(o) {
-    const c = o.calc;
-    if (!c || !c.ok) return '';
-    return c.parts ? `${U.money(c.parts.theory, c.cur)} + ${U.money(c.parts.empirics, c.cur)}` : U.money(c.total, c.cur);
-  }
-  /** Нове замовлення з ціною, іншою, ніж порахувала CRM, — сповіщення партнерові (Е3-20). */
-  function notifyNew(o) {
-    const me = NG.session.state.person;
-    const p = NG.dict.people[me];
-    if (!p || !o.priceWhy) return;
-    const price = o.parts ? `${U.money(o.parts.theory.price, o.currency)} + ${U.money(o.parts.empirics.price, o.currency)}` : U.money(o.price, o.currency);
-    NG.notify.send(p.partner, {
-      type: 'price-change', orderId: o.id,
-      title: `${p.name} вписав ціну вручну в новому замовленні`,
-      text: `${O().title(o)}. Ціна ${price || '—'}` + (o.calc && o.calc.ok ? ` — CRM порахувала ${crmText(o)}` : '') + `. Чому ціна інша: ${o.priceWhy}.`
-    });
-  }
-
-  /**
-   * Що записати в базу при редагуванні: вкладені поля — через крапку, щоб не затерти
-   * сусідні (напр., статус оплати частини); якщо вкладеного об’єкта ще немає — цілим.
-   */
-  function changesFor(prev, d, diff) {
-    const out = {};
-    const val = (path) => { const x = NG.store.getPath(d, path); return x === undefined ? null : x; }; // Firestore не приймає undefined
-    diff.forEach((x) => {
-      if (!x.f.includes('.')) { out[x.f] = d[x.f]; return; }
-      const ks = x.f.split('.');
-      let path = '';
-      let cur = prev;
-      for (let i = 0; i < ks.length; i++) {
-        path = path ? path + '.' + ks[i] : ks[i];
-        if (i === ks.length - 1) { out[path] = val(path); return; }
-        cur = cur ? cur[ks[i]] : undefined;
-        if (cur === undefined) continue; // Firestore створить проміжний об’єкт сам
-        if (cur === null || typeof cur !== 'object' || Array.isArray(cur)) { out[path] = val(path); return; }
-      }
-    });
-    // Якщо записуємо цілий об’єкт, його вкладені ключі вже не потрібні
-    Object.keys(out).forEach((k) => { if (Object.keys(out).some((p) => p !== k && k.startsWith(p + '.'))) delete out[k]; });
-    return out;
-  }
 
   /**
    * Відкрити форму. o — наявне замовлення (редагування) або null (нове);
@@ -241,10 +85,10 @@ window.NG = window.NG || {};
 
     const referrer = F.picker({ items, value: v.referrerId || '', placeholder: 'Почни вводити ім’я клієнта', label: 'Хто порекомендував' });
     const fRef = F.field({ label: 'Хто порекомендував', control: referrer, required: true, wide: true });
-    const brought = F.segmented({ value: v.broughtBy || '', options: C().BROUGHT, label: 'Хто привів', onChange: (b) => { fRef.el.hidden = b !== 'client'; } });
+    const brought = F.segmented({ value: v.broughtBy || '', options: C().BROUGHT, label: 'Хто привів', onChange: (b) => { fRef.el.hidden = b !== 'client'; split.refresh(); } });
     const fBrought = F.field({ label: 'Хто привів', control: brought, required: true, wide: true, hint: 'Підставлено з картки клієнта; можна змінити.' });
 
-    const execSeg = F.segmented({ value: v.executor || '', options: [{ id: 'marko', label: 'Марко' }, { id: 'nazik', label: 'Назік' }], label: 'Хто виконує' });
+    const execSeg = F.segmented({ value: v.executor || '', options: [{ id: 'marko', label: 'Марко' }, { id: 'nazik', label: 'Назік' }], label: 'Хто виконує', onChange: () => split.refresh() });
     const execBox = h('div', { class: 'exec-box' });
     const fExec = F.field({ label: 'Хто виконує', control: execBox, required: true, wide: true });
 
@@ -276,12 +120,12 @@ window.NG = window.NG || {};
     });
     const fCurrency = F.field({ label: 'Валюта', control: currency });
     const cur = () => currency.value;
-    const single = M().block({ values: v, currency: cur });
+    const single = M().block({ values: v, currency: cur, onInput: () => split.refresh() });
     const pv = (id) => (v.parts || {})[id] || {};
     const partBlocks = {};
     const partTerms = {};
     PART_KEYS.forEach((id) => {
-      partBlocks[id] = M().block({ values: pv(id), prefix: id, currency: cur, onInput: drawTotal, priceLabel: 'Ціна ' + (id === 'theory' ? 'теорії' : 'емпірики') });
+      partBlocks[id] = M().block({ values: pv(id), prefix: id, currency: cur, onInput: () => { drawTotal(); split.refresh(); }, priceLabel: 'Ціна ' + (id === 'theory' ? 'теорії' : 'емпірики') });
       partTerms[id] = h('select', { class: 'input select', name: id + 'Term' });
       partTerms[id].dataset.value = pv(id).term || '';
       partTerms[id].addEventListener('change', () => { partTerms[id].dataset.value = partTerms[id].value; armed = true; layout(); });
@@ -367,10 +211,10 @@ window.NG = window.NG || {};
       h('div', { class: 'form-grid' }, partTermField(id)),
       partBlocks[id].priceGrid, partBlocks[id].toPayEl,
       h('div', { class: 'part-form-sub' }, 'Поділ ' + (id === 'theory' ? 'теорії' : 'емпірики')),
-      partBlocks[id].splitGrid, partBlocks[id].splitHint);
+      partBlocks[id].splitGrid, partBlocks[id].splitHint, partBlocks[id].splitCalcEl);
     const priceParts = h('div', { class: 'price-parts' },
       partsCurBox,
-      h('div', { class: 'field-hint' }, 'Повний пакет: у кожної частини свій строк, ціна, знижка, поділ і оплата (8.4). Ціну CRM ділить у пропорції theory only : empirica only (2/3 і 1/3); add-ons і презентація — разом з емпірикою.'),
+      h('div', { class: 'field-hint' }, 'Повний пакет: у кожної частини свій строк, ціна, знижка, поділ і оплата (8.4). Ціну CRM ділить у пропорції theory only : empirica only (2/3 і 1/3); add-ons і презентація — разом з емпірикою. Поділ кожної частини CRM рахує сама (14.1).'),
       partSec('theory'), partSec('empirics'), totalEl);
 
     // --- Автоматична ціна (крок 3): js/orders/form-price.js ---
@@ -401,7 +245,25 @@ window.NG = window.NG || {};
       }
     });
     const priceSec = h('fieldset', { class: 'form-sec form-sec-price' }, h('legend', { class: 'form-legend' }, 'Ціна'), price.el.variants, priceSingle, priceParts, price.el.calc, price.el.why);
-    const splitSec = h('fieldset', { class: 'form-sec' }, h('legend', { class: 'form-legend' }, 'Поділ'), single.splitGrid, single.splitHint);
+    // --- Поділ (крок 4): js/orders/form-split.js ---
+    const priceDisc = (b) => { const r = b.read(); const ok = (x) => (x == null || isNaN(x) ? null : x); return { price: ok(r.price), discount: ok(r.discount) }; };
+    function splitValues() {
+      const x = work.values();
+      const pers = personal();
+      const out = Object.assign({}, x, {
+        id: edit ? o.id : undefined, kind: kind.value, clientId: client.value || '', broughtBy: brought.value,
+        executor: pers ? 'marko' : execSeg.value, recordDate: recordDate.value || U.today(), currency: currency.value
+      });
+      if (isTwo()) out.parts = { theory: priceDisc(partBlocks.theory), empirics: priceDisc(partBlocks.empirics) };
+      else Object.assign(out, priceDisc(single));
+      return out;
+    }
+    const split = NG.orderSplit.controller({
+      edit, o, kind: () => kind.value, two: isTwo, personal: () => personal(), executor: () => (personal() ? 'marko' : execSeg.value),
+      values: splitValues, price: () => price.snap(), currency: cur, single, parts: partBlocks
+    });
+    const splitSingle = h('div', { class: 'split-single' }, single.splitGrid, single.splitHint, single.splitCalcEl);
+    const splitSec = h('fieldset', { class: 'form-sec form-sec-split' }, h('legend', { class: 'form-legend' }, 'Поділ'), split.el.who, splitSingle, split.el.note, split.el.why);
     function recalcAll() { single.recalc(); PART_KEYS.forEach((id) => partBlocks[id].recalc()); drawTotal(); }
     const declinedBox = h('div', { class: 'callout urgent-declined', hidden: true });
 
@@ -468,7 +330,8 @@ window.NG = window.NG || {};
       const two = k === 'course' && W().twoPart(work.level(), work.pkg());
       priceSingle.hidden = two;
       priceParts.hidden = !two;
-      splitSec.hidden = two;
+      splitSingle.hidden = two;
+      splitSec.hidden = !k;
       (two ? partsCurBox : singleCurBox).appendChild(fCurrency.el);
       setLabel(fDeadline, k === 'science' ? 'Дата здачі' : two ? 'Дедлайн емпірики й усієї роботи' : 'Дедлайн');
       setLabel(fTime, k === 'science' ? 'Година здачі' : 'Час дедлайну');
@@ -476,6 +339,7 @@ window.NG = window.NG || {};
       autoDeadlines();
       recalcAll();
       price.refresh();
+      split.refresh();
     }
 
     fRef.el.hidden = brought.value !== 'client';
@@ -504,6 +368,7 @@ window.NG = window.NG || {};
     work.setKind(kind.value);
     if (mid) work.lockTerm(MID_TEXT);
     layout();
+    split.start(); // поділ — після того, як CRM поставила ціну
     drawGrade();
 
     // ---------- Збереження ----------
@@ -537,11 +402,12 @@ window.NG = window.NG || {};
         PART_KEYS.forEach((id) => { d.parts[id] = Object.assign(partBlocks[id].read(), { term: partTerms[id].value }); });
       }
       Object.assign(d, price.read()); // calc — знімок розрахунку CRM, priceWhy — чому ціна інша (крок 3)
+      Object.assign(d, split.read()); // splitCalc — знімок поділу CRM, splitWhy, partExec, addonsBy (крок 4)
       return d;
     }
 
     function validate(d) {
-      const all = [fKind, fClient, fBrought, fRef, fExec, fRecord, fGrade, fDrive, fChat, fRulesDate, price.field]
+      const all = [fKind, fClient, fBrought, fRef, fExec, fRecord, fGrade, fDrive, fChat, fRulesDate, price.field, split.field]
         .concat(single.fields, partBlocks.theory.fields, partBlocks.empirics.fields, work.fields);
       all.forEach((f) => f.setError(''));
       const err = (f, text) => { f.setError(text); return false; };
@@ -557,6 +423,7 @@ window.NG = window.NG || {};
         for (const id of PART_KEYS) { if (!partBlocks[id].validate(d.parts[id], err)) return false; }
       } else if (!single.validate(d, err)) return false;
       if (!price.validate(err)) return false;
+      if (!split.validate(err)) return false;
       if (d.grade) {
         const { got, max } = d.grade;
         if (got == null || max == null) return err(fGrade, 'Вкажи обидва числа: бали й максимум.');
@@ -612,13 +479,14 @@ window.NG = window.NG || {};
           payStatus: 'unpaid', payments: [], repeatOf: v.repeatOf || null
         });
         const id = NG.store.create('orders', data, NG.store.entry('create', null, v.repeatOf ? { repeatOf: v.repeatOf } : null));
-        notifyNew(Object.assign({ id }, data));
+        HS().notifyNew(Object.assign({ id }, data));
         m.close();
         NG.ui.toast(failed ? 'Запит збережено як «не відбулось».' : 'Замовлення створено.');
         NG.router.go('orders', id);
         return;
       }
       const flat = {};
+      const FIELDS = HS().FIELDS;
       FIELDS.forEach((f) => { flat[f] = f.includes('.') ? NG.store.getPath(d, f) : d[f]; });
       const diff = NG.history.diff(o, flat, FIELDS);
       if (failed) {
@@ -630,12 +498,12 @@ window.NG = window.NG || {};
         if (failed.note !== (o.failNote || '')) diff.push({ f: 'failNote', from: o.failNote || '', to: failed.note });
       }
       if (!diff.length) { m.close(); return; }
-      const changes = changesFor(o, d, diff);
+      const changes = HS().changesFor(o, d, diff);
       if (failed && o.status !== 'failed') changes.statusAt = new Date().toISOString();
-      const shown = diff.filter((y) => !SILENT(y.f));
+      const shown = diff.filter((y) => !HS().SILENT(y.f));
       NG.store.update('orders', o.id, changes, shown.length ? NG.store.entry('edit', shown) : null);
       const after = NG.store.get('orders', o.id) || Object.assign({}, o, changes);
-      notifyPartner(after, diff, o.priceWhy || '');
+      HS().notifyPartner(after, diff, { priceWhy: o.priceWhy || '', splitWhy: o.splitWhy || '' });
       m.close();
       NG.ui.toast(failed ? 'Запит позначено «не відбулось».' : 'Зміни збережено.');
     }
@@ -648,5 +516,7 @@ window.NG = window.NG || {};
     return m;
   }
 
-  NG.orderForm = { open, FIELDS, HIST_FIELDS, changeLine, splitText, changesFor };
+  // Для картки, «Чекаємо від клієнта» й «Змінити строк» — те саме, що й раніше (js/orders/form-hist.js)
+  const H = NG.orderHist;
+  NG.orderForm = { open, FIELDS: H.FIELDS, HIST_FIELDS: H.HIST_FIELDS, changeLine: H.changeLine, splitText: H.splitText, changesFor: H.changesFor };
 })(window.NG);

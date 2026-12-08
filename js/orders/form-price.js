@@ -16,7 +16,9 @@
      only — кожен доступний строк з ціною; повні пакети — до дедлайну, кожна
      частина за місяць, кожна частина за 2 тижні. Клік — обрати.
    Етап 3, крок 3 (новий файл).
-   Оновлено: 07.12.2026 · Етап 3, крок 3
+   Етап 3, крок 4: snap() — розрахунок CRM, за яким стоїть ціна (для поділу:
+   add-ons і презентація діляться за своїми цінами, js/price/split.js).
+   Оновлено: 07.12.2026 · Етап 3, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -37,7 +39,7 @@ window.NG = window.NG || {};
    * single, parts { theory, empirics } — блоки грошей (js/orders/form-money.js),
    * locked() (посеред роботи — варіанти строку не показуємо), pick(terms) (обрати
    * варіант), recalc() (перерахувати «До сплати»).
-   * → { el: { calc, why, variants }, refresh(), read(), validate(err), manual(), crmPrice() }
+   * → { el: { calc, why, variants }, refresh(), read(), validate(err), manual(), crmPrice(), snap() }
    */
   function controller(ctx) {
     const o = ctx.o || null;
@@ -170,7 +172,9 @@ window.NG = window.NG || {};
     /** Ціна CRM словами (для сповіщення): «$195» або «$220 + $132». */
     const crmPrice = () => (cur && cur.ok ? keys().map((k) => money(PR().priceOf(cur, k))).join(' + ') : '');
 
-    return { el: { calc: calcBox, why: fWhy.el, variants: varBox }, field: fWhy, refresh, draw, read, validate, manual, needWhy, crmPrice };
+    /** Розрахунок CRM, за яким стоїть ціна (знімок під час запису або новий) — або null. */
+    const snap = () => (cur && cur.ok ? cur : null);
+    return { el: { calc: calcBox, why: fWhy.el, variants: varBox }, field: fWhy, refresh, draw, read, validate, manual, needWhy, crmPrice, snap };
   }
 
   NG.orderPrice = { controller };

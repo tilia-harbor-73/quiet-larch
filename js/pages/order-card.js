@@ -19,7 +19,10 @@
    12.5а) і ціна вручну з поясненням; блок «Варіанти строку з цінами» для нових
    і погоджених (13.20) і «Змінити строк» (13.13) — js/pages/order-term.js;
    в історії — зміна строку посеред роботи з поясненням.
-   Оновлено: 07.12.2026 · Етап 3, крок 3
+   Етап 3, крок 4: у «Гроші» — поділ CRM і як поділено, поділ вручну з поясненням
+   (14, 1.5 — js/pages/order-split.js); у «Хто й коли» — хто виконує теорію й
+   емпіріку (Е3-6) і хто зробив add-ons, якщо не виконавець.
+   Оновлено: 07.12.2026 · Етап 3, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -283,10 +286,6 @@ window.NG = window.NG || {};
     const cur = o.currency;
     const x = part ? W().partOf(o, part) : o;
     const pay = O().toPay(o, part);
-    const split = O().hasSplit(x) ? h('span', { class: 'split-line' },
-      ['marko', 'nazik', 'cash'].map((k) => h('span', { class: 'split-part' }, k === 'cash' ? 'Каса' : NG.dict.people[k].name, ' ',
-        h('span', { class: 'mono' }, x.split[k] == null ? '—' : U.money(x.split[k], cur))))) : null;
-    const sum = O().splitSum(x);
     const payments = (o.payments || []).filter((p) => (part ? p.part === part : !p.part || !W().isTwoPart(o))).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const paid = O().paidSum(o, part);
     const st = O().payStatusOf(o, part);
@@ -296,7 +295,8 @@ window.NG = window.NG || {};
       part ? null : calcRows(o),
       x.discount ? kv('Знижка', h('span', null, h('span', { class: 'mono' }, '−' + U.money(x.discount, cur)), x.discountFor ? h('span', { class: 'muted' }, ' · ' + x.discountFor) : null)) : null,
       kv('До сплати', pay != null ? h('strong', { class: 'mono topay-val' }, U.money(pay, cur)) : null),
-      kv('Поділ', split ? h('span', null, split, pay != null && sum !== pay ? h('div', { class: 'warn-line' }, `Разом ${U.money(sum, cur)} — не збігається з «До сплати».`) : null) : null, 'ще не вказано (на етапі 1 — вручну)'),
+      NG.splitUi.rows(o, part, kv),
+      part ? null : NG.splitUi.manual(o, kv),
       (() => { const r = kv('Статус оплати', F.segmented({ value: st, options: O().PAY, label: part ? 'Статус оплати ' + partName(part) : 'Статус оплати', onChange: (v) => setPayStatus(NG.store.get('orders', o.id) || o, v, part) })); r.classList.add('kv-stack'); return r; })(),
       kv('Оплати', h('div', { class: 'pay-list' },
         payments.length ? payments.map((p) => h('div', { class: 'pay-row' },
@@ -338,7 +338,8 @@ window.NG = window.NG || {};
         calcRows(o),
         kv('До сплати разом', pay != null ? h('strong', { class: 'mono topay-val' }, U.money(pay, cur)) : null),
         kv('Оплачено разом', paid.USD || paid.UAH ? [paid.USD ? U.money(paid.USD, 'USD') : '', paid.UAH ? U.money(paid.UAH, 'UAH') : ''].filter(Boolean).join(' · ') : null, 'ще нічого'),
-        kv('Статус оплати', h('span', { class: 'order-pay order-pay-' + st }, O().label(O().PAY, st)))),
+        kv('Статус оплати', h('span', { class: 'order-pay order-pay-' + st }, O().label(O().PAY, st))),
+        NG.splitUi.manual(o, kv)),
       loose.length ? h('div', { class: 'warn-line' }, 'Є оплати без частини (записані до вибору повного пакета): ' + loose.map((p) => U.money(p.amount, p.currency)).join(', ') + '.') : null,
       h('div', { class: 'parts-grid' }, partBlock(o, 'theory'), partBlock(o, 'empirics'))),
     { note: 'дві частини (8.4)' });
@@ -361,6 +362,8 @@ window.NG = window.NG || {};
         kv('Хто привів', who))),
       section('Хто й коли', h('div', { class: 'kv-list' },
         kv('Хто виконує', NG.dict.people[o.executor] ? h('span', { class: 'person-line' }, NG.ui.avatar(o.executor, { size: 'sm' }), NG.dict.people[o.executor].name) : null),
+        NG.splitUi.execText(o) ? kv('Виконують удвох', NG.splitUi.execText(o)) : null,
+        NG.splitUi.doersText(o) ? kv('Add-ons зробив', NG.splitUi.doersText(o)) : null,
         kv('Дата запису', U.dateShort(o.recordDate)),
         W().isTwoPart(o) ? kv('Дедлайн теорії', W().partDeadline(o, 'theory') ? U.dateShort(W().partDeadline(o, 'theory')) : null, 'не вказано') : null,
         kv(o.kind === 'science' ? 'Дата і година здачі' : W().isTwoPart(o) ? 'Дедлайн емпірики' : 'Дедлайн', UI().deadlineText(o), 'не вказано'),

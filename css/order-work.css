@@ -11,7 +11,9 @@
    Етап 3, крок 3: як CRM порахувала ціну (у формі й у картці), ціна вручну,
    варіанти строку з цінами (13.20), вікна «Термінове замовлення» (8.8, 13.14)
    і «Змінити строк» (13.13).
-   Оновлено: 07.12.2026 · Етап 3, крок 3
+   Етап 3, крок 4: поділ доходу у формі (хто виконує частини, хто зробив
+   add-ons, як поділено, поділ вручну) і в картці (14, 1.5).
+   Оновлено: 07.12.2026 · Етап 3, крок 4
    ========================================================================== */
 
 /* ---------- Період запису (13.2, 13.2а) ---------- */
@@ -250,3 +252,25 @@ button.stage-dot:hover { border-color: var(--accent); }
 .term-change-price { display: flex; flex-direction: column; gap: 3px; margin-top: 12px; font-size: 13.5px; color: var(--text-2); }
 .term-change-new { font-size: 15px; color: var(--text); }
 .btn-term-change { margin-left: auto; }
+
+/* ---------- Поділ доходу (етап 3, крок 4) ---------- */
+.split-who { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.split-who:empty { display: none; }
+.split-joint { margin-top: 2px; }
+.split-doers { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px 18px; }
+.split-personal { font-size: 13.5px; }
+.split-resp { margin-top: 0; }
+.split-calc { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; font-size: 13.5px; color: var(--text-2); line-height: 1.45; }
+.split-calc:empty { display: none; }
+.split-calc-head { font-size: 13px; }
+.split-calc-line { overflow-wrap: anywhere; }
+.split-calc-line[data-k="head"] { color: var(--text); }
+.split-calc-line[data-k="total"] { color: var(--text); font-weight: 500; }
+.split-calc-note { font-size: 12.5px; }
+.split-calc-card { margin-top: 0; }
+.split-why > .field { margin-top: 12px; }
+.split-why .split-warn { margin-top: 10px; }
+.split-parts-note { margin-top: 0; }
+.split-manual { overflow-wrap: anywhere; }
+.term-change-split { color: var(--text); }
+
