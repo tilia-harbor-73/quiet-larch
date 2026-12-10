@@ -1,0 +1,86 @@
+/* ==========================================================================
+   css/kasa.css — «Фінанси» → «Каса» (ТЗ 15, 16.6, 16.7): каса, резерв і
+   чорний день на картках; закриття місяця (курс, розподіл, «Закрити»,
+   «Передав»); закриті місяці; рух каси; вікно «Обмін валют»; Налаштування →
+   «Каса» (решта на витрати, приклад 15.6).
+   Блоки різної ваги (ТЗ 2.1): каса, резерв і чорний день — на картках,
+   закриття — на картці з рамкою, решта — на фоні з тонкими лініями.
+   Телефон — одним стовпчиком.
+   Етап 3, крок 7 (новий файл).
+   Оновлено: 10.12.2026 · Етап 3, крок 7
+   ========================================================================== */
+
+/* ---------- Каса, резерв, чорний день ---------- */
+.kasa-pots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.kasa-pot { display: flex; flex-direction: column; gap: 8px; padding: 18px 20px; border-radius: var(--r-xl); background: var(--surface); min-width: 0; }
+.kasa-pot-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-weight: 600; }
+.kasa-pot-head .icon { color: var(--accent-text); }
+.kasa-curs { display: grid; gap: 2px; }
+.kasa-cur { font-size: 18px; font-weight: 500; }
+.kasa-curs.is-big .kasa-cur:first-child { font-size: 26px; letter-spacing: -.01em; }
+.kasa-cur.is-neg { color: var(--hot-text); }
+.kasa-pot-note { font-size: 13px; line-height: 1.45; }
+.kasa-pend { color: var(--accent-text); }
+.kasa-fill { display: grid; gap: 6px; }
+.kasa-fill-text { font-size: 14px; }
+.kasa-bar { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.kasa-bar > span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.kasa-mode { font-size: 13.5px; }
+.kasa-mode b { color: var(--accent-text); font-weight: 600; }
+.kasa-mode[data-mode="normal"] b { color: var(--text); }
+.kasa-phys { grid-column: 1 / -1; font-size: 13.5px; line-height: 1.5; }
+.kasa-phys b { color: var(--text); font-weight: 500; }
+
+/* ---------- Закриття місяця (16.7) ---------- */
+.kasa-closing { display: grid; gap: 16px; max-width: 760px; }
+.kasa-close { display: grid; gap: 10px; padding: 18px 20px; border: 1px solid var(--line-strong); border-radius: var(--r-xl); background: color-mix(in srgb, var(--surface) 80%, transparent); }
+.kasa-close.is-preview { border-style: dashed; }
+.kasa-close-head { display: grid; gap: 2px; }
+.kasa-close-head .exp-h3 { margin: 0; font-size: 16px; }
+.kasa-close-head .muted { font-size: 13.5px; }
+.kasa-rate { flex-wrap: wrap; font-size: 14px; }
+.kasa-rate .input { width: 110px; }
+.kasa-mode-text { font-size: 14px; line-height: 1.5; }
+.kasa-mode-text b { color: var(--accent-text); font-weight: 600; }
+.kasa-small { font-size: 13px; }
+.kasa-table { max-width: 520px; }
+.kasa-table tbody tr.is-total th, .kasa-table tbody tr.is-total td { color: var(--text); }
+.kasa-table tfoot th, .kasa-table tfoot td { color: var(--text-2); padding-top: 8px; }
+.kasa-warn { display: flex; align-items: flex-start; gap: 8px; color: var(--hot-text); font-size: 13.5px; line-height: 1.45; }
+.kasa-warn .icon { flex: 0 0 auto; margin-top: 2px; }
+.kasa-close-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.kasa-last { display: grid; gap: 10px; padding: 4px 0 0; }
+.kasa-last-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; font-size: 14.5px; }
+.kasa-last-lines { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
+.kasa-last-line { display: inline-flex; align-items: center; gap: 7px; }
+.kasa-owed { gap: 0; }
+.kasa-closings { max-width: 980px; }
+.kasa-closings td, .kasa-closings th { padding-right: 6px; }
+
+/* ---------- Рух каси ---------- */
+.kasa-move { grid-template-columns: 84px 150px minmax(0, 1fr) auto; }
+.kasa-move-sum { display: inline-flex; align-items: center; gap: 6px; justify-content: flex-end; white-space: nowrap; }
+.kasa-move[data-kind="close"] .move-kind, .kasa-move[data-kind="split"] .move-kind, .kasa-move[data-kind="start"] .move-kind { color: var(--accent-text); }
+.kasa-move[data-kind="expense"] .move-kind, .kasa-move[data-kind="refund"] .move-kind { color: var(--text-2); }
+
+/* ---------- Вікно «Обмін валют» ---------- */
+.modal-exchange { width: min(560px, calc(100vw - 24px)); }
+
+/* ---------- Налаштування → «Каса» ---------- */
+.cash-rest { justify-content: flex-end; }
+.cash-rest-val { display: inline-flex; align-items: center; min-height: 36px; color: var(--text-2); }
+.cash-preview { max-width: 620px; }
+.cash-preview td, .cash-preview th { padding-right: 6px; }
+
+/* ---------- Вузько й телефон ---------- */
+@media (max-width: 899px) {
+  .kasa-pots { grid-template-columns: minmax(0, 1fr); }
+  .kasa-move { grid-template-columns: 84px minmax(0, 1fr) auto; }
+  .kasa-move .move-kind { grid-column: 2; }
+  .kasa-move .move-text { grid-column: 1 / -1; }
+  .kasa-move .kasa-move-sum { grid-column: 3; grid-row: 1; }
+  .kasa-closings { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+}
+@media (pointer: coarse) {
+  .kasa-close-actions .btn, .kasa-last .btn { min-height: 40px; }
+}
