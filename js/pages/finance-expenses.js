@@ -4,6 +4,9 @@
    блок «Витрати» в картці замовлення (14.6).
    • «Звіт» — окрема вкладка (правка за переглядом кроку 7: «1 — А», 10.12.2026);
      у «Витратах» — місяць (‹ ›) і список витрат з посиланням на звіт.
+     У «Звіті» кожна частина — окрема секція з лінією між ними, як у «Прайсі»
+     (правка за переглядом, 2026.12.10-3): чистий прибуток, витрати по
+     категоріях, по кожному з вас, баланс розрахунків.
    • Місяць (‹ ›) і звіт за місяць (17.3): чистий прибуток (Е3-33 — дохід:
      оплати клієнтів мінус повернення; мінус витрати, крім особистих;
      гривні й долари окремо + разом у гривнях за курсом НБУ на останній
@@ -16,7 +19,7 @@
    • Картка замовлення: витрати, прив’язані до нього; прямі — «повернеться
      … з оплати замовлення» / «повернуто з оплати» (14.6, 16.4).
    Етап 3, крок 6 (новий файл).
-   Оновлено: 10.12.2026 · Етап 3, крок 7 (правка за переглядом: вкладка «Звіт»)
+   Оновлено: 10.12.2026 · Етап 3, крок 7 (правка за переглядом: вкладка «Звіт», секції з лініями)
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -99,7 +102,6 @@ window.NG = window.NG || {};
     const x = rates[day] || {};
     const uah = x.rate ? pr.inUah(x.rate) : null;
     return h('article', { class: 'profit-card' },
-      h('header', { class: 'profit-head' }, 'Чистий прибуток', h('span', { class: 'csec-note' }, '17.3, Е3-33')),
       h('div', { class: 'profit-nets' }, CURS.map((c) => h('div', { class: 'profit-net mono' + (pr.net[c] < 0 ? ' is-neg' : ''), dataset: { cur: c } }, pm(pr.net[c], c)))),
       h('div', { class: 'profit-uah', dataset: { k: 'uah' } }, uah != null
         ? [h('span', { class: 'muted' }, 'Разом у гривнях: '), h('strong', { class: 'mono' }, pm(uah, 'UAH')), h('span', { class: 'muted' }, ` (курс НБУ на ${U.dateShort(day)} — ${NG.rates.text(x.rate)})`)]
@@ -127,6 +129,7 @@ window.NG = window.NG || {};
     return h('div', { class: 'debts' }, pair.length ? pair.map(item) : h('p', { class: 'muted' }, 'Між Марком і Назіком — нуль.'),
       kasa.length ? h('div', { class: 'exp-debt-kasa' }, h('div', { class: 'muted exp-debt-note' }, 'І з касою:'), kasa.map(item)) : null);
   }
+  /** Звіт (17.3) — чотири секції з лінією між ними (як у «Прайсі»). */
   function reportBlock(rep, pr, draw) {
     const catRows = X().CATS.filter((c) => c.id !== 'personal').map((c) => ({ label: U.cap(c.label), s: rep.byCat[c.id], data: { cat: c.id } }));
     const perRows = [
@@ -135,17 +138,17 @@ window.NG = window.NG || {};
       { label: 'З каси', s: rep.byPayer.kasa, data: { who: 'kasa' } }
     ];
     const pers = ['marko', 'nazik'].filter((p) => has(rep.personal[p].UAH) || has(rep.personal[p].USD));
-    return h('div', { class: 'exp-report' },
-      profitCard(pr, draw),
-      h('div', { class: 'exp-report-col' },
-        h('h3', { class: 'exp-h3' }, 'По категоріях', h('span', { class: 'csec-note' }, '17.2')),
+    const narrow = (...els) => h('div', { class: 'exp-narrow' }, els);
+    return h('div', { class: 'exp-report fsec-report' },
+      section('Чистий прибуток', profitCard(pr, draw), { className: 'fsec-profit', note: '17.3, Е3-33' }),
+      section('Витрати по категоріях', narrow(
         table(['Категорія', 'грн', '$'], catRows, [{ label: 'Разом, крім особистих', s: rep.biz, cls: 'is-total' }, { label: 'Особисті', s: rep.byCat.personal, cls: 'is-personal' }])),
-      h('div', { class: 'exp-report-col' },
-        h('h3', { class: 'exp-h3' }, 'По кожному з вас', h('span', { class: 'csec-note' }, 'хто заплатив')),
+      { className: 'fsec-cats', note: '17.2' }),
+      section('Витрати по кожному з вас', narrow(
         table(['Хто', 'грн', '$'], perRows),
-        pers.length ? h('p', { class: 'muted exp-pers-note' }, 'З них особисті: ' + pers.map((p) => `${who(p)} ${both(rep.personal[p])}`).join('; ') + '.') : null,
-        h('h3', { class: 'exp-h3' }, 'Баланс розрахунків', h('span', { class: 'csec-note' }, 'на ' + U.dateShort(pr.day))),
-        debtsAt(pr.day)));
+        pers.length ? h('p', { class: 'muted exp-pers-note' }, 'З них особисті: ' + pers.map((p) => `${who(p)} ${both(rep.personal[p])}`).join('; ') + '.') : null),
+      { className: 'fsec-payers', note: 'хто заплатив' }),
+      section('Баланс розрахунків', narrow(debtsAt(pr.day)), { className: 'fsec-balance', note: 'на ' + U.dateShort(pr.day) }));
   }
 
   // ---------- Сторінка ----------
@@ -201,9 +204,9 @@ window.NG = window.NG || {};
         h('header', { class: 'page-head finance-head' },
           h('div', null, h('h1', { class: 'page-title' }, 'Фінанси'), h('p', { class: 'page-sub' }, 'Звіт за місяць (17.3): чистий прибуток, витрати по категоріях і по кожному з вас, баланс розрахунків між вами. Гривні й долари — окремо.'))),
         tabs,
-        monthNav(draw),
-        section('Звіт за ' + X().monthName(month).toLowerCase(), reportBlock(rep, pr, draw), { className: 'fsec-report',
-          action: rep.list.length ? h('a', { class: 'link-btn exp-to-list', href: '#/finance/vytraty?m=' + month }, `Витрати (${rep.list.length}) →`) : null })));
+        h('div', { class: 'exp-month-row' }, monthNav(draw),
+          rep.list.length ? h('a', { class: 'link-btn exp-to-list', href: '#/finance/vytraty?m=' + month }, `Список витрат (${rep.list.length}) →`) : null),
+        reportBlock(rep, pr, draw)));
     }
     draw();
     const offs = [X().COL, 'orders', WL().COL].map((n) => NG.store.on(n, draw));
