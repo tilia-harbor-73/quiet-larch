@@ -14,7 +14,9 @@
    • Рух каси (16.6): надходження з оплат замовлень, витрати каси, повернення
      через помилку виконавця, закриття, обмін, «Передав» у касу й з каси.
    Етап 3, крок 7 (новий файл).
-   Оновлено: 10.12.2026 · Етап 3, крок 7
+   Правка за переглядом кроку 7: «Закриті місяці» — у .table-scroll (на
+   телефоні гортається сама таблиця, сторінка не ширшає).
+   Оновлено: 10.12.2026 · Етап 3, крок 7 (правка за переглядом: таблиця на телефоні)
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -251,12 +253,12 @@ window.NG = window.NG || {};
     const list = K().closings().slice().reverse();
     if (!list.length) return h('p', { class: 'muted fin-empty' }, 'Ще жодного закриття.');
     const v = (cl, k, f) => both({ UAH: ((cl.cur || {}).UAH || {})[k] || 0, USD: ((cl.cur || {}).USD || {})[k] || 0 }, f);
-    return h('table', { class: 'exp-table kasa-closings' },
+    return h('div', { class: 'table-scroll' }, h('table', { class: 'exp-table kasa-closings' },
       h('thead', null, h('tr', null, ['Місяць', 'Режим', 'Прийшло', 'Витрати', 'Марко', 'Назік', 'Чорний день', 'Резерв'].map((x, i) => h('th', { scope: 'col', class: i > 1 ? 'num' : '' }, x)))),
       h('tbody', null, list.map((cl) => h('tr', { dataset: { month: cl.month } },
         h('th', { scope: 'row' }, U.cap(K().monthWord(cl.month, true))), h('td', null, K().modeLabel(cl.mode)),
         ['income', 'expense', 'marko', 'nazik'].map((k) => h('td', { class: 'num mono' }, v(cl, k))),
-        h('td', { class: 'num mono' }, v(cl, 'blackDay')), h('td', { class: 'num mono' }, v(cl, 'reserve', pm))))));
+        h('td', { class: 'num mono' }, v(cl, 'blackDay')), h('td', { class: 'num mono' }, v(cl, 'reserve', pm)))))));
   }
 
   // ---------- Обмін валют (15.4.5) ----------

@@ -16,8 +16,10 @@
    Етап 3, крок 7: вкладка «Каса» (#/finance/kasa, js/pages/finance-kasa.js);
    у гаманці каси — з них каса, резерв і чорний день (рішення Е3-35); у русі
    грошей — закриття місяця й обмін валют (16.7, 15.4).
+   Правка за переглядом кроку 7: звіт за місяць (17.3) — окрема вкладка «Звіт»
+   (#/finance/zvit, js/pages/finance-expenses.js), у «Витратах» — лише список.
    Етап 3, крок 5 (новий файл).
-   Оновлено: 10.12.2026 · Етап 3, крок 7
+   Оновлено: 10.12.2026 · Етап 3, крок 7 (правка за переглядом)
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -36,8 +38,8 @@ window.NG = window.NG || {};
     { id: 'all', label: 'Усе' }, { id: 'pay', label: 'Оплати' }, { id: 'split', label: 'Поділ' },
     { id: 'transfer', label: 'Передав' }, { id: 'refund', label: 'Повернення' }, { id: 'expense', label: 'Витрати' }, { id: 'close', label: 'Каса' }
   ];
-  const TABS = [{ id: '', label: 'Готівка' }, { id: 'kasa', label: 'Каса' }, { id: 'vytraty', label: 'Витрати' }];
-  /** Вкладки розділу «Фінанси» (1.10): «Готівка», «Каса», «Витрати». */
+  const TABS = [{ id: '', label: 'Готівка' }, { id: 'kasa', label: 'Каса' }, { id: 'vytraty', label: 'Витрати' }, { id: 'zvit', label: 'Звіт' }];
+  /** Вкладки розділу «Фінанси» (1.10): «Готівка», «Каса», «Витрати», «Звіт». */
   function tabsEl(cur) {
     return h('div', { class: 'tabs fin-tabs', role: 'tablist', 'aria-label': 'Розділи фінансів' }, TABS.map((t) => h('a', {
       class: 'tab-link' + (t.id === cur ? ' is-active' : ''), href: '#/finance' + (t.id ? '/' + t.id : ''), role: 'tab', 'aria-selected': t.id === cur ? 'true' : 'false', dataset: { tab: t.id || 'cash' }
@@ -188,6 +190,7 @@ window.NG = window.NG || {};
   // ---------- Сторінка ----------
   function render(container, route) {
     if (route && route.sub === 'vytraty') return NG.expensesUi.render(container, route, tabsEl('vytraty'));
+    if (route && route.sub === 'zvit') return NG.expensesUi.renderReport(container, route, tabsEl('zvit'));
     if (route && route.sub === 'kasa') return NG.kasaUi.render(container, route, tabsEl('kasa'));
     function draw() {
       const ready = NG.store.loaded('orders') && NG.store.loaded(WL().COL);

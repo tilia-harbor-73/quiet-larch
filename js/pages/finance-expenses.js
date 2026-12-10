@@ -1,6 +1,9 @@
 /* ==========================================================================
    js/pages/finance-expenses.js — «Фінанси» → «Витрати» (#/finance/vytraty;
-   ТЗ 17; рішення Е3-29…Е3-34) і блок «Витрати» в картці замовлення (14.6).
+   ТЗ 17; рішення Е3-29…Е3-34), «Фінанси» → «Звіт» (#/finance/zvit, 17.3) і
+   блок «Витрати» в картці замовлення (14.6).
+   • «Звіт» — окрема вкладка (правка за переглядом кроку 7: «1 — А», 10.12.2026);
+     у «Витратах» — місяць (‹ ›) і список витрат з посиланням на звіт.
    • Місяць (‹ ›) і звіт за місяць (17.3): чистий прибуток (Е3-33 — дохід:
      оплати клієнтів мінус повернення; мінус витрати, крім особистих;
      гривні й долари окремо + разом у гривнях за курсом НБУ на останній
@@ -13,7 +16,7 @@
    • Картка замовлення: витрати, прив’язані до нього; прямі — «повернеться
      … з оплати замовлення» / «повернуто з оплати» (14.6, 16.4).
    Етап 3, крок 6 (новий файл).
-   Оновлено: 08.12.2026 · Етап 3, крок 6
+   Оновлено: 10.12.2026 · Етап 3, крок 7 (правка за переглядом: вкладка «Звіт»)
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -154,12 +157,15 @@ window.NG = window.NG || {};
       h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Наступний місяць', disabled: month >= cur, onClick: () => { month = X().shiftMonth(month, 1); draw(); } }, NG.icon('chevronRight', { size: 'sm' })),
       month !== cur ? h('button', { type: 'button', class: 'link-btn', onClick: () => { month = cur; draw(); } }, 'Цей місяць') : null);
   }
-  function render(container, route, tabs) {
+  /** Місяць із адреси (?m=РРРР-ММ) або поточний — щоразу, коли відкривають вкладку. */
+  function startMonth(route) {
     const want = route && route.params && /^\d{4}-\d{2}$/.test(route.params.m || '') ? route.params.m : null;
-    month = want || X().thisMonth(); // щоразу, коли відкривають вкладку, — поточний місяць (або ?m=РРРР-ММ)
+    return want || X().thisMonth();
+  }
+  function render(container, route, tabs) {
+    month = startMonth(route);
     function draw() {
       const rep = X().report(month);
-      const pr = X().profit(month);
       const waiting = RC().pending().length;
       const moveBtn = waiting && RC().canHere()
         ? NG.ui.button({ label: `Перенести чеки на Диск (${waiting})`, icon: 'cloud', className: 'btn-quiet btn-receipts', onClick: () => RC().flushNow() }) : null;
@@ -171,11 +177,11 @@ window.NG = window.NG || {};
         tabs,
         monthNav(draw),
         waiting && !RC().canHere() ? h('p', { class: 'muted exp-wait-note' }, `Фото чеків, що чекають на перенесення на Диск: ${waiting}. Перенесе пристрій, де підключено Диск бізнес-акаунта (комп’ютер Марка), — щойно там відкриють CRM.`) : null,
-        section('Звіт за ' + X().monthName(month).toLowerCase(), reportBlock(rep, pr, draw), { className: 'fsec-report' }),
         section('Витрати', rep.list.length
           ? h('div', { class: 'exp-list', role: 'list' }, rep.list.slice().reverse().map((e) => row(e)))
           : h('p', { class: 'muted fin-empty' }, 'За цей місяць витрат ще немає.'),
-        { className: 'fsec-exp-list', note: rep.list.length ? `${rep.list.length} · без чека ${rep.noPhoto}` : '' })));
+        { className: 'fsec-exp-list', note: rep.list.length ? `${rep.list.length} · без чека ${rep.noPhoto}` : '',
+          action: h('a', { class: 'link-btn exp-to-report', href: '#/finance/zvit?m=' + month }, 'Звіт за ' + X().monthName(month).toLowerCase() + ' →') })));
     }
     draw();
     const offs = [X().COL, 'orders', WL().COL].map((n) => NG.store.on(n, draw));
@@ -183,6 +189,25 @@ window.NG = window.NG || {};
     document.addEventListener('ng:receipts', onR);
     document.addEventListener('ng:drive', onR);
     return () => { offs.forEach((f) => f()); document.removeEventListener('ng:receipts', onR); document.removeEventListener('ng:drive', onR); };
+  }
+
+  /** «Фінанси» → «Звіт» (17.3): чистий прибуток, по категоріях, по кожному з вас, баланс розрахунків. */
+  function renderReport(container, route, tabs) {
+    month = startMonth(route);
+    function draw() {
+      const rep = X().report(month);
+      const pr = X().profit(month);
+      NG.ui.mount(container, h('div', { class: 'finance finance-exp finance-report' },
+        h('header', { class: 'page-head finance-head' },
+          h('div', null, h('h1', { class: 'page-title' }, 'Фінанси'), h('p', { class: 'page-sub' }, 'Звіт за місяць (17.3): чистий прибуток, витрати по категоріях і по кожному з вас, баланс розрахунків між вами. Гривні й долари — окремо.'))),
+        tabs,
+        monthNav(draw),
+        section('Звіт за ' + X().monthName(month).toLowerCase(), reportBlock(rep, pr, draw), { className: 'fsec-report',
+          action: rep.list.length ? h('a', { class: 'link-btn exp-to-list', href: '#/finance/vytraty?m=' + month }, `Витрати (${rep.list.length}) →`) : null })));
+    }
+    draw();
+    const offs = [X().COL, 'orders', WL().COL].map((n) => NG.store.on(n, draw));
+    return () => offs.forEach((f) => f());
   }
 
   // ---------- Картка замовлення (14.6) ----------
@@ -200,5 +225,5 @@ window.NG = window.NG || {};
         : h('p', { class: 'muted' }, 'Немає. Респонденти, платні статті, друк — «+ Витрата».'));
   }
 
-  NG.expensesUi = { render, orderBlock, row, directState, get month() { return month; }, set month(v) { month = v; } };
+  NG.expensesUi = { render, renderReport, orderBlock, row, directState, get month() { return month; }, set month(v) { month = v; } };
 })(window.NG);

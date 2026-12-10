@@ -12,7 +12,9 @@
    Поки стартового вмісту немає — кнопка «Завантажити стартовий вміст».
    Розрахунки — js/money/kasa.js (каса) і js/money/order.js (передоплата).
    Етап 3, крок 7 (новий файл).
-   Оновлено: 10.12.2026 · Етап 3, крок 7
+   Правка за переглядом кроку 7: таблиця «Як виходить» — у .table-scroll, на
+   телефоні «грн» один раз над нею (сторінка не ширшає).
+   Оновлено: 10.12.2026 · Етап 3, крок 7 (правка за переглядом: таблиця на телефоні)
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -228,18 +230,21 @@ window.NG = window.NG || {};
       if (sumErrors(cash).length) { NG.ui.mount(previewBox, h('p', { class: 'muted' }, 'Таблиця з’явиться, коли відсотки будуть правильні.')); return; }
       const I = 1200;
       const rows = [];
+      // «1 500 грн» → «1 500» + <span class="cur"> грн</span>: на телефоні «грн» сховано (є над таблицею)
+      const uah = (v, sign) => { const t = (sign || '') + U.money(v, 'UAH'); const i = t.lastIndexOf(' грн'); return i > 0 ? [t.slice(0, i), h('span', { class: 'cur' }, t.slice(i))] : t; };
       MODES.forEach((m) => [400, 800, 1500].forEach((E) => {
         const x = NG.kasa.distribute(I, E, cash[m.id], 1e9, 1e9);
         rows.push(h('tr', { dataset: { mode: m.id, e: String(E) } },
-          h('td', null, m.id === 'normal' ? 'звичайний' : 'економний'), h('td', { class: 'num mono' }, U.money(E, 'UAH')),
-          ['marko', 'nazik', 'blackDay'].map((k) => h('td', { class: 'num mono' }, U.money(x[k], 'UAH'))),
-          h('td', { class: 'num mono' }, (x.reserve > 0 ? '+' : x.reserve < 0 ? '−' : '') + U.money(Math.abs(x.reserve), 'UAH'))));
+          h('td', null, m.id === 'normal' ? 'звичайний' : 'економний'), h('td', { class: 'num mono' }, uah(E)),
+          ['marko', 'nazik', 'blackDay'].map((k) => h('td', { class: 'num mono' }, uah(x[k]))),
+          h('td', { class: 'num mono' }, uah(Math.abs(x.reserve), x.reserve > 0 ? '+' : x.reserve < 0 ? '−' : ''))));
       }));
       NG.ui.mount(previewBox,
         h('p', { class: 'muted' }, 'Приклад 15.6: за місяць у касу прийшло 1 200 грн. У звичайному розподілі залишок понад ліміт резерву ще й переходить у чорний день (15.4).'),
-        h('table', { class: 'exp-table cash-preview' },
+        h('p', { class: 'muted cash-preview-cap' }, 'Суми — у гривнях.'),
+        h('div', { class: 'table-scroll' }, h('table', { class: 'exp-table cash-preview' },
           h('thead', null, h('tr', null, ['Розподіл', 'Витрати', 'Марко', 'Назік', 'Чорний день', 'Резерв'].map((x, i) => h('th', { scope: 'col', class: i ? 'num' : '' }, x)))),
-          h('tbody', null, rows)));
+          h('tbody', null, rows))));
     }
 
     function content() {
