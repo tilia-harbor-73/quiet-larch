@@ -7,7 +7,8 @@
    Етап 3, крок 6 (новий файл).
    Правка за переглядом кроку 7: звіт за місяць — окрема вкладка «Звіт»;
    посилання «Звіт за … →» / «Витрати (N) →» — праворуч у заголовку.
-   Оновлено: 10.12.2026 · Етап 3, крок 7 (правка за переглядом: вкладка «Звіт»)
+   «Звіт» — чотири секції з лінією між ними, як у «Прайсі» (2026.12.10-3).
+   Оновлено: 10.12.2026 · Етап 3, крок 7 (правка за переглядом: вкладка «Звіт», секції з лініями)
    ========================================================================== */
 
 /* ---------- Вкладки «Фінансів» ---------- */
@@ -18,13 +19,16 @@
 .exp-month-name { min-width: 150px; text-align: center; font-size: 16px; font-weight: 600; }
 .exp-month .icon-btn[disabled] { opacity: .35; pointer-events: none; }
 .exp-month .link-btn { margin-left: 8px; }
-.fsec-title .exp-to-report, .fsec-title .exp-to-list { margin-left: auto; font-weight: 500; }
+.fsec-title .exp-to-report { margin-left: auto; font-weight: 500; }
+.exp-month-row .exp-to-list { font-weight: 500; }
 .exp-wait-note { margin: 10px 0 0; font-size: 13.5px; }
 
 /* ---------- Звіт (17.3) ---------- */
-.exp-report { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 18px 26px; align-items: start; }
-.profit-card { padding: 18px 20px; border-radius: var(--r-xl); background: var(--surface); min-width: 0; }
-.profit-head { display: flex; align-items: baseline; gap: 8px; font-weight: 600; margin-bottom: 10px; }
+.exp-month-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; margin: 14px 0 2px; }
+.exp-month-row .exp-month { margin: 0; }
+.exp-report { display: block; }
+.exp-narrow { max-width: 620px; }
+.profit-card { max-width: 620px; padding: 18px 20px; border-radius: var(--r-xl); background: var(--surface); min-width: 0; }
 .profit-nets { display: grid; gap: 2px; }
 .profit-net { font-size: 24px; font-weight: 500; letter-spacing: -.01em; color: var(--text); }
 .profit-net.is-neg { color: var(--hot-text); }
@@ -32,9 +36,6 @@
 .profit-table { margin-top: 12px; }
 .profit-table tbody th { color: var(--text-2); padding-right: 8px; }
 .profit-table tbody tr:last-child th, .profit-table tbody tr:last-child td { border-bottom: 0; }
-.exp-report-col { min-width: 0; }
-.exp-h3 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; font-size: 14.5px; font-weight: 600; margin: 0 0 8px; }
-.exp-h3:not(:first-child) { margin-top: 18px; }
 .exp-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .exp-table th, .exp-table td { padding: 5px 0; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
 .exp-table thead th { color: var(--text-3); font-size: 12.5px; font-weight: 500; }
@@ -96,12 +97,7 @@
 .receipt-img { max-width: 100%; height: auto; border-radius: var(--r-sm); }
 
 /* ---------- Вузько й телефон ---------- */
-@media (max-width: 1099px) {
-  .exp-report { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .profit-card { grid-column: 1 / -1; }
-}
 @media (max-width: 699px) {
-  .exp-report { grid-template-columns: minmax(0, 1fr); }
   .exp-cats { grid-template-columns: minmax(0, 1fr); }
   .exp-row, .exp-list-order .exp-row { grid-template-columns: auto minmax(0, 1fr) auto 30px; grid-template-areas: 'date payer sum photo' 'main main main main'; padding: 9px 0; }
   .exp-date { grid-area: date; }
