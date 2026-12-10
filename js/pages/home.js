@@ -22,10 +22,16 @@
        «сьогодні» і коли ціна зміниться; внизу — кольори періодів (2.9);
        у кожному рядку — здача з роком, а якщо здача в наступному навчальному
        році — мітка «наступний навч. рік» (доповнення до 4.7, 07.12.2026).
+     – Гроші коротко (4.8, етап 3, крок 7): розрахунки — хто кому що має
+       передати, з кнопкою «Передав» (16.5); каса — скільки ще не поділено,
+       наскільки заповнений резерв, який розподіл зараз діє (звичайний чи
+       економний, 15) і скільки в чорному дні; дохід за 6 місяців — стовпчики
+       в гривнях, перемикач «грн / $», під графіком — обидві суми за місяць
+       (рішення Е3-16). Гривні й долари окремо.
      Кожен блок, крім цифр дня (рішення Е2-16), згортається стрілкою біля назви.
    • Щорічні нагадування на Головній (7.2) — задача від CRM у «Задачах на
      сьогодні» в день нагадування (рішення Е2-6).
-   Оновлено: 07.12.2026 · Етап 3, крок 2 (правка за переглядом: здача з роком, «наступний навч. рік»)
+   Оновлено: 10.12.2026 · Етап 3, крок 7
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -346,7 +352,86 @@ window.NG = window.NG || {};
     });
   }
 
-  const RENDER = { figures: figuresBlock, week: weekBlock, season: seasonBlock, tasks: tasksBlock, waits: waitsBlock };
+  // ---------- Гроші коротко (4.8) ----------
+  const MON3 = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
+  const has = (v) => Math.round(Number(v) * 100) !== 0;
+  let incomeSel = null; // обраний місяць графіка (до перезавантаження)
+  function debtRow(d, p) {
+    const side = (x) => (x === 'kasa' ? h('span', { class: 'hm-kasa', title: 'Каса' }, NG.icon('wallet', { size: 'sm' })) : NG.ui.avatar(x, { size: 'sm' }));
+    const toText = d.to === 'kasa' ? 'у касу' : d.to === p ? 'тобі' : (d.to === 'marko' ? 'Марку' : 'Назіку');
+    return h('div', { class: 'hm-debt', role: 'listitem', dataset: { from: d.from, to: d.to, cur: d.cur } },
+      side(d.from), h('span', { class: 'hm-arrow', 'aria-hidden': 'true' }, '→'), d.to === 'kasa' ? null : side(d.to),
+      h('span', { class: 'hm-to' }, toText), h('strong', { class: 'hm-sum mono' }, U.money(d.amount, d.cur)));
+  }
+  function moneyBlock(f) {
+    return shell('money', {
+      sub: 'гривні й долари окремо',
+      tools: h('a', { class: 'hb-link', href: '#/finance' }, 'Фінанси', NG.icon('arrow', { size: 'sm' })),
+      body: () => {
+        const p = me();
+        const ready = NG.store.loaded('money') && NG.store.loaded('expenses');
+        if (!ready) return h('p', { class: 'muted hb-empty' }, 'Завантажую гроші…');
+        // Розрахунки (16.5)
+        const s = NG.wallets.summary();
+        const mine = s.debts.find((d) => d.from === p) || s.debts.find((d) => d.to === p) || s.debts[0];
+        const colDebts = h('div', { class: 'hm-col hm-debts-col' },
+          h('div', { class: 'hm-label' }, 'Розрахунки'),
+          s.debts.length ? h('div', { class: 'hm-debts', role: 'list' }, s.debts.map((d) => debtRow(d, p))) : h('p', { class: 'muted hm-none' }, 'Усі розрахунки закрито.'),
+          s.debts.length ? NG.ui.button({ label: 'Передав', icon: 'check', size: 'sm', className: 'hm-transfer', onClick: () => NG.financeForms.openTransfer(mine) }) : null);
+        // Каса, резерв, режим, чорний день (15, 16.6)
+        let colKasa;
+        if (!NG.kasa.ready()) {
+          colKasa = h('div', { class: 'hm-col hm-kasa-col' }, h('div', { class: 'hm-label' }, 'Каса'),
+            h('p', { class: 'muted hm-none' }, 'Розподіл каси з’явиться після стартового вмісту (Налаштування → Копії).'));
+        } else {
+          const rs = NG.kasa.reserveState();
+          if (!rs.rate && has(rs.reserve.USD)) NG.rates.get(U.today()).then(() => document.dispatchEvent(new CustomEvent('ng:home-view'))).catch(() => {});
+          const k = rs.pots.kasa;
+          const bd = rs.pots.blackDay;
+          const pend = NG.kasa.pendingMonth();
+          const resText = has(rs.reserve.USD) ? `${U.money(rs.reserve.UAH, 'UAH')} + ${U.money(rs.reserve.USD, 'USD')}` : U.money(rs.reserve.UAH, 'UAH').replace(/ грн$/, '');
+          colKasa = h('div', { class: 'hm-col hm-kasa-col' },
+            h('div', { class: 'hm-label' }, 'Каса'),
+            h('div', { class: 'hm-kasa-num' }, h('span', { class: 'hm-big mono' + (k.UAH < 0 ? ' is-neg' : '') }, (k.UAH < 0 ? '−' : '') + U.money(Math.abs(k.UAH), 'UAH').replace(/ грн$/, '')), h('small', null, 'грн'),
+              has(k.USD) ? h('small', { class: 'hm-cur2 mono' }, (k.USD < 0 ? '− ' : '+ ') + U.money(Math.abs(k.USD), 'USD')) : null),
+            h('div', { class: 'hm-res muted' }, 'Резерв ', h('span', { class: 'hm-res-val' }, resText), ` з ${U.money(rs.limit.value, 'UAH')}`),
+            h('div', { class: 'hm-bar', role: 'img', 'aria-label': `Резерв заповнено на ${Math.floor(rs.pct)}%` }, h('span', { style: { width: rs.pct.toFixed(1) + '%' } })),
+            h('div', { class: 'hm-mode muted', dataset: { mode: rs.mode } },
+              h('span', { class: 'hm-mode-name' }, rs.full ? 'Звичайний розподіл' : 'Економний розподіл'), rs.full ? ': резерв заповнений' : ', поки резерв не повний',
+              ` · чорний день ${['UAH', 'USD'].filter((c) => has(bd[c])).map((c) => U.money(bd[c], c)).join(' і ') || '0 грн'}`),
+            pend ? h('a', { class: 'hb-link hm-close', href: '#/finance/kasa' }, `Час закрити ${NG.kasa.monthWord(pend)}`, NG.icon('arrow', { size: 'sm' })) : null);
+        }
+        // Дохід за 6 місяців (Е3-16)
+        const cur = U.ls.get('home.incomeCur', 'UAH') === 'USD' ? 'USD' : 'UAH';
+        const list = HM().incomeMonths(6, f.today);
+        if (!incomeSel || !list.some((x) => x.month === incomeSel)) incomeSel = list[list.length - 1].month;
+        const max = Math.max(...list.map((x) => Math.max(0, x[cur])));
+        const valText = (v) => (cur === 'UAH' ? U.num(Math.round(v / 100) / 10) : U.num(Math.round(v)));
+        const sel = list.find((x) => x.month === incomeSel);
+        const colIncome = h('div', { class: 'hm-col hm-income-col' },
+          h('div', { class: 'hm-label hm-income-head' }, cur === 'UAH' ? 'Дохід, тис. грн' : 'Дохід, $',
+            h('div', { class: 'segmented hm-cur-seg', role: 'radiogroup', 'aria-label': 'Валюта графіка' }, [['UAH', 'грн'], ['USD', '$']].map(([c, l]) => h('button', {
+              type: 'button', role: 'radio', class: c === cur ? 'is-active' : '', 'aria-checked': c === cur ? 'true' : 'false', dataset: { key: 'inc-' + c, value: c },
+              onClick: () => { U.ls.set('home.incomeCur', c); document.dispatchEvent(new CustomEvent('ng:home-view')); }
+            }, l)))),
+          h('div', { class: 'hm-bars', role: 'list' }, list.map((x) => {
+            const v = Math.max(0, x[cur]);
+            return h('button', {
+              type: 'button', class: 'hm-bar-col' + (x.month === incomeSel ? ' is-sel' : ''), role: 'listitem', dataset: { month: x.month, key: 'inc-m-' + x.month },
+              'aria-label': `${NG.expenses.monthName(x.month)}: ${U.money(x.UAH, 'UAH')} і ${U.money(x.USD, 'USD')}`,
+              onClick: () => { incomeSel = x.month; document.dispatchEvent(new CustomEvent('ng:home-view')); }
+            },
+            h('span', { class: 'hm-bar-val mono' }, v ? valText(v) : '0'),
+            h('span', { class: 'hm-bar-box' }, h('span', { class: 'hm-bar-fill', style: { height: (max > 0 ? Math.max(v ? 4 : 0, v / max * 100) : 0).toFixed(1) + '%' } })),
+            h('span', { class: 'hm-bar-mon' }, MON3[Number(x.month.slice(5)) - 1]));
+          })),
+          h('div', { class: 'hm-income-sum muted' }, `${NG.kasa.monthWord(sel.month)}: ${U.money(sel.UAH, 'UAH')} і ${U.money(sel.USD, 'USD')}`));
+        return h('div', { class: 'hm' }, colDebts, colKasa, colIncome);
+      }
+    });
+  }
+
+  const RENDER = { figures: figuresBlock, week: weekBlock, season: seasonBlock, tasks: tasksBlock, waits: waitsBlock, money: moneyBlock };
 
   // ---------- Сторінка ----------
   function summaryEl(f) {
@@ -394,7 +479,7 @@ window.NG = window.NG || {};
     NG.ui.mount(container, h('div', { class: 'home' }, head, blocks));
     draw();
 
-    const offs = ['orders', 'tasks', 'clients', 'settings'].map((n) => NG.store.on(n, draw));
+    const offs = ['orders', 'tasks', 'clients', 'settings', 'money', 'expenses'].map((n) => NG.store.on(n, draw));
     const offS = NG.session.on((st, what) => { if (what === 'people') draw(); });
     const timer = setInterval(draw, 5 * 60 * 1000); // «горить» і привітання залежать від часу
     document.addEventListener('ng:daychange', draw);
@@ -407,5 +492,5 @@ window.NG = window.NG || {};
   }
 
   NG.router.register('home', { render });
-  NG.homeUi = { render, openUnpaid, figuresBlock, weekBlock, seasonBlock, tasksBlock, waitsBlock };
+  NG.homeUi = { render, openUnpaid, figuresBlock, weekBlock, seasonBlock, tasksBlock, waitsBlock, moneyBlock };
 })(window.NG);

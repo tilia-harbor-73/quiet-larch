@@ -30,9 +30,14 @@
    й методичку лишилося 3 дні (і менше), а їх ще немає; строк минув — «ранній
    тариф перестав діяти». Лише курсові й дипломи з раннім записом, ще не
    здані; особистих клієнтів Марка це не стосується (Е3-18). Обом.
-   Решта 5.2 — разом зі своїми розділами: закриття місяця й резерв (етап 3),
-   купони (етап 4), milestone (етап 5).
-   Оновлено: 07.12.2026 · Етап 3, крок 2
+   Етап 3, крок 7 (js/money/kasa.js), обом:
+   • час закривати місяць — місяць скінчився, а в касі є що ділити (3.9, 16.7);
+     один раз на місяць;
+   • резерв нижчий за ліміт (15.3, 15.5) — після кожного закриття, яке лишило
+     резерв нижчим за ліміт (і після «Стартових залишків», поки закриттів
+     немає): наступний розподіл — економний.
+   Решта 5.2 — разом зі своїми розділами: купони (етап 4), milestone (етап 5).
+   Оновлено: 10.12.2026 · Етап 3, крок 7
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -43,7 +48,7 @@ window.NG = window.NG || {};
   const O = () => NG.orders;
   const W = () => NG.work;
   const T = () => NG.tasks;
-  const COLLS = ['clients', 'orders', 'tasks', 'notifications', 'settings'];
+  const COLLS = ['clients', 'orders', 'tasks', 'notifications', 'settings', 'money', 'expenses'];
   const EVERY = 5 * 60 * 1000;
   const MAX = 100;            // за один раз — не більше 100 нових сповіщень
   const PEOPLE = () => Object.keys(NG.dict.people);
@@ -169,6 +174,33 @@ window.NG = window.NG || {};
         text: `${when}: перехід клієнтів на наступний курс — CRM робить це сама.`
       });
     });
+
+    // Каса (5.2, 16.7, 15.3): час закривати місяць; резерв нижчий за ліміт — обом
+    const KS = NG.kasa;
+    if (KS && KS.ready()) {
+      const pend = KS.pendingMonth(today);
+      if (pend) {
+        push('closemonth', pend, PEOPLE(), {
+          href: '#/finance/kasa',
+          title: 'Час закривати місяць',
+          text: `${U.cap(KS.monthWord(pend))} скінчився: CRM підготувала розподіл каси — перевір і підтверди «Закрити ${KS.monthWord(pend)}» (Фінанси → Каса).`
+        });
+      }
+      const last = KS.lastClosing();
+      const st = NG.wallets.startDoc();
+      const key = last ? last.month : st ? 'start_' + (st.date || '') : '';
+      if (key) {
+        const rs = KS.reserveState();
+        if (!rs.full) {
+          const resText = ['UAH', 'USD'].filter((c) => Math.round(rs.reserve[c] * 100)).map((c) => U.money(rs.reserve[c], c)).join(' і ') || '0 грн';
+          push('reserve', key, PEOPLE(), {
+            href: '#/finance/kasa',
+            title: 'Резерв нижчий за ліміт',
+            text: `Резерв ${resText}${Math.round(rs.reserve.USD * 100) && rs.rate ? ` (≈ ${U.money(rs.value, 'UAH')})` : ''} з ліміту ${U.money(rs.limit.value, 'UAH')} — поки він не заповнений, касу ділимо економно (15.5).`
+          });
+        }
+      }
+    }
     return out;
   }
 

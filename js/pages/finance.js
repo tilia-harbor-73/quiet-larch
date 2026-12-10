@@ -12,10 +12,12 @@
    • «Стартові залишки» (рішення Е3-2) і «Записати передачу».
    Етап 3, крок 6: вкладки «Готівка» (#/finance) і «Витрати» (#/finance/vytraty,
    js/pages/finance-expenses.js); у русі грошей — витрати (фільтр «Витрати»)
-   і «на прямі витрати» в поділі (14.6, 16.4). Каса (резерв, закриття
-   місяця) — крок 7.
+   і «на прямі витрати» в поділі (14.6, 16.4).
+   Етап 3, крок 7: вкладка «Каса» (#/finance/kasa, js/pages/finance-kasa.js);
+   у гаманці каси — з них каса, резерв і чорний день (рішення Е3-35); у русі
+   грошей — закриття місяця й обмін валют (16.7, 15.4).
    Етап 3, крок 5 (новий файл).
-   Оновлено: 08.12.2026 · Етап 3, крок 6
+   Оновлено: 10.12.2026 · Етап 3, крок 7
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -29,13 +31,13 @@ window.NG = window.NG || {};
   const WL = () => NG.wallets;
   const FF = () => NG.financeForms;
   const PAGE = 50;
-  const KIND_LABEL = { start: 'Стартові залишки', pay: 'Оплата', split: 'Поділ після оплати', refund: 'Повернення клієнту', expense: 'Витрата', transfer: 'Передав' };
+  const KIND_LABEL = { start: 'Стартові залишки', pay: 'Оплата', split: 'Поділ після оплати', refund: 'Повернення клієнту', expense: 'Витрата', exchange: 'Обмін валют', close: 'Закриття місяця', transfer: 'Передав' };
   const FILTERS = [
     { id: 'all', label: 'Усе' }, { id: 'pay', label: 'Оплати' }, { id: 'split', label: 'Поділ' },
-    { id: 'transfer', label: 'Передав' }, { id: 'refund', label: 'Повернення' }, { id: 'expense', label: 'Витрати' }
+    { id: 'transfer', label: 'Передав' }, { id: 'refund', label: 'Повернення' }, { id: 'expense', label: 'Витрати' }, { id: 'close', label: 'Каса' }
   ];
-  const TABS = [{ id: '', label: 'Готівка' }, { id: 'vytraty', label: 'Витрати' }];
-  /** Вкладки розділу «Фінанси» (1.10): «Готівка», «Витрати» (каса — крок 7). */
+  const TABS = [{ id: '', label: 'Готівка' }, { id: 'kasa', label: 'Каса' }, { id: 'vytraty', label: 'Витрати' }];
+  /** Вкладки розділу «Фінанси» (1.10): «Готівка», «Каса», «Витрати». */
   function tabsEl(cur) {
     return h('div', { class: 'tabs fin-tabs', role: 'tablist', 'aria-label': 'Розділи фінансів' }, TABS.map((t) => h('a', {
       class: 'tab-link' + (t.id === cur ? ' is-active' : ''), href: '#/finance' + (t.id ? '/' + t.id : ''), role: 'tab', 'aria-selected': t.id === cur ? 'true' : 'false', dataset: { tab: t.id || 'cash' }
@@ -82,12 +84,15 @@ window.NG = window.NG || {};
         has(x.toCome) ? h('div', { class: 'wallet-lines' }, h('div', { class: 'wallet-line', dataset: { k: 'toCome' } },
           h('span', { class: 'muted' }, x.toCome > 0 ? 'ще мають передати в касу' : 'каса має віддати'), h('span', { class: 'mono' }, mm(Math.abs(x.toCome), c)))) : null);
     };
-    const res = st && st.reserve ? Number(st.reserve.UAH) || 0 : 0;
-    const bd = st && st.blackDay ? st.blackDay : {};
+    // З них: каса, резерв, чорний день (рішення Е3-35; js/money/kasa.js)
+    const p = NG.kasa && NG.kasa.ready() ? NG.kasa.pots() : null;
+    const two = (x) => ['UAH', 'USD'].filter((c) => has(x[c])).map((c) => mm(x[c], c)).join(', ') || '0';
     return h('article', { class: 'wallet wallet-kasa', dataset: { who: 'kasa' } },
       h('header', { class: 'wallet-head' }, NG.icon('wallet', { size: 'sm' }), h('span', null, 'Спільна каса')),
       h('div', { class: 'wallet-curs' }, cur('UAH'), cur('USD')),
-      st ? h('div', { class: 'wallet-note muted' }, `Резерв ${U.money(res, 'UAH')} · чорний день ${U.money(Number(bd.UAH) || 0, 'UAH')}` + (Number(bd.USD) ? `, ${U.money(Number(bd.USD), 'USD')}` : '') + ' — зі стартових залишків') : null);
+      p || st ? h('a', { class: 'wallet-note muted', href: '#/finance/kasa' }, p
+        ? `Каса ${two(p.kasa)} · резерв ${two(p.reserve)} · чорний день ${two(p.blackDay)} →`
+        : `Резерв ${two(st.reserve || {})} · чорний день ${two(st.blackDay || {})} →`) : null);
   }
 
   // ---------- Хто кому винен (16.5) ----------
@@ -145,6 +150,12 @@ window.NG = window.NG || {};
     }
     if (m.kind === 'refund') return [orderLink(m), ` — ${U.money(m.amount, m.cur)} ${m.why === 'error' ? '(помилка виконавця, 14.6)' : '(скасування)'}, віддав: ${who(m.from)}${m.note ? ' · ' + m.note : ''}`];
     if (m.kind === 'transfer') return `${who(m.from)[0].toUpperCase() + who(m.from).slice(1)} → ${FF().toName(m.to)}: ${U.money(m.amount, m.cur)}${m.note ? ' · ' + m.note : ''}`;
+    if (m.kind === 'exchange') { const x = m.doc; return `${U.cap(NG.kasa.potLabel(x.pot))}: ${U.money(x.amount, x.from)} → ${U.money(x.toAmount, x.to)} (курс ${NG.rates.text(x.rate)})`; }
+    if (m.kind === 'close') {
+      const cl = m.doc;
+      const v = (p) => ['UAH', 'USD'].filter((c) => has(((cl.cur || {})[c] || {})[p])).map((c) => U.money(cl.cur[c][p], c)).join(', ') || '0';
+      return h('a', { href: '#/finance/kasa', class: 'move-order' }, `${U.cap(NG.kasa.monthWord(cl.month, true))}, ${NG.kasa.modeLabel(cl.mode)} розподіл: Марко бере ${v('marko')}, Назік — ${v('nazik')} (каса винна їм, поки не взяли)`);
+    }
     return '';
   }
   async function undo(m) {
@@ -152,7 +163,7 @@ window.NG = window.NG || {};
     if (ok) WL().undoTransfer(m.doc);
   }
   function movesBlock(draw) {
-    const all = WL().moves().slice().reverse().filter((m) => filter === 'all' || m.kind === filter || (filter === 'pay' && m.kind === 'start'));
+    const all = WL().moves().slice().reverse().filter((m) => filter === 'all' || m.kind === filter || (filter === 'pay' && m.kind === 'start') || (filter === 'close' && m.kind === 'exchange'));
     const list = all.slice(0, shown);
     const seg = h('div', { class: 'segmented move-filter', role: 'radiogroup', 'aria-label': 'Що показати' }, FILTERS.map((f) => h('button', {
       type: 'button', role: 'radio', class: f.id === filter ? 'is-active' : '', dataset: { value: f.id }, 'aria-checked': f.id === filter ? 'true' : 'false',
@@ -177,6 +188,7 @@ window.NG = window.NG || {};
   // ---------- Сторінка ----------
   function render(container, route) {
     if (route && route.sub === 'vytraty') return NG.expensesUi.render(container, route, tabsEl('vytraty'));
+    if (route && route.sub === 'kasa') return NG.kasaUi.render(container, route, tabsEl('kasa'));
     function draw() {
       const ready = NG.store.loaded('orders') && NG.store.loaded(WL().COL);
       const s = WL().summary();

@@ -26,7 +26,10 @@
      клієнтів» — ще й тема й методичка замовлень із раннім записом (4.5, 13.2а).
    Етап 3, крок 5: «Не оплачено» — оплати в іншій валюті рахуються за курсом
      дня оплати (16.2, js/money/order.js).
-   Оновлено: 08.12.2026 · Етап 3, крок 5
+   Етап 3, крок 7: блок «Гроші коротко» (4.8) готовий — після «Чекаємо від
+     клієнтів» (на своєму місці за замовчуванням, увімкнений); дохід за 6
+     місяців — incomeMonths() (рішення Е3-16).
+   Оновлено: 10.12.2026 · Етап 3, крок 7
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -48,7 +51,7 @@ window.NG = window.NG || {};
     { id: 'season', title: 'Сезон запису', desc: 'яка націнка діє сьогодні', size: 'narrow', ready: true },
     { id: 'tasks', title: 'Задачі на сьогодні', desc: 'мої і спільні, задачі партнера — за кнопкою', size: 'wide', ready: true },
     { id: 'waits', title: 'Чекаємо від клієнтів', desc: 'хто, що саме і до якої дати', size: 'narrow', ready: true },
-    { id: 'money', title: 'Гроші коротко', desc: 'розрахунки, каса, дохід', size: 'wide', stage: 3 },
+    { id: 'money', title: 'Гроші коротко', desc: 'розрахунки, каса, дохід', size: 'wide', ready: true },
     { id: 'bonus', title: 'До наступної премії', desc: 'milestone і сильний місяць', size: 'narrow', stage: 5 }
   ];
   const DEFAULT_ORDER = BLOCKS.map((b) => b.id);
@@ -221,6 +224,19 @@ window.NG = window.NG || {};
     return { now, today, week: w, work: inWork(), waits, longest: waits[0] || null, unpaid: unpaid(now), tasks: T().todayFor(p, today).length };
   }
 
+  // ---------- Гроші коротко (4.8, рішення Е3-16) ----------
+  /** Дохід бізнесу за останні n місяців (разом із поточним): [{ month, UAH, USD }] — оплати клієнтів мінус повернення. */
+  function incomeMonths(n, todayIn) {
+    const cur = (todayIn || U.today()).slice(0, 7);
+    const out = [];
+    for (let i = (n || 6) - 1; i >= 0; i--) {
+      const m = NG.expenses.shiftMonth(cur, -i);
+      const net = NG.expenses.income(m).net;
+      out.push({ month: m, UAH: net.UAH, USD: net.USD });
+    }
+    return out;
+  }
+
   // ---------- Привітання (4.1) ----------
   function greeting(nowIn) {
     const hour = U.kyivParts(new Date(nowIn == null ? Date.now() : nowIn)).hour;
@@ -261,6 +277,6 @@ window.NG = window.NG || {};
 
   NG.home = {
     BLOCKS, DEFAULT_ORDER, block, readyIds, canFold, normalize, defaults, isDefault, prefs, save, reset, setFolded, visible, rows,
-    week, unpaid, inWork, figures, greeting, summary, hotPhrase, daysPhrase, shortDay, dayName, wdShort, me
+    week, unpaid, inWork, figures, incomeMonths, greeting, summary, hotPhrase, daysPhrase, shortDay, dayName, wdShort, me
   };
 })(window.NG);

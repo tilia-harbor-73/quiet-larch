@@ -16,7 +16,12 @@
    категорія, звідки платимо, хто заплатив, «Що саме», прив’язка, курс,
    фото чека (посилання на Диск); у «Фінансах» — витрати й «на прямі витрати»
    в поділі (14.6, 16.4).
-   Оновлено: 08.12.2026 · Етап 3, крок 6
+   Етап 3, крок 7: вкладка «Каса» (24.2, 15, 16.6, 16.7) — закриття місяців
+   (режим, прийшло, витрати, Марко, Назік, чорний день, резерв, курс НБУ),
+   обмін валют, рух каси (частки каси з оплат, витрати каси, повернення через
+   помилку виконавця, стартова каса), а внизу — каса, резерв, чорний день і
+   ліміт на момент копії; у «Фінансах» — закриття й обмін.
+   Оновлено: 10.12.2026 · Етап 3, крок 7
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -149,7 +154,7 @@ window.NG = window.NG || {};
   }
 
   // ---------- Фінанси (16, 24.2) ----------
-  const KIND = { start: 'Стартові залишки', pay: 'Оплата', split: 'Поділ після оплати', refund: 'Повернення клієнту', expense: 'Витрата', transfer: 'Передав' };
+  const KIND = { start: 'Стартові залишки', pay: 'Оплата', split: 'Поділ після оплати', refund: 'Повернення клієнту', expense: 'Витрата', exchange: 'Обмін валют', close: 'Закриття місяця', transfer: 'Передав' };
   const backText = (b) => (b ? 'на прямі витрати: ' + ['marko', 'nazik', 'kasa'].filter((k) => Math.round((b[k] || 0) * 100)).map((k) => `${who(k)} ${U.num(b[k])}`).join(', ') : '');
   const who = (p) => (p === 'kasa' ? 'каса' : person(p));
   function financeRows(dump, clients, orders) {
@@ -158,14 +163,16 @@ window.NG = window.NG || {};
     const client = (m) => { const o = orders.get(m.orderId); const c = o ? clients.get(o.clientId) : null; return c ? C().fullName(c) : ''; };
     const rows = mv.slice().reverse().map((m) => ({
       date: U.dateShort(m.date), kind: KIND[m.kind] || m.kind, work: work(m), client: client(m), cur: m.cur || '',
-      amount: m.kind === 'refund' || m.kind === 'expense' ? -m.amount : m.kind === 'start' ? null : m.amount,
+      amount: m.kind === 'refund' || m.kind === 'expense' ? -m.amount : m.kind === 'start' || m.kind === 'close' ? null : m.amount,
       rate: m.rate || null, eq: m.kind === 'pay' && m.rate ? m.eq : null,
       from: m.kind === 'pay' || m.kind === 'split' || m.kind === 'expense' ? who(m.holder) : m.kind === 'refund' || m.kind === 'transfer' ? who(m.from) : '',
       to: m.kind === 'transfer' ? who(m.to) : '',
       marko: m.alloc ? m.alloc.marko : null, nazik: m.alloc ? m.alloc.nazik : null, cash: m.alloc ? m.alloc.cash : null,
       note: [m.prepay ? 'передоплата' : '', m.kind === 'refund' ? (m.why === 'error' ? 'помилка виконавця' : 'скасування') : '',
         m.kind === 'expense' ? NG.expenses.catLabel(m.cat) + ' — ' + NG.expenses.SRC[m.src] : '', m.note || '',
-        m.kind === 'split' ? backText(m.back) : '', m.kind === 'start' ? startText(m.doc) : ''].filter(Boolean).join(' · ')
+        m.kind === 'split' ? backText(m.back) : '', m.kind === 'start' ? startText(m.doc) : '',
+        m.kind === 'exchange' ? `${NG.kasa.potLabel(m.doc.pot)}: ${U.num(m.doc.amount)} ${m.doc.from} → ${U.num(m.doc.toAmount)} ${m.doc.to}, курс ${U.num(m.doc.rate, 4)}` : '',
+        m.kind === 'close' ? `${NG.kasa.monthWord(m.month, true)}: частки Марка й Назіка — каса винна їм, поки не взяли` : ''].filter(Boolean).join(' · ')
     }));
     // Підсумок на момент копії: гаманці й «Хто кому винен»
     const s = NG.wallets.summary(mv);
@@ -191,6 +198,53 @@ window.NG = window.NG || {};
     ['Валюта', (r) => r.cur || ''], ['Сума', (r) => num(r.amount)], ['Курс НБУ', (r) => num(r.rate)], ['У валюті замовлення', (r) => num(r.eq)],
     ['Хто взяв / від кого', (r) => r.from || ''], ['Кому', (r) => r.to || ''],
     ['Марко', (r) => num(r.marko)], ['Назік', (r) => num(r.nazik)], ['Каса', (r) => num(r.cash)], ['Примітка', (r) => r.note || '']
+  ];
+
+  // ---------- Каса (15, 16.6, 16.7, 24.2) ----------
+  const r2 = (n) => Math.round(Number(n) * 100) / 100;
+  const nz = (v) => (Math.round(Number(v || 0) * 100) ? r2(v) : null);
+  const LEDGER = { start: 'Стартова каса', split: 'Частка каси з оплати', expense: 'Витрата каси', refund: 'Повернення клієнту (помилка виконавця)' };
+  function kasaRows(dump, clients, orders) {
+    const K = NG.kasa;
+    const data = { orders: dump.data.orders || [], money: dump.data.money || [], expenses: dump.data.expenses || [] };
+    const rows = [];
+    const work = (id, k) => { const o = orders.get(id); return o ? W().workLabel(o) + (k === 'theory' ? ' · теорія' : k === 'empirics' ? ' · емпірика' : '') : ''; };
+    const client = (id) => { const o = orders.get(id); const c = o ? clients.get(o.clientId) : null; return c ? C().fullName(c) : ''; };
+    K.closings(data.money).slice().reverse().forEach((cl) => ['UAH', 'USD'].forEach((c) => {
+      const x = (cl.cur || {})[c] || {};
+      if (!['income', 'expense', 'marko', 'nazik', 'blackDay', 'reserve', 'fromBD', 'over'].some((k) => Math.round(Number(x[k] || 0) * 100))) return;
+      rows.push({
+        date: U.dateShort(cl.date), kind: 'Закриття місяця', month: K.monthWord(cl.month, true), mode: K.modeLabel(cl.mode), cur: c,
+        income: nz(x.income), expense: nz(x.expense), marko: nz(x.marko), nazik: nz(x.nazik),
+        blackDay: nz(r2((x.blackDay || 0) + (x.over || 0) - (x.fromBD || 0))), reserve: nz(r2((x.reserve || 0) - (x.over || 0))), rate: cl.rate || null,
+        note: [`ліміт ${U.num((cl.limit || {}).value || 0)} грн`, x.over ? `понад ліміт → у чорний день ${U.num(x.over)}` : '', x.fromBD ? `з чорного дня ${U.num(x.fromBD)}` : '',
+          x.short ? `не вистачило ${U.num(x.short)}` : '', cl.late ? `разом із записами за попередні місяці: ${cl.late}` : ''].filter(Boolean).join(' · ')
+      });
+    }));
+    K.exchanges(data.money).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).forEach((x) => rows.push({
+      date: U.dateShort(x.date), kind: 'Обмін валют', cur: x.from, rate: x.rate || null,
+      note: `${K.potLabel(x.pot)}: ${U.num(x.amount)} ${x.from} → ${U.num(x.toAmount)} ${x.to}` + (x.note ? ' · ' + x.note : '')
+    }));
+    K.ledger(data).filter((x) => x.kind !== 'exchange').sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).forEach((x) => rows.push({
+      date: U.dateShort(x.date), kind: LEDGER[x.kind] || x.kind, month: x.date ? K.monthWord(String(x.date).slice(0, 7), true) : '', cur: x.cur,
+      income: nz(x.in), expense: nz(x.out),
+      note: [x.orderId ? work(x.orderId, x.k) : '', x.orderId ? client(x.orderId) : '', x.kind === 'expense' ? NG.expenses.catLabel(x.cat) + (x.note ? ' — ' + x.note : '') + ', заплатив: ' + who(x.payer) : '',
+        x.kind === 'split' && x.out ? 'з неї знижка на наукову з каси' : ''].filter(Boolean).join(' · ')
+    }));
+    // Підсумок на момент копії
+    const p = K.pots(data);
+    const lim = K.limitNow(data.money);
+    rows.push({});
+    ['UAH', 'USD'].forEach((c) => rows.push({ date: U.dateShort(dump.day || U.today()), kind: 'Зараз: каса (ще не поділено)', cur: c, income: r2(p.kasa[c]) }));
+    ['UAH', 'USD'].forEach((c) => rows.push({ date: U.dateShort(dump.day || U.today()), kind: 'Зараз: резерв', cur: c, reserve: r2(p.reserve[c]) }));
+    ['UAH', 'USD'].forEach((c) => rows.push({ date: U.dateShort(dump.day || U.today()), kind: 'Зараз: чорний день', cur: c, blackDay: r2(p.blackDay[c]) }));
+    rows.push({ date: U.dateShort(dump.day || U.today()), kind: 'Зараз: ліміт резерву', cur: 'UAH', reserve: lim.value, note: lim.src === 'start' ? 'стартовий' : 'витрати каси за ' + lim.months.map((m) => K.monthWord(m, true)).join(', ') });
+    return rows;
+  }
+  const kasaCols = [
+    ['Дата', (r) => r.date || ''], ['Подія', (r) => r.kind || ''], ['Місяць', (r) => r.month || ''], ['Режим', (r) => r.mode || ''], ['Валюта', (r) => r.cur || ''],
+    ['Прийшло', (r) => num(r.income)], ['Витрати', (r) => num(r.expense)], ['Марко', (r) => num(r.marko)], ['Назік', (r) => num(r.nazik)],
+    ['Чорний день', (r) => num(r.blackDay)], ['Резерв', (r) => num(r.reserve)], ['Курс НБУ', (r) => num(r.rate)], ['Примітка', (r) => r.note || '']
   ];
 
   // ---------- Витрати (17, 24.2) ----------
@@ -243,7 +297,8 @@ window.NG = window.NG || {};
         tab('Задачі', taskCols(clients, new Map(orders.map((o) => [o.id, o]))), tasks),
         tab('Фінанси', financeCols, financeRows(dump, clients, new Map(orders.map((o) => [o.id, o])))),
         tab('Витрати', expenseCols(clients, new Map(orders.map((o) => [o.id, o]))),
-          NG.expenses.all(dump.data.expenses || []).sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))))
+          NG.expenses.all(dump.data.expenses || []).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))),
+        tab('Каса', kasaCols, kasaRows(dump, clients, new Map(orders.map((o) => [o.id, o]))))
       ]
     };
   }

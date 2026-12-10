@@ -12,7 +12,9 @@
    макеті налаштувань; відсотки — з націнок у базі (стартовий вміст).
    Етап 3, крок 2: вкладка «Націнки» (25.1, 13 — js/pages/settings-markups.js).
    Етап 3, крок 4: вкладка «Поділ» (25.1, 14, 12.7 — js/pages/settings-split.js).
-   Оновлено: 07.12.2026 · Етап 3, крок 4
+   Етап 3, крок 7: вкладка «Каса» (25.1, 15, 16.9–16.10 — каса й передоплата,
+   js/pages/settings-cash.js).
+   Оновлено: 10.12.2026 · Етап 3, крок 7
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -28,6 +30,7 @@ window.NG = window.NG || {};
     { id: 'prais', label: 'Прайс', render: () => NG.priceSettings.render() },
     { id: 'natsinky', label: 'Націнки', render: () => NG.markupsSettings.render() },
     { id: 'podil', label: 'Поділ', render: () => NG.splitSettings.render() },
+    { id: 'kasa', label: 'Каса', render: () => NG.cashSettings.render() },
     { id: 'nahaduvannia', label: 'Нагадування', render: () => NG.remindersPage.render() },
     { id: 'kopii', label: 'Копії', render: () => NG.copiesPage.render() }
   ];

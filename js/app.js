@@ -32,8 +32,11 @@
    Етап 3, крок 6: витрати (js/money/expenses.js, js/money/receipts.js — фото чека,
    js/pages/expense-form.js, js/pages/finance-expenses.js) — у перевірці; спільні
    дані — ще й колекція expenses; пристрій із Диском переносить фото чеків.
+   Етап 3, крок 7: каса й закриття місяця (js/money/kasa.js, «Фінанси» → «Каса» —
+   js/pages/finance-kasa.js, Налаштування → «Каса» — js/pages/settings-cash.js) —
+   у перевірці; сповіщення про закриття місяця й резерв — у js/alerts.js.
    Підключається останнім.
-   Оновлено: 08.12.2026 · Етап 3, крок 6
+   Оновлено: 10.12.2026 · Етап 3, крок 7
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -51,9 +54,9 @@ window.NG = window.NG || {};
   // має збігатися з номером у js/pwa.js, і всі частини CRM мають бути на місці.
   const PARTS = ['utils', 'icon', 'logo', 'ui', 'dict', 'fb', 'session', 'store', 'history', 'form', 'look', 'router',
     'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderPrice', 'orderSplit', 'orderWorkForm', 'orderHist', 'orderForm', 'waits', 'urgent',
-    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'split', 'startContent', 'rates', 'payments', 'wallets', 'expenses', 'receipts',
+    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'split', 'startContent', 'rates', 'payments', 'wallets', 'expenses', 'kasa', 'receipts',
     'notify', 'alerts', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
-    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderPay', 'orderRefund', 'orderCard', 'financeForms', 'expenseForm', 'expensesUi', 'financeUi', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings'];
+    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderPay', 'orderRefund', 'orderCard', 'financeForms', 'expenseForm', 'expensesUi', 'kasaUi', 'financeUi', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings', 'cashSettings'];
   const RELOAD_KEY = 'ng.mixedReload';
 
   function mismatch() {

@@ -21,11 +21,13 @@
    marko | nazik | kasa, owner — marko | nazik | kasa | free (не розподілено).
    Розрахунки між Марком і Назіком — балансом (26.1): зустрічні борги
    взаємно гасяться, видно лише різницю.
-   Каса, резерв і чорний день — окремі (15.3, 16.6): резерв і чорний день
-   зі стартових залишків показуються тут лише для довідки; рух каси
-   і закриття місяця — крок 7.
-   Етап 3, крок 5 (новий файл); крок 6 — витрати, moves(…, until).
-   Оновлено: 08.12.2026 · Етап 3, крок 6
+   Етап 3, крок 7 (js/money/kasa.js): каса, резерв і чорний день — усі в
+   гаманці каси (16.1, рішення Е3-35), тож стартові резерв і чорний день
+   тепер теж у ньому; закриття місяця (type close у колекції money): частки
+   Марка й Назіка — їхні гроші, поки їх не взяли, каса винна їм («Передав»,
+   16.7); обмін валют (type exchange) — у гаманці каси.
+   Етап 3, крок 5 (новий файл); крок 6 — витрати, moves(…, until); крок 7 — каса.
+   Оновлено: 10.12.2026 · Етап 3, крок 7
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -53,7 +55,7 @@ window.NG = window.NG || {};
 
   // ---------- Рух грошей ----------
   /**
-   * Усі рухи: [{ id, kind (start | pay | split | refund | expense | transfer), date, at, by, cur, amount,
+   * Усі рухи: [{ id, kind (start | pay | split | refund | expense | exchange | close | transfer), date, at, by, cur, amount,
    * orderId, k, holder, from, to, why, rate, eq, prepay, alloc, back, cat, deltas [{ holder, owner, cur, amount }] }].
    * data — { orders, money, expenses } (за замовчуванням — з бази на пристрої); until — лише до цього дня (РРРР-ММ-ДД).
    */
@@ -76,7 +78,8 @@ window.NG = window.NG || {};
           add(p, 'kasa', cur, toK);
           add(p, p, cur, cash - toP - toK);
         });
-        add('kasa', 'kasa', cur, n0((st.kasa || {})[cur]));
+        // Каса, резерв і чорний день — усі в гаманці каси (16.1, рішення Е3-35)
+        add('kasa', 'kasa', cur, n0((st.kasa || {})[cur]) + n0((st.reserve || {})[cur]) + n0((st.blackDay || {})[cur]));
       });
       out.push({ id: 'start', kind: 'start', date: st.date || U.kyivDay(st.createdAt), at: st.updatedAt || st.createdAt || '', by: st.updatedBy || st.createdBy || '', doc: st, deltas });
     }
@@ -120,6 +123,26 @@ window.NG = window.NG || {};
         holder: deltas[0].holder, cat: e.cat, src: e.src || NG.expenses.srcOf(e.cat), orderId: o ? o.id : '', k: o && e.cat === 'direct' ? NG.expenses.blockOf(e, o) : '', note: e.what || '', doc: e, deltas
       });
     });
+    // Закриття місяця (16.7, js/money/kasa.js): частки Марка й Назіка — уже їхні гроші; поки
+    // їх не взяли з каси, каса винна їм («Передав» закриває борг). Резерв і чорний день — у касі.
+    money.filter((x) => x.type === 'close' && /^\d{4}-\d{2}$/.test(x.month || '')).forEach((cl) => {
+      const deltas = [];
+      CURS.forEach((cur) => PEOPLE.forEach((p) => {
+        const v = r2(n0(((cl.cur || {})[cur] || {})[p]));
+        if (v) deltas.push({ holder: p, owner: 'kasa', cur, amount: -v }, { holder: p, owner: p, cur, amount: v });
+      }));
+      out.push({ id: 'c-' + cl.month, kind: 'close', date: cl.date || U.kyivDay(cl.createdAt), at: cl.createdAt || '', by: cl.createdBy || '', month: cl.month, doc: cl, deltas });
+    });
+    // Обмін валют (15.4.5) — у гаманці каси одна валюта стає іншою
+    money.filter((x) => x.type === 'exchange').forEach((x) => {
+      const a = n0(x.amount);
+      const b = n0(x.toAmount);
+      if (!(a > 0) || !(b > 0) || !CURS.includes(x.from) || !CURS.includes(x.to) || x.from === x.to) return;
+      out.push({
+        id: 'x-' + x.id, kind: 'exchange', date: x.date || U.kyivDay(x.createdAt), at: x.createdAt || '', by: x.createdBy || '', cur: x.from, amount: a, doc: x,
+        deltas: [{ holder: 'kasa', owner: 'kasa', cur: x.from, amount: -a }, { holder: 'kasa', owner: 'kasa', cur: x.to, amount: b }]
+      });
+    });
     transfers(money).forEach((t) => {
       const a = n0(t.amount);
       if (!(a > 0) || !CURS.includes(t.currency) || !HOLDERS.includes(t.from) || !HOLDERS.includes(t.to) || t.from === t.to) return;
@@ -129,7 +152,7 @@ window.NG = window.NG || {};
       else deltas = [{ holder: t.from, owner: t.to, cur: t.currency, amount: -a }, { holder: t.to, owner: t.to, cur: t.currency, amount: a }];
       out.push({ id: 't-' + t.id, kind: 'transfer', date: t.date || U.kyivDay(t.createdAt), at: t.createdAt || '', by: t.createdBy || '', cur: t.currency, amount: a, from: t.from, to: t.to, note: t.note || '', doc: t, deltas });
     });
-    const rank = { start: 0, pay: 1, refund: 2, expense: 3, split: 4, transfer: 5 };
+    const rank = { start: 0, pay: 1, refund: 2, expense: 3, split: 4, exchange: 5, close: 6, transfer: 7 };
     out.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || rank[a.kind] - rank[b.kind] || String(a.at || '').localeCompare(String(b.at || '')));
     return until ? out.filter((m) => !m.date || m.date <= until) : out;
   }
