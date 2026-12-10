@@ -18,19 +18,19 @@
 'use strict';
 
 // ---- АВТОМАТИЧНИЙ БЛОК (instrumenty/make-sw.js) ----
-const VERSION = '2026.12.10-1';
-const BUILD = 'ada99925f013';
+const VERSION = '2026.12.10-2';
+const BUILD = '0ddc1268bbec';
 const FILES = {
   'css/base.css': '04de3451001c99b7',
   'css/calendar.css': '7e58b7cabda062ef',
   'css/clients.css': '044f03be7e5be044',
   'css/components.css': 'e6bd8829d7a54c8b',
   'css/copies.css': 'd6d33f6e0ca42415',
-  'css/expenses.css': '2d6da04d348345ce',
+  'css/expenses.css': 'da4bc348f2fc9488',
   'css/finance.css': '263603e14360dd11',
   'css/forms.css': '68d4e989540e2aa0',
   'css/home.css': '1f54a2a2cd7ea7f2',
-  'css/kasa.css': 'd696a6f26b52a60e',
+  'css/kasa.css': '8f9af8ed5c67c9a5',
   'css/layout.css': '01a06b1614ae9a15',
   'css/order-work.css': 'c2503ae9c1c02c61',
   'css/orders.css': 'a95dfedde45b7b7d',
@@ -41,7 +41,7 @@ const FILES = {
   'icons/icon-512.png': 'ea594dee9e605ffc',
   'icons/icon-maskable-512.png': '1fe217c64cfa2d7f',
   'icons/icon.svg': 'fba4f098f7cdc55b',
-  'index.html': 'c4dbcc0e243fffa6',
+  'index.html': '18439370aea35a33',
   'js/alerts.js': '0418cd6099a0c02c',
   'js/app.js': '482fd8c42ff131e8',
   'js/auth-screens.js': 'ff77b657ebaa4d55',
@@ -89,10 +89,10 @@ const FILES = {
   'js/pages/clients.js': 'a036ecce03bc0b70',
   'js/pages/copies.js': 'd82b01690bf333cc',
   'js/pages/expense-form.js': 'cf8c8c3bfabe43ca',
-  'js/pages/finance-expenses.js': '7a4e431bb89ae432',
+  'js/pages/finance-expenses.js': 'f013d0bb950d2a06',
   'js/pages/finance-forms.js': '7ac7c9b28bf0e6c5',
-  'js/pages/finance-kasa.js': 'f75de58ac7df7f99',
-  'js/pages/finance.js': '85431677c82db33b',
+  'js/pages/finance-kasa.js': '3ce69df12815eefd',
+  'js/pages/finance.js': '1a459b0c8b9e8698',
   'js/pages/home-settings.js': 'b1fbfed74bf4e442',
   'js/pages/home.js': 'bdc43a2d9fd30a8b',
   'js/pages/later.js': '3acb31f3548e4b1f',
@@ -105,7 +105,7 @@ const FILES = {
   'js/pages/order-work.js': 'f763cc8b8e774a22',
   'js/pages/orders.js': '7e209987dc438ce9',
   'js/pages/price.js': '3e8185ce7a090205',
-  'js/pages/settings-cash.js': 'dfe250d38a3a7ef9',
+  'js/pages/settings-cash.js': '5f3057e6885f0ef7',
   'js/pages/settings-markups.js': '7ab1f49724dec1ea',
   'js/pages/settings-price.js': 'e5af4f49ad3dae28',
   'js/pages/settings-reminders.js': 'aeef741b9cd50677',
@@ -118,7 +118,7 @@ const FILES = {
   'js/price/period.js': '445839af2bcaee1b',
   'js/price/split.js': 'c39e6a17018c77e5',
   'js/price/start.js': 'fb263d2521993b56',
-  'js/pwa.js': 'f970ce518da46e2b',
+  'js/pwa.js': '75dfa2fb3c53c18d',
   'js/router.js': '40705de3cdd7b113',
   'js/search.js': 'ef15ef02f9c2939f',
   'js/shell.js': 'f9b9e7425c034f62',

@@ -5,9 +5,11 @@
    «Каса» (решта на витрати, приклад 15.6).
    Блоки різної ваги (ТЗ 2.1): каса, резерв і чорний день — на картках,
    закриття — на картці з рамкою, решта — на фоні з тонкими лініями.
-   Телефон — одним стовпчиком.
+   Телефон — одним стовпчиком. Широкі таблиці (приклад 15.6, закриті місяці)
+   — у .table-scroll: гортаються вбік самі, сторінка не ширшає (інакше
+   телефон зменшує всю сторінку — правка за переглядом кроку 7).
    Етап 3, крок 7 (новий файл).
-   Оновлено: 10.12.2026 · Етап 3, крок 7
+   Оновлено: 10.12.2026 · Етап 3, крок 7 (правка за переглядом: таблиці на телефоні)
    ========================================================================== */
 
 /* ---------- Каса, резерв, чорний день ---------- */
@@ -69,8 +71,10 @@
 /* ---------- Налаштування → «Каса» ---------- */
 .cash-rest { justify-content: flex-end; }
 .cash-rest-val { display: inline-flex; align-items: center; min-height: 36px; color: var(--text-2); }
+.table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .cash-preview { max-width: 620px; }
 .cash-preview td, .cash-preview th { padding-right: 6px; }
+.cash-preview-cap { display: none; margin: 0 0 4px; font-size: 12.5px; }
 
 /* ---------- Вузько й телефон ---------- */
 @media (max-width: 899px) {
@@ -79,7 +83,16 @@
   .kasa-move .move-kind { grid-column: 2; }
   .kasa-move .move-text { grid-column: 1 / -1; }
   .kasa-move .kasa-move-sum { grid-column: 3; grid-row: 1; }
-  .kasa-closings { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .kasa-closings th, .kasa-closings td { white-space: nowrap; }
+}
+@media (max-width: 599px) {
+  /* Приклад 15.6 на телефоні: «грн» — один раз над таблицею, щоб вміщалась без гортання */
+  .cash-preview .cur { display: none; }
+  .cash-preview-cap { display: block; }
+  .cash-preview { font-size: 13px; }
+  .cash-preview .num { padding-left: 6px; }
+  .cash-preview td, .cash-preview th { padding-right: 0; }
+  .cash-preview thead th, .cash-preview thead th.num { white-space: normal; vertical-align: bottom; }
 }
 @media (pointer: coarse) {
   .kasa-close-actions .btn, .kasa-last .btn { min-height: 40px; }
