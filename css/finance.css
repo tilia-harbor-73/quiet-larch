@@ -9,7 +9,9 @@
    Крок 8 (перевірка): «×» у русі грошей на телефоні — без від’ємного
    відступу праворуч, щоб не заходив під заокруглений край горизонтального
    iPhone.
-   Оновлено: 10.12.2026 · Етап 3, крок 8
+   Перегляд етапу 3 (2026.12.12-1): колонка дати в русі грошей — 84 px
+   (дата наїжджала на тип запису — скриншот Марка з iPhone).
+   Оновлено: 12.12.2026 · Етап 3, крок 8 (правка за переглядом)
    ========================================================================== */
 
 /* ---------- Розділ «Фінанси» ---------- */
@@ -60,7 +62,8 @@
 .moves { display: grid; max-width: 980px; margin-bottom: 10px; }
 .move-month { margin: 14px 0 4px; color: var(--text-3); font-size: 12.5px; text-transform: none; }
 .move-month:first-child { margin-top: 0; }
-.move { display: grid; grid-template-columns: 64px 150px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+/* Дата «08.12.2026» шрифтом Mono — ≈ 75 px, тож колонка 84 px, як у «Касі» (було 64 / 58 px — дата наїжджала на тип; перегляд етапу 3) */
+.move { display: grid; grid-template-columns: 84px 150px minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .move-date { color: var(--text-3); font-size: 12.5px; }
 .move-kind { color: var(--text-2); }
 .move[data-kind="split"] .move-kind, .move[data-kind="transfer"] .move-kind { color: var(--accent-text); }
@@ -105,7 +108,7 @@
 /* ---------- Вузько й телефон ---------- */
 @media (max-width: 899px) {
   .wallets { grid-template-columns: minmax(0, 1fr); }
-  .move { grid-template-columns: 58px minmax(0, 1fr) auto; }
+  .move { grid-template-columns: 84px minmax(0, 1fr) auto; }
   .move-kind { grid-column: 2; }
   .move-text { grid-column: 1 / -1; }
   .move .tag-x { grid-column: 3; grid-row: 1; margin-right: 0; } /* «×» більший під палець, але не виходить за правий край (крок 8) */

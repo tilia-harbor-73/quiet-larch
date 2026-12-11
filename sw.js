@@ -18,16 +18,16 @@
 'use strict';
 
 // ---- АВТОМАТИЧНИЙ БЛОК (instrumenty/make-sw.js) ----
-const VERSION = '2026.12.10-4';
-const BUILD = '3a07f50d6361';
+const VERSION = '2026.12.12-1';
+const BUILD = '76fc5d2541c1';
 const FILES = {
   'css/base.css': '04de3451001c99b7',
   'css/calendar.css': '7e58b7cabda062ef',
   'css/clients.css': '044f03be7e5be044',
   'css/components.css': 'e6bd8829d7a54c8b',
   'css/copies.css': 'd6d33f6e0ca42415',
-  'css/expenses.css': '221204648b30e594',
-  'css/finance.css': '629cffbc45ee4db8',
+  'css/expenses.css': '6d5afaa73dd1a683',
+  'css/finance.css': '02df9f8d4aa84e18',
   'css/forms.css': '68d4e989540e2aa0',
   'css/home.css': '1f54a2a2cd7ea7f2',
   'css/kasa.css': '8f9af8ed5c67c9a5',
@@ -41,7 +41,7 @@ const FILES = {
   'icons/icon-512.png': 'ea594dee9e605ffc',
   'icons/icon-maskable-512.png': '1fe217c64cfa2d7f',
   'icons/icon.svg': 'fba4f098f7cdc55b',
-  'index.html': '8401eab0eba9852a',
+  'index.html': 'c20062625b642d03',
   'js/alerts.js': '0418cd6099a0c02c',
   'js/app.js': '482fd8c42ff131e8',
   'js/auth-screens.js': 'ff77b657ebaa4d55',
@@ -118,7 +118,7 @@ const FILES = {
   'js/price/period.js': '445839af2bcaee1b',
   'js/price/split.js': 'c39e6a17018c77e5',
   'js/price/start.js': 'fb263d2521993b56',
-  'js/pwa.js': '60b0a3b275bf2c6c',
+  'js/pwa.js': '5c953f5779914afd',
   'js/router.js': '40705de3cdd7b113',
   'js/search.js': 'ef15ef02f9c2939f',
   'js/shell.js': 'f9b9e7425c034f62',
