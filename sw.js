@@ -18,8 +18,8 @@
 'use strict';
 
 // ---- АВТОМАТИЧНИЙ БЛОК (instrumenty/make-sw.js) ----
-const VERSION = '2026.12.12-8';
-const BUILD = '15af31e6a09c';
+const VERSION = '2026.12.12-9';
+const BUILD = '0589dde8be48';
 const FILES = {
   'css/base.css': '04de3451001c99b7',
   'css/calendar.css': '7e58b7cabda062ef',
@@ -43,7 +43,7 @@ const FILES = {
   'icons/icon-512.png': 'ea594dee9e605ffc',
   'icons/icon-maskable-512.png': '1fe217c64cfa2d7f',
   'icons/icon.svg': 'fba4f098f7cdc55b',
-  'index.html': '9d69a374fbb14799',
+  'index.html': 'be17614b3af69c8d',
   'js/alerts.js': '5a0f4c0e6abf5402',
   'js/app.js': 'eed23cf729f2e9c8',
   'js/auth-screens.js': 'ff77b657ebaa4d55',
@@ -71,18 +71,18 @@ const FILES = {
   'js/look.js': 'b4add8f5c387ee07',
   'js/money/expenses.js': '74f4f76d278b61b5',
   'js/money/kasa.js': 'c9429de51cb897ce',
-  'js/money/order.js': '9eb7eb8ff0e4e80d',
+  'js/money/order.js': '9d4e3a46f5ba7a95',
   'js/money/rates.js': '94009f09070d96b8',
   'js/money/receipts.js': 'fae6d670bbfd3256',
   'js/money/wallets.js': 'e97ba1f174e22d18',
   'js/notify.js': '14973ee88bef823e',
-  'js/orders/form-discount.js': 'ed1f5528883feb2f',
+  'js/orders/form-discount.js': '02191bc7c7cf0274',
   'js/orders/form-hist.js': 'abb6821bc3cdaebe',
   'js/orders/form-money.js': '8195552bfdde7f14',
   'js/orders/form-price.js': 'ed598f8538f2ede1',
-  'js/orders/form-split.js': '8871003e8c1e8a1a',
+  'js/orders/form-split.js': 'f5bb0a9baf8f802b',
   'js/orders/form-work.js': '0e78ec6fa2b8d084',
-  'js/orders/form.js': '5b8cc1a6caaae3e4',
+  'js/orders/form.js': '8694c2274bb6f0bf',
   'js/orders/model.js': '20d26fa6611589a1',
   'js/orders/problem-terms.js': '7da2c06b0c0f0462',
   'js/orders/urgent.js': 'a017f11b810b8d9a',
@@ -102,7 +102,7 @@ const FILES = {
   'js/pages/home.js': '597bfb5635b706f9',
   'js/pages/later.js': '3acb31f3548e4b1f',
   'js/pages/order-card.js': 'e82e77d6229e0bba',
-  'js/pages/order-pay.js': '5119ce90a1a0f6c2',
+  'js/pages/order-pay.js': 'd9e58b67ead1df8f',
   'js/pages/order-refund.js': '62828b674d9bc9e0',
   'js/pages/order-split.js': 'c691ece0a6a5986b',
   'js/pages/order-term.js': 'f0b552fa324281a1',
@@ -126,7 +126,7 @@ const FILES = {
   'js/price/period.js': '445839af2bcaee1b',
   'js/price/split.js': '08e448613943dee1',
   'js/price/start.js': '90fcc839ad5ba5f1',
-  'js/pwa.js': '303dc57bc7e11c79',
+  'js/pwa.js': 'd1be4b5974941f45',
   'js/rating/auto.js': 'f4feccde6fcd99af',
   'js/rating/model.js': '285f00ca42e8b5a6',
   'js/rating/referral.js': 'feb9c5477b70042b',
