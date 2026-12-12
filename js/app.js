@@ -42,7 +42,10 @@
    Етап 4, крок 2: рефералка й купони (js/rating/referral.js, розділ
    «Рефералка» і «Бонуси й купони» в картці — js/pages/referral.js) — у
    перевірці «сторінка з однієї версії»; сповіщення «згорить купон» — у js/alerts.js.
-   Оновлено: 12.12.2026 · Етап 4, крок 2
+   Етап 4, крок 3: знижки в замовленні (js/price/discount.js, js/orders/form-discount.js) і
+   нове замовлення проблемного клієнта (js/orders/problem-terms.js) — у перевірці
+   «сторінка з однієї версії».
+   Оновлено: 12.12.2026 · Етап 4, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -59,8 +62,8 @@ window.NG = window.NG || {};
   // сторінки (<html data-ng-version>, його вписує instrumenty/make-sw.js)
   // має збігатися з номером у js/pwa.js, і всі частини CRM мають бути на місці.
   const PARTS = ['utils', 'icon', 'logo', 'ui', 'dict', 'fb', 'session', 'store', 'history', 'form', 'look', 'router',
-    'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderPrice', 'orderSplit', 'orderWorkForm', 'orderHist', 'orderForm', 'waits', 'urgent',
-    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'split', 'startContent', 'rates', 'payments', 'wallets', 'expenses', 'kasa', 'receipts', 'rating', 'ratingAuto', 'referral',
+    'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderPrice', 'orderDiscount', 'problemTerms', 'orderSplit', 'orderWorkForm', 'orderHist', 'orderForm', 'waits', 'urgent',
+    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'discount', 'split', 'startContent', 'rates', 'payments', 'wallets', 'expenses', 'kasa', 'receipts', 'rating', 'ratingAuto', 'referral',
     'notify', 'alerts', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
     'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderPay', 'orderRefund', 'orderCard', 'financeForms', 'expenseForm', 'expensesUi', 'kasaUi', 'financeUi', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings', 'cashSettings', 'ratingSettings', 'ratingUi', 'referralUi'];
   const RELOAD_KEY = 'ng.mixedReload';

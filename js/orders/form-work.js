@@ -19,7 +19,17 @@
    терміновість наукової — для автоматичної ціни (js/price/calc.js); посеред
    роботи строк у формі заблоковано — його змінює «Змінити строк» у картці
    (13.13, lockTerm); setTerm — обрати варіант строку з цінами (13.20).
-   Оновлено: 07.12.2026 · Етап 3, крок 3
+   Етап 4, крок 3: під періодом запису — «Бонус за ранній запис» (11.5, Е4-20):
+   «ще не обрано» / «−5%» / «безкоштовне позапланове надсилання частин»; видно,
+   коли діє ранній тариф (13.2а: тема й методичка надійшли за 14 днів або строк
+   ще йде), клієнт не особистий (1.9) і не проблемний (11.3, 11.8). В
+   all-inclusive бакалаврської й магістерської надсилання вже в пакеті — лише
+   «−5%», без вибору (26.14). Обрано надсилання — галочка add-on стоїть,
+   заблокована, «безкоштовно — ранній запис» (поле free, до ціни не додається —
+   11.6 правило 7). Ранній тариф перестав діяти — CRM знімає галочку й пише про
+   це; платним його ставлять вручну (рішення «б»). values() і read() віддають
+   earlyBonus і free.
+   Оновлено: 12.12.2026 · Етап 4, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -31,6 +41,7 @@ window.NG = window.NG || {};
   const U = NG.utils;
   const W = () => NG.work;
   const PD = () => NG.period;
+  const DS = () => NG.discount;
 
   const sec = (title, ...body) => h('fieldset', { class: 'form-sec' }, h('legend', { class: 'form-legend' }, title), ...body);
   const numIn = (v) => (v == null || v === '' ? '' : String(v));
@@ -155,6 +166,83 @@ window.NG = window.NG || {};
     const outTheses = F.checkbox({ name: 'outTheses', label: 'Тези виступу', checked: !!out0.theses });
     const outputSec = sec('Що на виході', h('div', { class: 'addon-list' }, outText, outPres, outTheses));
 
+    // --- Бонус за ранній запис (11.5, Е4-20, 26.14) ---
+    let earlyBonus = v.kind === 'course' ? v.earlyBonus || '' : '';
+    const earlySeg = F.segmented({ value: earlyBonus, options: DS() ? DS().EARLY : [], label: 'Бонус за ранній запис', onChange: (x) => setEarly(x) });
+    const earlyNote = h('div', { class: 'field-hint early-note' });
+    const earlyOnly = h('div', { class: 'early-only' });
+    const fEarly = F.field({ label: 'Бонус за ранній запис', control: h('div', { class: 'early-ctl' }, earlySeg, earlyOnly), wide: true });
+    fEarly.el.insertBefore(earlyNote, fEarly.el.querySelector('.field-error'));
+    const earlyLost = h('div', { class: 'warn-line early-lost', hidden: true, role: 'status' });
+    const earlyEl = h('div', { class: 'early-form' }, fEarly.el, earlyLost);
+    /** Ранній запис зараз: { applies, state, until, only } (js/price/discount.js); особистий і проблемний — не діє. */
+    function earlyNow() {
+      const c = ctx.client();
+      if (kindNow !== 'course' || !c || c.personal || !DS() || !DS().ready()) return { applies: false, state: '' };
+      const today = U.today();
+      const rd = ctx.recordDate() || today;
+      if (DS().problemOn(c, rd < today ? rd : today, today)) return { applies: false, state: '' };
+      return DS().early(values(), { client: c });
+    }
+    function extraSendPrice() {
+      const pl = NG.price && NG.price.at ? NG.price.at(ctx.recordDate() || U.today()) : null;
+      const x = pl ? Number((pl.addons || {}).extraSend) : 0;
+      return x > 0 ? U.money(x, 'USD') : '';
+    }
+    function drawEarly() {
+      const es = earlyNow();
+      if (!es.applies) {
+        earlyEl.hidden = !(earlyLost.textContent && !earlyLost.hidden);
+        fEarly.el.hidden = true;
+        if (earlyBonus) {
+          const lostSend = earlyBonus === 'send';
+          earlyBonus = '';
+          earlySeg.value = '';
+          if (lostSend) {
+            addonState.extraSend = false;
+            // Ранній тариф перестав діяти (13.2а) — надсилання знято; платним — лише за згодою клієнта (рішення «б»)
+            if (es.state === 'expired' || es.state === 'missed') {
+              const pr = extraSendPrice();
+              earlyLost.textContent = `Бонус за ранній запис більше не діє (13.2а): позапланове надсилання знято. Якщо клієнт хоче його платно — постав галочку${pr ? ` (${pr})` : ''}.`;
+              earlyLost.hidden = false;
+              earlyEl.hidden = false;
+            }
+            drawAddons();
+          }
+        }
+        return;
+      }
+      earlyLost.hidden = true;
+      earlyLost.textContent = '';
+      earlyEl.hidden = false;
+      fEarly.el.hidden = false;
+      if (es.only) {
+        if (earlyBonus === 'send') { addonState.extraSend = false; drawAddons(); }
+        earlyBonus = '';
+        earlySeg.hidden = true;
+        earlyOnly.hidden = false;
+        earlyOnly.textContent = '−5% — позапланове надсилання частин уже входить у пакет (26.14).';
+      } else {
+        earlySeg.hidden = false;
+        earlyOnly.hidden = true;
+        earlySeg.value = earlyBonus;
+      }
+      earlyNote.textContent = (es.state === 'pending' ? `Діє, якщо тема й методичка надійдуть до ${U.dateShort(es.until)} (13.2а). ` : '') +
+        (es.only ? '' : 'Безкоштовне надсилання — не знижка: у ліміт 15% не рахується, і ніхто його не оплачує (11.6).');
+    }
+    function setEarly(x) {
+      const prev = earlyBonus;
+      earlyBonus = x || '';
+      if (prev === 'send' && earlyBonus !== 'send') addonState.extraSend = false;
+      if (earlyBonus === 'send') addonState.extraSend = true;
+      earlyLost.hidden = true;
+      drawAddons();
+      drawStages();
+      drawResp();
+      ctx.onChange();
+    }
+    const freeNow = () => (kindNow === 'course' && earlyBonus === 'send' && !fEarly.el.hidden ? { extraSend: 'early' } : null);
+
     // ---------- Перемальовування ----------
     function drawPkgHint() {
       const note = W().pkgNote(level.value, pkg.value);
@@ -191,7 +279,9 @@ window.NG = window.NG || {};
         stages: Object.fromEntries(W().STAGES.map((s) => [s.id, { deadline: stageVals[s.id].deadline, done: stageVals[s.id].done }])),
         // Для ціни (крок 3): строк, add-ons, презентація; наукова — тип і терміновість
         term: term.value, addons: effAddons(), presentation: kindNow === 'science' ? outPres.input.checked : presentationOn,
-        sciType: sciType.value, urgency: urgency.value
+        sciType: sciType.value, urgency: urgency.value,
+        // Для знижки (етап 4, крок 3): бонус за ранній запис і подаровані add-ons
+        earlyBonus: kindNow === 'course' ? earlyBonus : '', free: freeNow()
       };
     }
     const info = () => (kindNow === 'course' ? PD().info(values(), { client: ctx.client() || null }) : null);
@@ -252,6 +342,7 @@ window.NG = window.NG || {};
       const inf = kindNow === 'course' && level.value ? info() : null;
       const d = PD().describe(inf);
       periodEl.hidden = !d;
+      drawEarly();
       if (!d) return;
       const two = W().twoPart(level.value, pkg.value);
       NG.ui.mount(periodEl,
@@ -263,18 +354,22 @@ window.NG = window.NG || {};
 
     function drawAddons() {
       const inc = W().included(level.value, pkg.value);
+      const free = freeNow() || {};
       NG.ui.mount(addonBox, W().ADDONS.map((a) => {
         const isInc = inc.includes(a.id);
+        const isFree = !isInc && !!free[a.id];
         const note = W().includedNote(level.value, a.id);
         const box = F.checkbox({
           name: 'addon-' + a.id, label: a.label,
-          checked: a.id === 'presentation' ? presentationOn : isInc || !!addonState[a.id],
-          hint: isInc ? 'входить у пакет' + (note ? ` (${note})` : '') : a.id === 'presentation' ? 'Не входить у жоден пакет.' : null
+          checked: a.id === 'presentation' ? presentationOn : isInc || isFree || !!addonState[a.id],
+          hint: isInc ? 'входить у пакет' + (note ? ` (${note})` : '') : isFree ? 'безкоштовно — ранній запис (11.5); змінити — у «Бонус за ранній запис»' : a.id === 'presentation' ? 'Не входить у жоден пакет.' : null
         });
         if (isInc) { box.input.disabled = true; box.classList.add('is-included'); }
+        if (isFree) { box.input.disabled = true; box.classList.add('is-free'); }
         box.input.addEventListener('change', () => {
           if (a.id === 'presentation') presentationOn = box.input.checked;
           else addonState[a.id] = box.input.checked;
+          if (a.id === 'extraSend') earlyLost.hidden = true;
           drawStages();
           drawResp();
           ctx.onChange();
@@ -375,7 +470,8 @@ window.NG = window.NG || {};
           level: level.value, pkg: pkg.value, topic: t(topic), methods: methods.value, supervisor: t(supervisor),
           materialsAt: materialsAt.value, dueBy: dueSel.value || '', term: two ? '' : term.value,
           addons: effAddons(), presentation: presentationOn, stages,
-          respondents: showR ? { goal: parseInt0(respGoal.value), got: parseInt0(respGot.value), note: t(respNote) } : (v.respondents || null)
+          respondents: showR ? { goal: parseInt0(respGoal.value), got: parseInt0(respGot.value), note: t(respNote) } : (v.respondents || null),
+          earlyBonus: fEarly.el.hidden ? '' : earlyBonus, free: freeNow()
         };
       }
       if (kind === 'science') {
@@ -385,7 +481,8 @@ window.NG = window.NG || {};
           discipline: t(discipline), teacher: t(teacher), topic: t(sciTopic),
           volume: n == null ? null : { n, unit: volumeUnit.value },
           reqFormat: t(reqFormat), reqLang: t(reqLang), reqSources: parseInt0(reqSources.value), taskUrl: normUrl(t(taskUrl)),
-          output: { text: outText.input.checked, theses: outTheses.input.checked }, presentation: outPres.input.checked
+          output: { text: outText.input.checked, theses: outTheses.input.checked }, presentation: outPres.input.checked,
+          earlyBonus: '', free: null
         };
       }
       return { presentation: false };
@@ -427,9 +524,10 @@ window.NG = window.NG || {};
     setKind(kindNow);
 
     return {
-      el: { course: courseSec, courseDates, period: periodEl, addons: addonsSec, stages: stagesSec, resp: respSec, science: scienceSec, req: reqSec, output: outputSec },
+      el: { course: courseSec, courseDates, period: periodEl, early: earlyEl, addons: addonsSec, stages: stagesSec, resp: respSec, science: scienceSec, req: reqSec, output: outputSec },
       setKind, refreshDue, level: () => level.value, pkg: () => pkg.value, read, validate,
       values, info, termsOf, fillTerms, termNote, optionText, term: () => term.value, stageDeadline, setStageDeadline, lockTerm, setTerm,
+      earlyBonus: () => earlyBonus, setEarly,
       fields: [fLevel, fPkg, fDue, fTerm, fGoal, fGot, fSciType, fTypeNote, fVolume, fSources, fTask]
     };
   }

@@ -18,7 +18,10 @@
    Етап 3, крок 3 (новий файл).
    Етап 3, крок 4: snap() — розрахунок CRM, за яким стоїть ціна (для поділу:
    add-ons і презентація діляться за своїми цінами, js/price/split.js).
-   Оновлено: 07.12.2026 · Етап 3, крок 4
+   Етап 4, крок 3: у кожному варіанті строку — ще й «до сплати зі знижкою» (Е4-23):
+   знижка CRM для цього варіанта (js/price/discount.js), а якщо знижку вписано
+   вручну — та, що в полях.
+   Оновлено: 12.12.2026 · Етап 4, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -139,6 +142,19 @@ window.NG = window.NG || {};
       drawVariants();
     }
 
+    /** Знижка для варіанта строку (Е4-23): вписана вручну — з полів, інакше — CRM для цього варіанта; null — знижки немає. */
+    function variantDisc(x, v) {
+      const dc = ctx.discount ? ctx.discount() : null;
+      if (!dc || !NG.discount || !x.calc || !x.calc.ok) return null;
+      const n = (b) => { const d = b.read().discount; return d == null || isNaN(d) ? 0 : d; };
+      if (dc.manual()) {
+        const out = ctx.two() ? { parts: { theory: n(ctx.parts.theory), empirics: n(ctx.parts.empirics) } } : { amount: n(ctx.single) };
+        return (out.parts ? out.parts.theory + out.parts.empirics : out.amount) > 0 ? out : null;
+      }
+      const d = NG.discount.calc(Object.assign({}, v, { id: o ? o.id : undefined, currency: x.calc.cur }), x.calc, ctx.opts());
+      return d.ok && d.amount > 0 ? d : null;
+    }
+
     /** Варіанти строку з цінами (13.20). */
     function drawVariants() {
       const v = ctx.values();
@@ -154,7 +170,8 @@ window.NG = window.NG || {};
           onClick: () => ctx.pick(x.terms)
         }, h('span', { class: 'term-variant-label' }, x.label),
         h('span', { class: 'term-variant-price mono' }, U.money(x.work, 'USD')),
-        x.total !== x.work ? h('span', { class: 'term-variant-total muted' }, `разом з add-ons ${U.money(x.total, 'USD')}`) : null))));
+        x.total !== x.work ? h('span', { class: 'term-variant-total muted' }, `разом з add-ons ${U.money(x.total, 'USD')}`) : null,
+        (() => { const d = variantDisc(x, v); return d ? h('span', { class: 'term-variant-pay' }, `до сплати зі знижкою ${U.money(NG.discount.payable(x.calc, d), 'USD')}`) : null; })()))));
     }
 
     /** Що записати: { calc, priceWhy }. */

@@ -8,7 +8,13 @@
    Етап 3, крок 4: поділ ставить CRM (js/orders/form-split.js, js/price/split.js) —
    блок віддає поля поділу (splitInputs) і setSplit(); під ними — місце для
    «як поділено» (splitCalcEl).
-   Оновлено: 07.12.2026 · Етап 3, крок 4
+   Етап 4, крок 3: знижку ставить CRM (js/orders/form-discount.js, js/price/discount.js) —
+   блок віддає поле знижки (discountInput), setDiscount(), setDiscountFor() і
+   showFor(): поле «За що знижка» видно, лише коли CRM знижку не рахує (стартового
+   вмісту етапу 4 ще немає або старе замовлення з ручною знижкою) — тоді, як і досі,
+   «за що» обов’язкове; коли рахує — склад знижки пише CRM, а для іншої суми є
+   «Чому знижка інша» (Е4-14).
+   Оновлено: 12.12.2026 · Етап 4, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -102,7 +108,7 @@ window.NG = window.NG || {};
       if (d.discount != null && isNaN(d.discount)) return err(fDiscount, 'Знижка — число, напр., 8.');
       if (d.discount && d.price == null) return err(fPrice, 'Спершу вкажи ціну.');
       if (d.discount && d.discount > d.price) return err(fDiscount, 'Знижка більша за ціну.');
-      if (d.discount && !d.discountFor) return err(fDiscountFor, 'Напиши, за що знижка.');
+      if (d.discount && !d.discountFor && !fDiscountFor.el.hidden) return err(fDiscountFor, 'Напиши, за що знижка.');
       const sf = { marko: fSM, nazik: fSN, cash: fSC };
       if (d.split) for (const k of Object.keys(sf)) { if (d.split[k] != null && isNaN(d.split[k])) return err(sf[k], 'Частка — число, напр., 121,60.'); }
       return true;
@@ -113,6 +119,15 @@ window.NG = window.NG || {};
       price.value = amountIn(x);
       recalc();
     }
+    /** Поставити знижку (CRM): без події input — щоб не вважалась ручною; без o.onInput. */
+    function setDiscount(x) {
+      discount.value = x == null || x === 0 ? '' : amountIn(x);
+      draw();
+    }
+    /** «За що знижка» (склад від CRM або порожньо при ручній знижці). */
+    function setDiscountFor(t) { discountFor.value = t || ''; }
+    /** Чи показувати поле «За що знижка» (лише коли CRM знижку не рахує). */
+    function showFor(on) { fDiscountFor.el.hidden = !on; if (!on) fDiscountFor.setError(''); }
     /** Поставити поділ (CRM): s — { marko, nazik, cash } або null (очистити); без o.onInput. */
     function setSplit(s) {
       sMarko.value = s ? amountIn(s.marko) : '';
@@ -127,6 +142,7 @@ window.NG = window.NG || {};
 
     return {
       fields, toPay, recalc, read, validate, priceInput: price, priceField: fPrice, setPrice,
+      discountInput: discount, discountField: fDiscount, setDiscount, setDiscountFor, showFor,
       splitInputs: { marko: sMarko, nazik: sNazik, cash: sCash }, setSplit, splitNow, splitCalcEl,
       priceGrid: h('div', { class: 'form-grid' }, fPrice.el, o.currencyField || null, fDiscount.el, fDiscountFor.el),
       toPayEl,

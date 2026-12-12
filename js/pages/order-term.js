@@ -15,7 +15,10 @@
    Етап 3, крок 4: разом із новою ціною CRM ділить її заново (14, js/price/split.js);
    «повторне» — як у поділі під час запису (Е3-9); якщо поділ був ручним — CRM ставить
    свій, інший можна вписати в «Редагувати».
-   Оновлено: 07.12.2026 · Етап 3, крок 4
+   Етап 4, крок 3: у варіантах строку й у «Змінити строк» — ще й «до сплати зі
+   знижкою» (Е4-23): знижка рахується від ціни з прайсу, тож від строку не
+   залежить — береться та, що в замовленні (13.15).
+   Оновлено: 12.12.2026 · Етап 4, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -57,6 +60,15 @@ window.NG = window.NG || {};
     else d.price = c.total;
     d.calc = JSON.parse(JSON.stringify(c));
     return d;
+  }
+  /** Знижка замовлення для «до сплати зі знижкою» (Е4-23): { amount } або { parts }; null — знижки немає. */
+  function discOf(o) {
+    const n = (x) => Number(x) || 0;
+    if (W().isTwoPart(o)) {
+      const p = { theory: n(W().partOf(o, 'theory').discount), empirics: n(W().partOf(o, 'empirics').discount) };
+      return p.theory + p.empirics > 0 ? { parts: p } : null;
+    }
+    return n(o.discount) > 0 ? { amount: n(o.discount) } : null;
   }
   /** Поділ нової ціни (14; «повторне» — як під час запису, Е3-9) або null. */
   function splitFor(o, d) {
@@ -159,6 +171,11 @@ window.NG = window.NG || {};
         lines.push(h('div', { class: 'price-calc-head' }, h('span', { class: 'muted' }, 'Нова ціна:'), ' ',
           h('span', { class: 'mono term-change-was' }, was != null ? U.money(was, o.currency) : '—'), ' → ', h('strong', { class: 'mono term-change-new' }, U.money(calc.total, calc.cur))));
         PR().explain(calc).forEach((x) => lines.push(h('div', { class: 'price-calc-line', dataset: { k: x.k } }, x.text)));
+        const dsc = discOf(o);
+        if (dsc && NG.discount) {
+          lines.push(h('div', { class: 'price-calc-line term-change-pay', dataset: { k: 'pay' } },
+            `До сплати зі знижкою: ${U.money(NG.discount.payable(calc, dsc), calc.cur)} — знижка від ціни з прайсу, від строку не залежить (13.15).`));
+        }
         if (o.priceWhy) lines.push(h('div', { class: 'price-calc-warn' }, NG.icon('alert', { size: 'sm' }), h('span', null, `Зараз ціна вписана вручну (${o.priceWhy}). Після зміни строку CRM поставить свою; іншу ціну можна вписати в «Редагувати».`)));
         // Поділ нової ціни (крок 4)
         const sr = splitFor(o, withPrice(o, calc));
@@ -256,6 +273,7 @@ window.NG = window.NG || {};
     const client = O().clientOf(o);
     const list = PR().variants(o, { client });
     if (!list.length) return null;
+    const dsc = discOf(o);
     const two = W().isTwoPart(o);
     const isOn = (x) => (two ? W().partOf(o, 'theory').term === x.terms.theory && W().partOf(o, 'empirics').term === x.terms.empirics : o.term === x.terms['']);
     return h('section', { class: 'csec csec-variants' },
@@ -263,7 +281,8 @@ window.NG = window.NG || {};
       h('ul', { class: 'variant-list' }, list.map((x) => h('li', { class: 'variant-row' + (isOn(x) ? ' is-on' : ''), dataset: { key: x.key } },
         h('span', { class: 'variant-label' }, x.label, isOn(x) ? h('span', { class: 'muted' }, ' · обрано') : null),
         h('span', { class: 'variant-price mono' }, U.money(x.work, 'USD')),
-        x.total !== x.work ? h('span', { class: 'variant-total muted' }, `разом з add-ons ${U.money(x.total, 'USD')}`) : null))),
+        x.total !== x.work ? h('span', { class: 'variant-total muted' }, `разом з add-ons ${U.money(x.total, 'USD')}`) : null,
+        dsc && NG.discount && x.calc ? h('span', { class: 'variant-pay' }, `до сплати зі знижкою ${U.money(NG.discount.payable(x.calc, dsc), 'USD')}`) : null))),
       h('div', { class: 'field-hint' }, two ? 'Три варіанти з однаковою швидкістю обох частин. Інше поєднання — у «Редагувати»; ціну надсилаєте окремо.'
         : 'Лише строки, доступні клієнтові (13.8).'));
   }

@@ -14,7 +14,8 @@
    за теорією) і рядок про ранній тариф; особистим клієнтам — «без націнок» (Е3-18).
    Етап 3, крок 3: у «Робота» — кнопка «Змінити строк» посеред роботи (13.13,
    js/pages/order-term.js); строк, якщо теорію рахували за попереднім.
-   Оновлено: 07.12.2026 · Етап 3, крок 3
+   Етап 4, крок 3: у «Add-ons» — позначка «безкоштовно — ранній запис» (поле free, 11.5).
+   Оновлено: 12.12.2026 · Етап 4, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -48,8 +49,11 @@ window.NG = window.NG || {};
     const inc = W().included(o.level, o.pkg);
     const on = W().ADDONS.filter((a) => W().hasAddon(o, a.id));
     if (!on.length) return null;
-    return h('div', { class: 'addon-view' }, on.map((a) => h('span', { class: 'addon-chip' + (inc.includes(a.id) ? ' is-included' : ''), dataset: { addon: a.id } },
-      a.label, inc.includes(a.id) ? h('span', { class: 'addon-inc' }, ' · входить у пакет' + (W().includedNote(o.level, a.id) ? ` (${W().includedNote(o.level, a.id)})` : '')) : null)));
+    const free = o.free || {};
+    const FREE_WHY = { early: 'ранній запис' };
+    return h('div', { class: 'addon-view' }, on.map((a) => h('span', { class: 'addon-chip' + (inc.includes(a.id) ? ' is-included' : '') + (!inc.includes(a.id) && free[a.id] ? ' is-free' : ''), dataset: { addon: a.id } },
+      a.label, inc.includes(a.id) ? h('span', { class: 'addon-inc' }, ' · входить у пакет' + (W().includedNote(o.level, a.id) ? ` (${W().includedNote(o.level, a.id)})` : ''))
+        : free[a.id] ? h('span', { class: 'addon-inc addon-free' }, ` · безкоштовно — ${FREE_WHY[free[a.id]] || free[a.id]}`) : null)));
   }
 
   /** Строк змінили посеред роботи, а теорію вже зробили: вона — за попереднім строком (13.13). */

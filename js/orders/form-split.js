@@ -15,7 +15,8 @@
    • Поділ можна вписати вручну — тоді обов’язкове пояснення «Чому поділ інший»;
      партнер отримує сповіщення (1.5, 14.7). «Взяти поділ CRM» повертає порахований.
    Етап 3, крок 4 (новий файл).
-   Оновлено: 07.12.2026 · Етап 3, крок 4
+   Етап 4, крок 3: подарований add-on (free, ранній запис) — без «хто зробив».
+   Оновлено: 12.12.2026 · Етап 4, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -62,7 +63,8 @@ window.NG = window.NG || {};
       if (v.kind === 'science') return v.presentation ? ['presentation'] : [];
       if (v.kind !== 'course' || !v.pkg) return [];
       const inc = W().included(v.level, v.pkg);
-      const out = ['questionnaire', 'extraSend', 'revisions'].filter((id) => (v.addons || {})[id] && !inc.includes(id));
+      // Подарований add-on (поле free, 11.5) ніхто не оплачує — «хто зробив» для поділу не потрібне (11.6 правило 7)
+      const out = ['questionnaire', 'extraSend', 'revisions'].filter((id) => (v.addons || {})[id] && !inc.includes(id) && !(v.free || {})[id]);
       if (joint && pieces()) SP().carveIds(v).forEach((id) => { if (!out.includes(id)) out.push(id); });
       if (v.presentation) out.push('presentation');
       return ['questionnaire', 'extraSend', 'revisions', 'presentation'].filter((id) => out.includes(id));

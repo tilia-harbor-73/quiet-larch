@@ -8,7 +8,16 @@
    partExec (хто виконує теорію й емпіріку, Е3-6), addonsBy (хто зробив add-ons);
    ручний поділ — сповіщення з поясненням, і в новому замовленні теж.
    Етап 3, крок 4 (новий файл).
-   Оновлено: 07.12.2026 · Етап 3, крок 4
+   Етап 4, крок 3: знижку ставить CRM — нові поля discountWhy (чому знижка інша),
+   discCalc (знімок, в історії не показується), earlyBonus (бонус за ранній
+   запис), free (подаровані add-ons). Знижка, яку поставила CRM (без пояснення ні
+   до, ні після), — не ручна зміна; ручна — сповіщення «вручну змінив знижку» з
+   тим, що порахувала CRM, і поясненням (Е4-14). Поки CRM знижку не рахує — як і
+   досі: будь-яка зміна знижки — ручна.
+   Етап 4, крок 3 (порція 2): поле problemTerms — нове замовлення проблемного
+   клієнта «за передоплатою» чи «за згодою обох» (11.8, Е4-10); сповіщення про
+   нього — js/orders/problem-terms.js.
+   Оновлено: 12.12.2026 · Етап 4, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -24,16 +33,19 @@ window.NG = window.NG || {};
   const PART_KEYS = ['theory', 'empirics'];
   // Поля форми, зміни яких пишуться в історію (вкладені — через крапку, рішення кроку 4)
   const FIELDS = ['kind', 'clientId', 'broughtBy', 'referrerId', 'executor', 'recordDate', 'deadline', 'deadlineTime',
-    'price', 'currency', 'discount', 'discountFor', 'split', 'splitWhy', 'splitCalc', 'partExec', 'addonsBy', 'priceWhy', 'calc', 'presentation', 'grade', 'driveUrl', 'chatUrl', 'rulesAgreed',
-    'level', 'pkg', 'topic', 'methods', 'supervisor', 'materialsAt', 'dueBy', 'term', 'addons']
+    'price', 'currency', 'discount', 'discountFor', 'discountWhy', 'discCalc', 'split', 'splitWhy', 'splitCalc', 'partExec', 'addonsBy', 'priceWhy', 'calc', 'presentation', 'grade', 'driveUrl', 'chatUrl', 'rulesAgreed',
+    'level', 'pkg', 'topic', 'methods', 'supervisor', 'materialsAt', 'dueBy', 'term', 'addons', 'earlyBonus', 'free', 'problemTerms']
     .concat(...STAGE_KEYS.map((s) => ['mode', 'deadline', 'done', 'doneBy'].map((k) => `stages.${s}.${k}`)))
     .concat(['respondents.goal', 'respondents.got', 'respondents.note'])
     .concat(...PART_KEYS.map((p) => ['price', 'discount', 'discountFor', 'split', 'term'].map((k) => `parts.${p}.${k}`)))
     .concat(['sciType', 'sciTypeNote', 'urgency', 'discipline', 'teacher', 'volume', 'reqFormat', 'reqLang', 'reqSources', 'taskUrl', 'output']);
-  // Ручна зміна цих полів → сповіщення партнерові (ціна чи поділ)
-  const PRICE = ['price', 'currency', 'discount', 'priceWhy'].concat(...PART_KEYS.map((p) => [`parts.${p}.price`, `parts.${p}.discount`]));
+  // Ручна зміна цих полів → сповіщення партнерові (ціна, знижка чи поділ)
+  const PRICE = ['price', 'currency', 'priceWhy'].concat(PART_KEYS.map((p) => `parts.${p}.price`));
+  const DISC = ['discount', 'discountWhy'].concat(PART_KEYS.map((p) => `parts.${p}.discount`));
   const SPLIT = ['split', 'splitWhy'].concat(PART_KEYS.map((p) => `parts.${p}.split`));
-  const WHY = ['priceWhy', 'splitWhy'];
+  const WHY = ['priceWhy', 'splitWhy', 'discountWhy'];
+  const EARLY_LABEL = { '': 'ще не обрано', pct: '−5%', send: 'безкоштовне позапланове надсилання частин' };
+  const FREE_WHY = { early: 'ранній запис' };
 
   const yesNo = (v) => (v ? 'так' : 'ні');
   const nameOf = (id) => { const c = NG.store.get('clients', id); return c ? C().fullName(c) : 'клієнт (видалено)'; };
@@ -57,6 +69,10 @@ window.NG = window.NG || {};
     currency: { label: 'Валюта', fmt: (v) => (v === 'USD' ? 'долари' : 'гривні') },
     discount: { label: 'Знижка', fmt: (v) => U.num(v) },
     discountFor: { label: 'Знижка — за що' },
+    discountWhy: { label: 'Чому знижка інша, ніж порахувала CRM' },
+    earlyBonus: { label: 'Бонус за ранній запис', fmt: (v) => EARLY_LABEL[v] || v },
+    problemTerms: { label: 'Проблемний клієнт — нове замовлення', fmt: (v) => NG.problemTerms.histText(v) },
+    free: { label: 'Безкоштовні add-ons', fmt: (v) => Object.keys(v || {}).map((k) => `${(W().ADDONS.find((a) => a.id === k) || {}).label || k} — ${FREE_WHY[v[k]] || v[k]}`).join(', ') || 'немає' },
     split: { label: 'Поділ', fmt: splitText },
     splitWhy: { label: 'Чому поділ інший, ніж порахувала CRM' },
     partExec: { label: 'Хто виконує частини', fmt: (v) => (v && v.theory ? `теорія — ${person(v.theory)}, емпірика — ${person(v.empirics)}` : 'один виконавець') },
@@ -114,7 +130,7 @@ window.NG = window.NG || {};
     HIST_FIELDS[`parts.${p}.payStatus`] = { label: n + ' — статус оплати', fmt: (v) => O().label(O().PAY, v) };
   });
   // Хто позначив етап виконаним і знімки розрахунку ціни й поділу — службові поля, в історії не показуємо (видно в картці)
-  const SILENT = (f) => /\.doneBy$/.test(f) || f === 'calc' || f === 'splitCalc';
+  const SILENT = (f) => /\.doneBy$/.test(f) || f === 'calc' || f === 'splitCalc' || f === 'discCalc';
 
   /** Рядок зміни для сповіщення: «Ціна: 160 → 180». */
   function changeLine(c) {
@@ -128,8 +144,9 @@ window.NG = window.NG || {};
    * Ручна зміна ціни чи поділу (1.5, 14.7, К3-1). З етапу 3 ціну й поділ ставить CRM:
    * її власні перерахунки (змінили пакет, строк, дати, виконавця) — не ручна зміна;
    * ручна — коли ціна чи поділ інші, ніж порахувала CRM (є пояснення), були такими
-   * або в замовленні немає розрахунку CRM. Знижка й валюта — завжди вручну.
-   * o — замовлення після зміни; prev — { priceWhy, splitWhy } до зміни.
+   * або в замовленні немає розрахунку CRM. Валюта — завжди вручну. Знижка (етап 4, крок 3) — так само:
+   * поставлена CRM (є знімок discCalc, пояснення немає ні до, ні після) — не ручна зміна.
+   * o — замовлення після зміни; prev — { priceWhy, splitWhy, discountWhy } до зміни.
    */
   function notifyPartner(o, diff, prev) {
     const me = NG.session.state.person;
@@ -138,20 +155,36 @@ window.NG = window.NG || {};
     const pw = typeof prev === 'string' ? { priceWhy: prev } : prev || {};
     const crmPrice = !!(o.calc && o.calc.ok) && !o.priceWhy && !pw.priceWhy;
     const crmSplit = !!(o.splitCalc && o.splitCalc.ok) && !o.splitWhy && !pw.splitWhy;
+    const crmDisc = !!(o.discCalc && o.discCalc.ok) && !o.discountWhy && !pw.discountWhy;
     const priceCh = diff.filter((x) => PRICE.includes(x.f) && !(crmPrice && /(^|\.)price$/.test(x.f)));
+    const discCh = crmDisc ? [] : diff.filter((x) => DISC.includes(x.f));
     const splitCh = crmSplit ? [] : diff.filter((x) => SPLIT.includes(x.f));
-    if (!priceCh.length && !splitCh.length) return;
-    const what = priceCh.length && splitCh.length ? 'ціну й поділ' : priceCh.length ? 'ціну' : 'поділ';
-    const lines = priceCh.concat(splitCh).filter((x) => !WHY.includes(x.f)).map(changeLine);
+    if (!priceCh.length && !discCh.length && !splitCh.length) return;
+    const what = joinWhat([priceCh.length ? 'ціну' : '', discCh.length ? 'знижку' : '', splitCh.length ? 'поділ' : '']);
+    const lines = priceCh.concat(discCh, splitCh).filter((x) => !WHY.includes(x.f)).map(changeLine);
     const crm = o.priceWhy && o.calc && o.calc.ok ? ` CRM порахувала ${crmText(o)}.` : '';
+    const crmD = discCh.length && o.discountWhy && o.discCalc && o.discCalc.ok ? ` CRM порахувала знижку ${discCrmText(o)}.` : '';
     const crmS = o.splitWhy && o.splitCalc && o.splitCalc.ok ? ` CRM поділила: ${splitCrmText(o)}.` : '';
     NG.notify.send(p.partner, {
       type: 'price-change', orderId: o.id,
       title: `${p.name} вручну змінив ${what} в замовленні`,
       text: `${O().title(o)}. ${lines.join('; ')}${lines.length ? '.' : ''}${crm}` + (o.priceWhy ? ` Чому ціна інша: ${o.priceWhy}.` : '') +
+        (discCh.length ? crmD + (o.discountWhy ? ` Чому знижка інша: ${o.discountWhy}.` : '') : '') +
         (splitCh.length ? crmS + (o.splitWhy ? ` Чому поділ інший: ${o.splitWhy}.` : '') : ''),
-      changes: priceCh.concat(splitCh)
+      changes: priceCh.concat(discCh, splitCh)
     });
+  }
+  /** «ціну», «ціну й поділ», «ціну, знижку й поділ». */
+  function joinWhat(list) {
+    const a = list.filter(Boolean);
+    return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' й ' + a[a.length - 1];
+  }
+  /** Знижка CRM із знімка: «−$8» або «−$12 + −$5,50» (теорія + емпірика). */
+  function discCrmText(o) {
+    const d = o.discCalc;
+    if (!d || !d.ok) return '';
+    const m = (x) => (x > 0 ? '−' + U.money(x, d.cur) : '0');
+    return d.parts ? `${m(d.parts.theory)} + ${m(d.parts.empirics)}` : m(d.amount);
   }
   /** Поділ CRM із знімка: «Марко $144, Назік $16» (у повних пакетах — теорія; емпірика). */
   function splitCrmText(o) {
@@ -175,12 +208,17 @@ window.NG = window.NG || {};
   function notifyNew(o) {
     const me = NG.session.state.person;
     const p = NG.dict.people[me];
-    if (!p || (!o.priceWhy && !o.splitWhy)) return;
-    const what = o.priceWhy && o.splitWhy ? 'ціну й поділ' : o.priceWhy ? 'ціну' : 'поділ';
+    if (!p || (!o.priceWhy && !o.splitWhy && !o.discountWhy)) return;
+    const what = joinWhat([o.priceWhy ? 'ціну' : '', o.discountWhy ? 'знижку' : '', o.splitWhy ? 'поділ' : '']);
     const bits = [];
     if (o.priceWhy) {
       const price = o.parts ? `${U.money(o.parts.theory.price, o.currency)} + ${U.money(o.parts.empirics.price, o.currency)}` : U.money(o.price, o.currency);
       bits.push(`Ціна ${price || '—'}` + (o.calc && o.calc.ok ? ` — CRM порахувала ${crmText(o)}` : '') + `. Чому ціна інша: ${o.priceWhy}.`);
+    }
+    if (o.discountWhy) {
+      const dm = (x) => (Number(x) > 0 ? '−' + U.money(x, o.currency) : '0');
+      const dv = o.parts ? `${dm(o.parts.theory.discount)} + ${dm(o.parts.empirics.discount)}` : dm(o.discount);
+      bits.push(`Знижка ${dv}` + (o.discCalc && o.discCalc.ok ? ` — CRM порахувала ${discCrmText(o)}` : '') + `. Чому знижка інша: ${o.discountWhy}.`);
     }
     if (o.splitWhy) bits.push(`Поділ: ${splitNowText(o)}` + (o.splitCalc && o.splitCalc.ok ? ` — CRM поділила: ${splitCrmText(o)}` : '') + `. Чому поділ інший: ${o.splitWhy}.`);
     NG.notify.send(p.partner, {

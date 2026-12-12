@@ -37,7 +37,10 @@
    решта ділиться в пропорції поділу, тож кожна частка менша на той самий
    відсоток (Е3-32). Витрата, записана після поділу, перераховує його (Е3-34).
    Етап 3, крок 5 (новий файл; правка Е3-28 — 08.12.2026).
-   Оновлено: 08.12.2026 · Етап 3, крок 6
+   Етап 4, крок 3: замовлення проблемного клієнта «за згодою обох» (поле
+   problemTerms, 11.8, Е4-10) — передоплата не потрібна, якщо її ще не
+   записали; записану видно, як і раніше (agreed — без «ще …» і кнопки).
+   Оновлено: 12.12.2026 · Етап 4, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -299,9 +302,10 @@ window.NG = window.NG || {};
   }
   const CAT_LABEL = { science: 'наукова робота', course23: 'курсова 2–3 курсу', thesis: 'бакалаврська чи магістерська' };
   /**
-   * Передоплата: null — не потрібна (клієнт не проблемний, особистий клієнт Марка — 1.9 — або
-   * статус «проблемний» знято, 16.10); інакше { why, pct, amount, cur, cat, got, done, byParts, base,
-   * unknown (не обрано, чому проблемний — Е3-13), noPrice }.
+   * Передоплата: null — не потрібна (клієнт не проблемний, особистий клієнт Марка — 1.9 —, статус
+   * «проблемний» знято, 16.10, або замовлення «за згодою обох», Е4-10); інакше { why, pct, amount, cur,
+   * cat, got, done, byParts, base, unknown (не обрано, чому проблемний — Е3-13), noPrice, agreed
+   * («за згодою обох», а передоплату вже записали) }.
    * Відсоток — від повної суми замовлення (з націнками й add-ons), вгору до 5 грн чи $ (16.10),
    * але не більше за саму суму.
    */
@@ -315,9 +319,12 @@ window.NG = window.NG || {};
     const pays = (o.payments || []).filter(Boolean);
     const got = r2(pays.reduce((s, p) => s + eqOf(p, o), 0));
     const flagged = pays.some((p) => p.prepay);
+    // Е4-10: «за згодою обох» — без передоплати; уже записану передоплату видно далі
+    const agreed = !!(o.problemTerms && o.problemTerms.mode === 'agreed');
+    if (agreed && !flagged) return null;
     // Е3-28: рядок потрібен, лише поки робота не почалась; уже отриману передоплату видно завжди
     const show = BEFORE_WORK.includes(o.status) || flagged;
-    const out = { why, cat, cur: o.currency, got, flagged, show, unknown: !why, byParts: cat === 'thesis' && why === 'unpaid' };
+    const out = { why, cat, cur: o.currency, got, flagged, show, unknown: !why, byParts: cat === 'thesis' && why === 'unpaid', agreed };
     const pp = P().doc('prepay');
     if (!why || !cat || !pp || !pp[cat]) return Object.assign(out, { pct: null, amount: null });
     const pct = Number(pp[cat][why]);

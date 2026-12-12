@@ -21,6 +21,9 @@
      решта — за новим; у роботах з одним дедлайном (курсова 2–3 курсу all-inclusive
      чи standart) частки — theory only : empirica only (rebase).
    Наукова: ціна й презентація — з прайсу за терміновістю (12.6); «інше» — вручну (8.5).
+   Етап 4, крок 3: add-on, подарований клієнтові (поле замовлення free { id: чому },
+   зараз — позапланове надсилання за ранній запис, 11.5), до ціни не додається —
+   його ніхто не оплачує (11.6 правило 7); у знімку — free { id: { why, list } }.
 
    Знімок розрахунку (calc) зберігається в замовленні, щоб ціна не змінювалась,
    коли пізніше змінять прайс чи націнки (12.1):
@@ -28,9 +31,10 @@
      period, by, periodAt, recPct, mult, ratio { theory, empirics }, two, level, pkg,
      shares [{ part ('' | theory | empirics), base, term, tpct, f, raw }], raw,
      round, work, theory, empirics, addons { id: ціна }, addonsSum, presBase,
-     presentation, total, parts { theory, empirics } | null, urgency (наукова) }.
+     presentation, total, parts { theory, empirics } | null, urgency (наукова),
+     free { id: { why, list } } (етап 4, крок 3) }.
    Етап 3, крок 3 (новий файл).
-   Оновлено: 07.12.2026 · Етап 3, крок 3
+   Оновлено: 12.12.2026 · Етап 4, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -150,10 +154,13 @@ window.NG = window.NG || {};
     c.shares = shares;
     // Add-ons понад пакет — за прайсом (12.5, 12.4а); презентація — за 12.5а
     const inc = W().included(v.level, v.pkg);
+    const free = v.free || {};
     c.addons = {};
     Object.keys(v.addons || {}).forEach((k) => {
       if (!v.addons[k] || k === 'presentation' || inc.includes(k)) return;
       const p = Number(((list.addons || {})[k]));
+      // Подарований add-on (11.5, 11.6 правило 7) — до ціни не додається
+      if (free[k]) { if (p > 0) { c.free = c.free || {}; c.free[k] = { why: free[k], list: p }; } return; }
       if (p > 0) c.addons[k] = p;
     });
     c.presBase = v.presentation ? Number((list.addons || {}).presentation) || 0 : null;
@@ -271,6 +278,8 @@ window.NG = window.NG || {};
     const names2 = Object.fromEntries(W().ADDONS.map((a) => [a.id, a.label]));
     const ad = Object.keys(c.addons || {});
     if (ad.length) out.push({ k: 'addons', text: '+ add-ons за прайсом: ' + ad.map((k) => `${names2[k] || k} ${usd(c.addons[k])}`).join(', ') + (c.two ? ' (разом з емпірикою)' : '') });
+    const FREE_WHY = { early: 'ранній запис, 11.5' };
+    Object.keys(c.free || {}).forEach((k) => out.push({ k: 'free', text: `${U.cap(names2[k] || k)} — безкоштовно (${FREE_WHY[c.free[k].why] || c.free[k].why}): до ціни не додається` }));
     if (c.presBase != null) {
       const how = c.personal || r2(c.raw) === r2(c.list) ? 'без націнок' : `${U.num(c.presBase)} × ${U.num(r2(c.raw))} / ${U.num(c.list)}, вгору до цілого`;
       out.push({ k: 'pres', text: `+ презентація ${usd(c.presentation)} (${how})` + (c.two ? ', разом з емпірикою' : '') });

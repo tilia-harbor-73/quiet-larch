@@ -38,7 +38,10 @@
      price, split { marko, nazik, cash }, items [{ k, amount, who, pct, split,
      inc }] } } }.
    Етап 3, крок 4 (новий файл).
-   Оновлено: 07.12.2026 · Етап 3, крок 4
+   Етап 4, крок 3: подарований add-on (поле замовлення free, 11.5) у поділ не йде —
+   його ніхто не оплачує (11.6 правило 7); знижка CRM (js/price/discount.js)
+   зменшує «До сплати», як і раніше (11.1, 14.6).
+   Оновлено: 12.12.2026 · Етап 4, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -131,7 +134,8 @@ window.NG = window.NG || {};
       if (v.kind === 'course') {
         srcCur = 'USD';
         const inc = W().included(v.level, v.pkg);
-        Object.keys(v.addons || {}).forEach((k) => { const x = Number((pl.addons || {})[k]); if (v.addons[k] && !inc.includes(k) && k !== 'presentation' && x > 0) out[k] = x; });
+        // Подарований add-on (v.free, 11.5) ніхто не оплачує — у поділ не йде (11.6 правило 7)
+        Object.keys(v.addons || {}).forEach((k) => { const x = Number((pl.addons || {})[k]); if (v.addons[k] && !inc.includes(k) && !(v.free || {})[k] && k !== 'presentation' && x > 0) out[k] = x; });
         if (v.presentation && Number((pl.addons || {}).presentation) > 0) out.presentation = Number(pl.addons.presentation);
       } else {
         srcCur = 'UAH';

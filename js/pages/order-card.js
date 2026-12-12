@@ -28,7 +28,13 @@
    (16, 14.6, Е3-25…Е3-27).
    Етап 3, крок 6: блок «Витрати» (14.6) — js/pages/finance-expenses.js.
    Етап 4, крок 1: біля клієнта — позначка «золотий» (11.3, рішення Е4-6).
-   Оновлено: 12.12.2026 · Етап 4, крок 1
+   Етап 4, крок 3: у «Гроші» — знижка зі складом від CRM, як порахована, знижка
+   вручну з поясненням і нагадування про бонус за ранній запис
+   (js/orders/form-discount.js → cardRows).
+   Етап 4, крок 3 (порція 2): поруч із «Передоплатою» — рядок «Проблемний
+   клієнт: за згодою обох — без передоплати (…; Назік погодився)» або «…за
+   передоплатою» (11.8, Е4-10; js/orders/problem-terms.js → cardRow).
+   Оновлено: 12.12.2026 · Етап 4, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -201,7 +207,8 @@ window.NG = window.NG || {};
     return [
       kv('Ціна', x.price != null ? h('span', { class: 'mono' }, U.money(x.price, cur)) : null, 'ще не вказано'),
       part ? null : calcRows(o),
-      x.discount ? kv('Знижка', h('span', null, h('span', { class: 'mono' }, '−' + U.money(x.discount, cur)), x.discountFor ? h('span', { class: 'muted' }, ' · ' + x.discountFor) : null)) : null,
+      x.discount ? kv('Знижка', h('span', { class: 'disc-row' }, h('span', { class: 'mono' }, '−' + U.money(x.discount, cur)), x.discountFor ? h('span', { class: 'muted' }, ' · ' + x.discountFor) : null)) : null,
+      part ? null : NG.orderDiscount.cardRows(o, kv),
       kv('До сплати', pay != null ? h('strong', { class: 'mono topay-val' }, U.money(pay, cur)) : null),
       NG.splitUi.rows(o, part, kv),
       part ? null : NG.splitUi.manual(o, kv),
@@ -212,6 +219,7 @@ window.NG = window.NG || {};
         hintEl(payHint(o, null, st, part)),
         h('div', { class: 'pay-actions' }, payBtn, part ? null : NG.orderRefund.refundButton(o)))),
       NG.orderPay.rows(o, part || '', kv),
+      part ? null : NG.problemTerms.cardRow(o, kv),
       part ? null : NG.orderPay.prepayRow(o, kv),
       part ? null : NG.orderRefund.refundRows(o, kv)
     ];
@@ -243,10 +251,13 @@ window.NG = window.NG || {};
       h('div', { class: 'kv-list' },
         kv('Ціна разом', pr.price != null ? h('span', { class: 'mono' }, U.money(pr.price, cur)) : null, 'ще не вказано'),
         calcRows(o),
+        pr.discount ? kv('Знижка разом', h('span', { class: 'disc-row' }, h('span', { class: 'mono' }, '−' + U.money(pr.discount, cur)), o.parts && o.parts.theory && o.parts.theory.discountFor ? h('span', { class: 'muted' }, ' · ' + o.parts.theory.discountFor) : null)) : null,
+        NG.orderDiscount.cardRows(o, kv),
         kv('До сплати разом', pay != null ? h('strong', { class: 'mono topay-val' }, U.money(pay, cur)) : null),
         kv('Оплачено разом', paid.USD || paid.UAH ? [paid.USD ? U.money(paid.USD, 'USD') : '', paid.UAH ? U.money(paid.UAH, 'UAH') : ''].filter(Boolean).join(' · ') : null, 'ще нічого'),
         kv('Статус оплати', h('span', { class: 'order-pay order-pay-' + st }, O().label(O().PAY, st))),
         NG.splitUi.manual(o, kv),
+        NG.problemTerms.cardRow(o, kv),
         NG.orderPay.prepayRow(o, kv),
         NG.orderRefund.refundRows(o, kv),
         loose.length ? NG.orderPay.rows(o, '', kv) : null,
