@@ -27,7 +27,8 @@
    скасування з оплатою за зроблене — js/pages/order-pay.js і order-refund.js
    (16, 14.6, Е3-25…Е3-27).
    Етап 3, крок 6: блок «Витрати» (14.6) — js/pages/finance-expenses.js.
-   Оновлено: 08.12.2026 · Етап 3, крок 6
+   Етап 4, крок 1: біля клієнта — позначка «золотий» (11.3, рішення Е4-6).
+   Оновлено: 12.12.2026 · Етап 4, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -319,7 +320,8 @@ window.NG = window.NG || {};
           h('div', { class: 'client-head-sub' }, c && !c.deletedAt ? h('a', { href: '#/clients/' + c.id, class: 'client-link' }, C().fullName(c)) : 'Клієнт не знайдений',
             h('span', { class: 'muted' }, ' · ' + O().kindLabel(o.kind).toLowerCase() + ' · записано ' + U.dateShort(o.recordDate))),
           h('div', { class: 'client-head-tags' }, UI().statusChip(o), UI().hotChips(hot),
-            c && c.personal ? h('span', { class: 'tag-personal' }, 'особистий клієнт Марка') : null)),
+            c && c.personal ? h('span', { class: 'tag-personal' }, 'особистий клієнт Марка') : null,
+            c && !c.personal && !c.deletedAt ? NG.ratingUi.goldMark(c.id) : null)),
         h('div', { class: 'client-head-actions' },
           statusBtn,
           NG.ui.button({ label: 'Редагувати', icon: 'pencil', onClick: () => NG.orderForm.open(NG.store.get('orders', id)) }),

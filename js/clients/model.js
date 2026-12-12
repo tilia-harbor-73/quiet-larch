@@ -14,7 +14,9 @@
      broughtBy — marko | nazik | client | self; referrerId — хто порекомендував (П13)
      personal — «особистий клієнт Марка» (1.9)
      experience — попередній досвід; tags — ручні мітки
-     problem — { reason, by, at } або null (9.4, поки лише вручну)
+     problem — { reason, by, at, kind, auto } або null (9.4; з етапу 4 CRM ставить
+       і сама — за рейтингом, js/rating/auto.js; by: 'auto')
+     ratingEvents — ручні події рейтингу (етап 4, js/rating/model.js)
      history — історія змін (1.5), createdAt / updatedAt / deletedAt — службові
 
    Статуси рахуються за замовленнями (повний опис полів — js/orders/model.js):
@@ -26,7 +28,9 @@
    Етап 2, крок 3: день переходу на наступний курс — з Налаштувань →
    «Нагадування» (ТЗ 7.2, рішення Е2-12; за замовчуванням 1 вересня):
    courseYearNow() — навчальний рік курсу з урахуванням цього дня.
-   Оновлено: 05.12.2026 · Етап 2, крок 3
+   Етап 4, крок 1: фільтр «рівень рейтингу» (9.7, 11.3) — level у фільтрі;
+   рівень клієнта (s.level) рахує js/rating/model.js, список кладе його в s.
+   Оновлено: 12.12.2026 · Етап 4, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -217,12 +221,12 @@ window.NG = window.NG || {};
   // ---------- Фільтри (9.7) ----------
   const EMPTY_FILTER = {
     soon: false, orderScale: [], activity: [], problem: '', countFrom: '', countTo: '', lastFrom: '', lastTo: '',
-    course: [], group: [], specialty: [], broughtBy: [], kind: '', tags: []
+    course: [], group: [], specialty: [], broughtBy: [], kind: '', tags: [], level: []
   };
 
   function activeCount(f) {
     let n = 0;
-    ['orderScale', 'activity', 'course', 'group', 'specialty', 'broughtBy', 'tags'].forEach((k) => { if (f[k] && f[k].length) n++; });
+    ['orderScale', 'activity', 'course', 'group', 'specialty', 'broughtBy', 'tags', 'level'].forEach((k) => { if (f[k] && f[k].length) n++; });
     ['problem', 'kind'].forEach((k) => { if (f[k]) n++; });
     if (f.countFrom !== '' || f.countTo !== '') n++;
     if (f.lastFrom || f.lastTo) n++;
@@ -247,6 +251,8 @@ window.NG = window.NG || {};
     if (f.kind === 'course' && !s.kinds.course) return false;
     if (f.kind === 'science' && !s.kinds.science) return false;
     if (f.tags.length && !(c.tags || []).some((t) => f.tags.includes(t))) return false;
+    // Рівень рейтингу (9.7, 11.3): s.level кладе список (js/rating/model.js); особисті клієнти Марка — без рівня
+    if (f.level && f.level.length && !f.level.includes(s.level || '')) return false;
     return true;
   }
 

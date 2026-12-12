@@ -12,7 +12,9 @@
    Етап 2, крок 3: посилання зі щорічного нагадування (#/orders?remind=…&due=…)
    відкриває «Не відбулись» лише з тими, хто питав про цю роботу з цією
    «Здача до» і ще не записався (рішення Е2-13), з плашкою «Показати всі».
-   Оновлено: 05.12.2026 · Етап 2, крок 3
+   Етап 4, крок 1: біля золотого клієнта — позначка «золотий» (11.3: у сесію
+   його роботу берете першою; рішення Е4-6).
+   Оновлено: 12.12.2026 · Етап 4, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -68,7 +70,8 @@ window.NG = window.NG || {};
     const main = op.inClient
       ? [h('span', { class: 'order-client' }, NG.work.workLabel(o)),
         h('span', { class: 'order-sub' }, [o.topic ? '«' + o.topic + '»' : '', 'записано ' + U.dateShort(o.recordDate)].filter(Boolean).join(' · '))]
-      : [h('span', { class: 'order-client' }, O().clientName(o), c && c.personal ? h('span', { class: 'tag-personal', title: 'Особистий клієнт Марка' }, 'особистий') : null),
+      : [h('span', { class: 'order-client' }, O().clientName(o), c && c.personal ? h('span', { class: 'tag-personal', title: 'Особистий клієнт Марка' }, 'особистий') : null,
+          c && !c.personal ? NG.ratingUi.goldMark(c.id, op.rx) : null),
         h('span', { class: 'order-sub' }, NG.work.workLabel(o) + ' · записано ' + U.dateShort(o.recordDate))];
     const dl = nextDeadlineText(o);
     return h('a', {
@@ -100,7 +103,14 @@ window.NG = window.NG || {};
     if (!list.length) return null;
     return h('section', { class: 'order-group' },
       h('h2', { class: 'order-group-title' }, title, h('span', { class: 'order-group-count mono' }, String(list.length)), note ? h('span', { class: 'csec-note' }, note) : null),
-      h('div', { class: 'order-list', role: 'list' }, list.map((o) => row(o, { now }))));
+      h('div', { class: 'order-list', role: 'list' }, list.map((o) => row(o, { now, rx: rxOf() }))));
+  }
+  /** Контекст рейтингу на одне малювання списку (позначка «золотий», Е4-6). */
+  let rxMemo = null;
+  function rxOf() {
+    if (!NG.rating || !NG.rating.ready()) return null;
+    if (!rxMemo || rxMemo.at !== Math.floor(Date.now() / 300)) rxMemo = { at: Math.floor(Date.now() / 300), x: NG.rating.context() };
+    return rxMemo.x;
   }
 
   function renderList(container, route) {
@@ -172,7 +182,7 @@ window.NG = window.NG || {};
         return;
       }
       const sorted = list.slice().sort(tab === 'failed' ? O().byRecordDesc : O().byStatusAtDesc);
-      NG.ui.mount(listEl, banner, h('div', { class: 'order-list', role: 'list' }, sorted.map((o) => row(o, { now }))));
+      NG.ui.mount(listEl, banner, h('div', { class: 'order-list', role: 'list' }, sorted.map((o) => row(o, { now, rx: rxOf() }))));
     }
 
     const head = h('header', { class: 'page-head page-head-row' },

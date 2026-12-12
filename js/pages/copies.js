@@ -7,7 +7,10 @@
    Етап 3, крок 1: «Стартовий вміст» (ТЗ 25, зміна П9) — що вже завантажено
    й кнопка «Завантажити стартовий вміст» (js/price/start.js); у копії тепер
    і налаштування (прайс, націнки, поділ, каса, передоплата, дати нагадувань).
-   Оновлено: 06.12.2026 · Етап 3, крок 1
+   Етап 4, крок 1: стартовий вміст етапу 4 — рейтинг і бонуси (зміна П9 від
+   12.12.2026, файл «startovyi-vmist-etap-4.json»); кнопка виділена, поки
+   бракує чогось із обох файлів.
+   Оновлено: 12.12.2026 · Етап 4, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -150,10 +153,10 @@ window.NG = window.NG || {};
       NG.icon(x.at ? 'check' : 'info', { size: 'sm' }),
       h('span', null, h('strong', null, x.title), ' — ', !loaded ? '…' : x.at ? `є з ${U.dateShort(U.kyivDay(x.at))}` + (x.by ? ` · ${person(x.by)}` : '') : 'ще немає'))));
     return row('Стартовий вміст',
-      `Прайс, націнки, поділ доходу, каса й передоплата — з файлу «${NG.startContent.FILE}» у папці NewGen-CRM → startovyi-vmist на комп’ютері (на сайті його немає). CRM показує, що додасть, і додає лише те, чого ще немає; те, що вже є, не змінює.`,
+      `Прайс, націнки, поділ доходу, каса й передоплата — з файлу «${NG.startContent.FILE}», рейтинг і бонуси — з файлу «${NG.startContent.FILE4}»; обидва — у папці NewGen-CRM → startovyi-vmist на комп’ютері (на сайті їх немає). CRM показує, що додасть, і додає лише те, чого ще немає; те, що вже є, не змінює.`,
       h('div', { class: 'copy-block' }, list,
-        h('div', { class: 'copy-actions' }, NG.ui.button({ label: 'Завантажити стартовий вміст', icon: 'fileUp', size: 'sm', variant: NG.price.complete() ? null : 'primary', className: 'btn-start-content', onClick: () => NG.startContent.run() })),
-        h('p', { class: 'copy-hint muted' }, 'Ціни потім змінюються в Налаштуваннях → «Прайс», з історією змін.')), 'start');
+        h('div', { class: 'copy-actions' }, NG.ui.button({ label: 'Завантажити стартовий вміст', icon: 'fileUp', size: 'sm', variant: NG.startContent.complete() ? null : 'primary', className: 'btn-start-content', onClick: () => NG.startContent.run() })),
+        h('p', { class: 'copy-hint muted' }, 'Ціни потім змінюються в Налаштуваннях → «Прайс», числа рейтингу й бонусів — у Налаштуваннях → «Рейтинг», з історією змін.')), 'start');
   }
 
   /** Вміст вкладки (settings.js). Перемальовується сам — від змін копій, кошика й налаштувань. */

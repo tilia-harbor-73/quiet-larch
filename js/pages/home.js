@@ -31,7 +31,8 @@
      Кожен блок, крім цифр дня (рішення Е2-16), згортається стрілкою біля назви.
    • Щорічні нагадування на Головній (7.2) — задача від CRM у «Задачах на
      сьогодні» в день нагадування (рішення Е2-6).
-   Оновлено: 10.12.2026 · Етап 3, крок 7
+   Етап 4, крок 1: у «Тижні» біля клієнта — позначка «золотий» (11.3, Е4-6).
+   Оновлено: 12.12.2026 · Етап 4, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -168,6 +169,12 @@ window.NG = window.NG || {};
     return { text: parts.filter(Boolean).join(' · '), hot: e.hot === 'soon' };
   }
   function who(e) { return (e.who || []).map((p) => NG.ui.avatar(p, { size: 'sm' })); }
+  /** «золотий» біля клієнта замовлення (11.3, Е4-6: у сесію його роботу берете першою). */
+  function gold(e) {
+    if (!e.orderId || e.personal) return null;
+    const o = NG.store.get('orders', e.orderId);
+    return o ? NG.ratingUi.goldMark(o.clientId) : null;
+  }
   /** Картка дня (комп’ютер): як у Календарі — смужка кольором виконавця, «горить». */
   function card(e, today) {
     const n = noteOf(e, today);
@@ -178,7 +185,7 @@ window.NG = window.NG || {};
     },
     h('span', { class: 'cal-card-main' },
       h('span', { class: 'cal-card-title' }, h('span', { class: 'cal-card-title-t' }, e.title)),
-      h('span', { class: 'cal-card-sub' }, sub)),
+      h('span', { class: 'cal-card-sub' }, sub, gold(e))),
     h('span', { class: 'cal-card-foot' },
       h('span', { class: 'cal-card-note' + (n.hot ? ' is-hot' : '') }, n.text || null),
       h('span', { class: 'cal-card-who' }, who(e))));
@@ -191,7 +198,7 @@ window.NG = window.NG || {};
     return h('a', { class: 'hw-line cal-t-' + e.type + (e.hot ? ' is-hot' : ''), href: e.href, style: { '--pc': colorOf(e) }, dataset: { ev: e.id } },
       h('span', { class: 'hw-line-main' },
         h('span', { class: 'hw-line-title' }, e.title + part),
-        h('span', { class: 'hw-line-sub' }, ' · ' + (e.type === 'stage' ? `${e.sub}, ${e.note}` : e.sub))),
+        h('span', { class: 'hw-line-sub' }, ' · ' + (e.type === 'stage' ? `${e.sub}, ${e.note}` : e.sub)), gold(e)),
       h('span', { class: 'hw-line-day mono' }, day),
       h('span', { class: 'hw-line-who' }, who(e)));
   }

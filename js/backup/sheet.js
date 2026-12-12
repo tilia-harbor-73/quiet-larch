@@ -21,7 +21,12 @@
    обмін валют, рух каси (частки каси з оплат, витрати каси, повернення через
    помилку виконавця, стартова каса), а внизу — каса, резерв, чорний день і
    ліміт на момент копії; у «Фінансах» — закриття й обмін.
-   Оновлено: 10.12.2026 · Етап 3, крок 7
+   Етап 4, крок 1: вкладка «Рейтинг» (24.2, 10) — журнал рейтингу кожного
+   клієнта (старт і події: дата, зміна, рейтинг після, що сталося, замовлення,
+   хто поставив вручну, скасовано) з рейтингом і рівнем на момент копії;
+   у «Клієнтах» — рейтинг і рівень. Рейтинг рахується з даних самої копії
+   (js/rating/model.js).
+   Оновлено: 12.12.2026 · Етап 4, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -82,8 +87,9 @@ window.NG = window.NG || {};
     ];
   }
 
-  function clientCols(ordersByClient, clients, today) {
+  function clientCols(ordersByClient, clients, today, RX) {
     const stats = (c) => C().stats(c, ordersByClient.get(c.id) || [], today);
+    const rt = (c) => (RX && RX.rating && RX.rating.base ? NG.rating.of(c, RX) : null);
     const brought = (c) => {
       if (c.broughtBy !== 'client') return C().label(C().BROUGHT, c.broughtBy);
       const r = c.referrerId ? clients.get(c.referrerId) : null;
@@ -103,6 +109,8 @@ window.NG = window.NG || {};
       ['Особистий клієнт Марка', (c) => yesNo(c.personal)],
       ['Статус', (c) => { const s = stats(c); return `${C().label(C().ORDER_SCALE, s.orderScale)} · ${C().label(C().ACTIVITY, s.activity)}`; }],
       ['«Проблемний»', (c) => (c.problem ? c.problem.reason || 'так' : '')],
+      ['Рейтинг, %', (c) => { const r = rt(c); return r ? r.value : (c.personal ? 'не діє' : ''); }],
+      ['Рівень рейтингу', (c) => { const r = rt(c); return r ? NG.rating.levelLabel(r.level) : ''; }],
       ['Замовлень', (c) => stats(c).count],
       ['Оплачено разом', (c) => moneyText(stats(c).paid)],
       ['Мітки', (c) => (c.tags || []).join(', ')],
@@ -247,6 +255,36 @@ window.NG = window.NG || {};
     ['Чорний день', (r) => num(r.blackDay)], ['Резерв', (r) => num(r.reserve)], ['Курс НБУ', (r) => num(r.rate)], ['Примітка', (r) => r.note || '']
   ];
 
+  // ---------- Рейтинг (10, 24.2) ----------
+  function ratingRows(dump, clientsArr, orders) {
+    const R = NG.rating;
+    const X = R.contextOf(dump.data, dump.day || U.today());
+    if (!X.rating || !X.rating.base) return [{ what: 'Рейтинг ще не завантажено (стартовий вміст етапу 4).' }];
+    const rows = [];
+    clientsArr.filter((c) => !c.deletedAt).forEach((c) => {
+      const name = C().fullName(c);
+      if (c.personal) { rows.push({ name, what: 'рейтинг і бонуси не діють — особистий клієнт Марка' }); return; }
+      const r = R.of(c, X);
+      if (!r) return;
+      const base = { name, now: r.value, level: R.levelLabel(r.level), problem: c.problem ? c.problem.reason || 'так' : '' };
+      rows.push(Object.assign({}, base, { date: U.kyivDay(c.createdAt), delta: r.start, after: r.start, what: 'старт' }));
+      r.events.forEach((e) => {
+        const o = e.orderId ? orders.get(e.orderId) : null;
+        rows.push(Object.assign({}, base, {
+          date: e.date, delta: e.cancelled ? 0 : e.applied, after: e.after, what: R.text(e, X) + (e.clamped ? ` (${R.deltaText(e)})` : ''),
+          order: o ? W().workLabel(o) + ' · записано ' + U.dateShort(o.recordDate) : '', who: e.manual ? person(e.by) : 'CRM',
+          cancelled: e.cancelled ? `так: ${e.cancelled.reason || ''}` + (e.cancelled.by ? ` (${person(e.cancelled.by)})` : '') : ''
+        }));
+      });
+    });
+    return rows;
+  }
+  const ratingCols = [
+    ['Клієнт', (r) => r.name || ''], ['Рейтинг зараз, %', (r) => num(r.now)], ['Рівень', (r) => r.level || ''], ['«Проблемний»', (r) => r.problem || ''],
+    ['Дата', (r) => U.dateShort(r.date || '')], ['Зміна, %', (r) => num(r.delta)], ['Після, %', (r) => num(r.after)], ['Що сталося', (r) => r.what || ''],
+    ['Замовлення', (r) => r.order || ''], ['Хто', (r) => r.who || ''], ['Скасовано', (r) => r.cancelled || '']
+  ];
+
   // ---------- Витрати (17, 24.2) ----------
   function expenseCols(clients, orders) {
     const ord = (e) => (e.orderId ? orders.get(e.orderId) : null);
@@ -293,12 +331,13 @@ window.NG = window.NG || {};
       properties: { title, timeZone: 'Europe/Kiev' },
       sheets: [
         tab('Замовлення', orderCols(clients), orders),
-        tab('Клієнти', clientCols(byClient, clients, dump.day || U.today()), clientsArr),
+        tab('Клієнти', clientCols(byClient, clients, dump.day || U.today(), NG.rating.contextOf(dump.data, dump.day || U.today())), clientsArr),
         tab('Задачі', taskCols(clients, new Map(orders.map((o) => [o.id, o]))), tasks),
         tab('Фінанси', financeCols, financeRows(dump, clients, new Map(orders.map((o) => [o.id, o])))),
         tab('Витрати', expenseCols(clients, new Map(orders.map((o) => [o.id, o]))),
           NG.expenses.all(dump.data.expenses || []).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))),
-        tab('Каса', kasaCols, kasaRows(dump, clients, new Map(orders.map((o) => [o.id, o]))))
+        tab('Каса', kasaCols, kasaRows(dump, clients, new Map(orders.map((o) => [o.id, o])))),
+        tab('Рейтинг', ratingCols, ratingRows(dump, clientsArr, new Map(orders.map((o) => [o.id, o]))))
       ]
     };
   }

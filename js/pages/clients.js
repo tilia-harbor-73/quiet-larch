@@ -7,7 +7,9 @@
    Етап 2, крок 3: посилання #/clients?soon=1 (зі щорічного нагадування
    25 серпня) вмикає лише «Кому скоро курсова»; дата переходу курсу — з
    Налаштувань → «Нагадування» (рішення Е2-12).
-   Оновлено: 05.12.2026 · Етап 2, крок 3
+   Етап 4, крок 1: фільтр «Рівень рейтингу» (9.7, 11.3) і біля статусів —
+   рівень «золотий» / «надійний» (js/pages/client-rating.js).
+   Оновлено: 12.12.2026 · Етап 4, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -66,12 +68,18 @@ window.NG = window.NG || {};
       h('span', { class: 'client-main' },
         h('span', { class: 'client-name' }, C().fullName(c), c.personal ? h('span', { class: 'tag-personal', title: 'Особистий клієнт Марка' }, 'особистий') : null),
         h('span', { class: 'client-sub' }, subLine(c) || 'курс і група не вказані')),
-      h('span', { class: 'client-status' }, statusLine(s)),
+      h('span', { class: 'client-status' }, statusLine(s), NG.ratingUi.statusLevel(s.level)),
       h('span', { class: 'client-meta' },
         h('span', { class: 'mono' }, U.dateShort(s.lastContact)),
         h('span', { class: 'client-meta-sub' }, `${s.count} ${U.plural(s.count, ['замовлення', 'замовлення', 'замовлень'])}`)),
       h('span', { class: 'client-by' }, broughtShort(c)));
   }
+
+  // ---------- Рівень рейтингу (11.3) ----------
+  /** Контекст розрахунку рейтингу на одне малювання; null — рейтинг ще не завантажено. */
+  const ratingCtx = () => (NG.rating && NG.rating.ready() ? NG.rating.context() : null);
+  /** Рівень клієнта в s (для фільтра й позначки). */
+  function withLevel(c, s, X) { s.level = X ? NG.rating.level(c, X) : ''; return s; }
 
   // ---------- Фільтри ----------
   function toggles(options, selected, onChange) {
@@ -101,8 +109,9 @@ window.NG = window.NG || {};
     const today = U.today();
     const countBtn = NG.ui.button({ label: 'Показати', variant: 'primary', onClick: () => { m.close(); onApply(f); } });
     const idx = C().ordersIndex();
+    const X = ratingCtx();
     function recount() {
-      const n = all.filter((c) => { const o = idx.get(c.id) || []; return C().passes(c, C().stats(c, o, today), f, o, today); }).length;
+      const n = all.filter((c) => { const o = idx.get(c.id) || []; return C().passes(c, withLevel(c, C().stats(c, o, today), X), f, o, today); }).length;
       countBtn.querySelector('span').textContent = `Показати ${n}`;
     }
     const set = (k) => (v) => { f[k] = v; recount(); };
@@ -132,7 +141,8 @@ window.NG = window.NG || {};
       filterGroup('Хто привів', toggles(C().BROUGHT, f.broughtBy, set('broughtBy'))),
       filterGroup('Що замовляє', NG.form.segmented({ value: f.kind, options: [{ id: '', label: 'Усе' }, { id: 'course', label: 'Курсові й дипломи' }, { id: 'science', label: 'Наукові' }], onChange: set('kind') })),
       tags.length ? filterGroup('Ручні мітки', toggles(opts(tags), f.tags, set('tags'))) : null,
-      filterGroup('Рівень рейтингу', h('div', { class: 'muted' }, 'З’явиться на етапі 4 разом із рейтингом класності.')));
+      filterGroup('Рівень рейтингу', X ? toggles(NG.rating.LEVELS, f.level || [], set('level')) : h('div', { class: 'muted' }, 'З’явиться, коли в CRM завантажать стартовий вміст етапу 4 (Налаштування → Копії).'),
+        X ? 'Особисті клієнти Марка — без рейтингу.' : null));
     const m = NG.ui.modal({
       title: 'Фільтри', className: 'modal-form modal-filters', body,
       footer: [NG.ui.button({ label: 'Скинути', onClick: () => { m.close(); onApply(Object.assign({}, C().EMPTY_FILTER, { soon: f.soon })); } }), countBtn]
@@ -156,6 +166,7 @@ window.NG = window.NG || {};
     many('broughtBy', C().BROUGHT, 'Привів');
     if (f.kind) out.push({ key: 'kind', text: f.kind === 'course' ? 'Замовляє курсові й дипломи' : 'Замовляє наукові' });
     many('tags', null, 'Мітки');
+    if (f.level && f.level.length) many('level', NG.rating.LEVELS, 'Рівень');
     return out;
   }
 
@@ -243,10 +254,11 @@ window.NG = window.NG || {};
       }
       const rows = [];
       const idx = C().ordersIndex();
+      const X = ratingCtx();
       all.forEach((c) => {
         const orders = idx.get(c.id) || [];
         if (!C().matches(c, view.q, orders)) return;
-        const s = C().stats(c, orders, today);
+        const s = withLevel(c, C().stats(c, orders, today), X);
         if (!C().passes(c, s, view.f, orders, today)) return;
         rows.push({ c, s });
       });
@@ -284,9 +296,10 @@ window.NG = window.NG || {};
 
     const offC = NG.store.on('clients', draw);
     const offO = NG.store.on('orders', draw);
+    const offS = NG.store.on('settings', draw);
     const onDay = () => draw();
     document.addEventListener('ng:daychange', onDay);
-    return () => { offC(); offO(); document.removeEventListener('ng:daychange', onDay); };
+    return () => { offC(); offO(); offS(); document.removeEventListener('ng:daychange', onDay); };
   }
 
   function render(container, route) {

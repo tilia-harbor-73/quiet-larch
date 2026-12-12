@@ -14,7 +14,14 @@
    попередню роботу» (для передоплати 16.9, рішення Е3-13): у вікні «Позначити»
    (необов’язково) і в блоці «Чому проблемний»; для особистих клієнтів Марка —
    ні (1.9).
-   Оновлено: 08.12.2026 · Етап 3, крок 5
+   Етап 4, крок 1: блок «Рейтинг класності» (9.2, 10, 11.3 — js/pages/
+   client-rating.js) замість заглушки; у «Чому проблемний» — події з журналу
+   рейтингу (9.4); «проблемний», який поставила CRM (за рейтингом чи −40% за
+   неоплату, js/rating/auto.js), — «CRM»; «Зняти «проблемний»» піднімає
+   рейтинг до 30%, якщо був нижчим (9.4: запис у журналі рейтингу); біля
+   статусів — рівень «золотий» / «надійний» (11.3); в історії — ручні події
+   рейтингу та їх скасування (Е4-18).
+   Оновлено: 12.12.2026 · Етап 4, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -37,6 +44,9 @@ window.NG = window.NG || {};
     'problem-set': (e) => 'позначив «проблемний»' + (e.kind ? ` (${kindLabel(e.kind)})` : ''),
     'problem-kind': () => 'обрав, чому «проблемний» (для передоплати, 16.9)',
     'problem-unset': () => 'зняв «проблемний»',
+    'problem-auto': (e) => 'позначила «проблемний»' + (e.kind ? ` (${kindLabel(e.kind)})` : ''),
+    'rating-add': (e) => `додав подію рейтингу: ${e.label || e.event} (${NG.rating.MINUS}${U.num(Math.abs(e.delta || 0))}%)`,
+    'rating-cancel': (e) => `скасував подію рейтингу: ${e.label || e.event}`,
     'course-auto': (e) => `перевів на наступний курс · ${onDay(e)}, ${e.year}`,
     'course-skip': (e) => `не перевів: стояла галочка «Не переводити» · ${onDay(e)}, ${e.year}`,
     'course-ask': (e) => `після 4 курсу — питання: магістратура чи випустився · ${e.year}`,
@@ -121,11 +131,16 @@ window.NG = window.NG || {};
   async function unsetProblem(c) {
     const reason = await askReason({
       title: 'Зняти «проблемний»?', confirm: 'Зняти',
-      text: 'Причина потрапить в історію змін. З етапу 4 рейтинг клієнта при цьому підніметься до 30%, якщо був нижчим (9.4).'
+      text: c.personal ? 'Причина потрапить в історію змін.'
+        : `Причина потрапить в історію змін і в журнал рейтингу. Рейтинг клієнта підніметься до ${liftTo()}%, якщо був нижчим (9.4), тож CRM не поставить позначку знову.`
     });
     if (!reason) return;
-    NG.store.update('clients', c.id, { problem: null }, NG.store.entry('problem-unset', null, { reason }));
+    const fresh = NG.store.get('clients', c.id) || c;
+    NG.store.update('clients', c.id, Object.assign({ problem: null }, NG.ratingUi.liftChanges(fresh, reason)), NG.store.entry('problem-unset', null, { reason }));
   }
+
+  /** До скількох відсотків піднімається рейтинг, коли «проблемний» знімають вручну (межа рівня «звичайний»). */
+  const liftTo = () => { const lv = NG.rating.ready() ? NG.rating.levels() : null; return lv && lv.normal != null ? U.num(lv.normal) : '30'; };
 
   function problemBlock(c) {
     const p = c.problem;
@@ -135,7 +150,7 @@ window.NG = window.NG || {};
       kv('Причина', p.reason),
       kv('Поставив', personLine(p.by, p.at)),
       kind ? (() => { const r = kv('Для передоплати', h('div', null, kind, h('div', { class: 'field-hint' }, p.kind ? 'Передоплату CRM рахує за таблицею 16.9.' : 'Обери — від цього залежить розмір передоплати (16.9).'))); r.classList.add('kv-stack'); return r; })() : null,
-      kv('Події з журналу рейтингу', null, 'З’являться на етапі 4 разом із рейтингом класності.'),
+      c.personal ? null : (() => { const r = kv('Події з журналу рейтингу', NG.ratingUi.problemEvents(c)); r.classList.add('kv-stack'); return r; })(),
       h('div', { class: 'problem-actions' }, NG.ui.button({ label: 'Зняти «проблемний»', size: 'sm', onClick: () => unsetProblem(c) })));
   }
 
@@ -208,6 +223,7 @@ window.NG = window.NG || {};
       }
       document.title = C().fullName(c) + ' · NewGen';
       const s = C().stats(c);
+      const lvl = NG.rating.ready() ? NG.rating.level(c) : '';
       const problemBtn = h('button', {
         type: 'button', class: 'chip-hot chip-sm chip-btn', 'aria-expanded': problemOpen ? 'true' : 'false', 'aria-controls': 'problem',
         title: 'Чому проблемний', onClick: () => { problemOpen = !problemOpen; draw(); }
@@ -218,7 +234,7 @@ window.NG = window.NG || {};
         h('div', { class: 'client-head-main' },
           h('h1', { class: 'page-title client-title' }, C().fullName(c)),
           h('div', { class: 'client-head-sub' }, UI().subLine(c) || 'курс і група не вказані'),
-          h('div', { class: 'client-head-tags' }, UI().statusLine(s, { problemButton: problemBtn }),
+          h('div', { class: 'client-head-tags' }, UI().statusLine(s, { problemButton: problemBtn }), NG.ratingUi.statusLevel(lvl),
             c.personal ? h('span', { class: 'tag-personal' }, 'особистий клієнт Марка') : null,
             (c.tags || []).map((t) => h('span', { class: 'tag tag-plain' }, t)))),
         h('div', { class: 'client-head-actions' },
@@ -244,7 +260,7 @@ window.NG = window.NG || {};
           h('div', { class: 'client-col-side' },
             contacts(c), study(c), origin(c),
             section('Попередній досвід', h('p', { class: 'prewrap' + (c.experience ? '' : ' muted') }, c.experience || '—')),
-            section('Рейтинг класності й бонуси', h('p', { class: 'muted' }, 'З’являться на етапі 4.')),
+            NG.ratingUi.block(c),
             created ? h('div', { class: 'client-created' }, 'Картку створив ', personLine(created.by, created.at)) : null)));
     }
 
@@ -252,7 +268,8 @@ window.NG = window.NG || {};
     const off = NG.store.on('clients', draw);
     const offO = NG.store.on('orders', draw);
     const offT = NG.store.on('tasks', draw);
-    return () => { off(); offO(); offT(); };
+    const offS = NG.store.on('settings', draw);
+    return () => { off(); offO(); offT(); offS(); };
   }
 
   NG.clientCard = { render };

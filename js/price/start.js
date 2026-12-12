@@ -13,8 +13,11 @@
    завантажити ще раз — нічого не зламається.
    Формат файлу: { app: 'newgen-crm', kind: 'start-content', stage, version,
    settings: { price, markups, … } }.
+   Етап 4, крок 1 (зміна П9 від 12.12.2026): ще один файл — «startovyi-vmist-
+   etap-4.json»: рейтинг класності (settings/rating) і бонуси (settings/bonus) —
+   опис у js/rating/model.js; та сама кнопка, те саме вікно «що додасть».
    Етап 3, крок 1 (новий файл).
-   Оновлено: 06.12.2026 · Етап 3, крок 1
+   Оновлено: 12.12.2026 · Етап 4, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -25,6 +28,9 @@ window.NG = window.NG || {};
   const U = NG.utils;
   const P = () => NG.price;
   const FILE = 'startovyi-vmist-etap-3.json';
+  const FILE4 = 'startovyi-vmist-etap-4.json';
+  /** Усі розділи стартового вмісту: етап 3 (прайс…) і етап 4 (рейтинг, бонуси). */
+  const ALL = () => P().DOCS.concat(NG.rating.DOCS);
   const MAX_BYTES = 2 * 1024 * 1024;
   let busy = false;
 
@@ -33,6 +39,7 @@ window.NG = window.NG || {};
   const MD = 'md';
   const MD0 = 'md?';
   const STR = 'str';
+  const LIST = 'list';
   const map = (ids, v) => Object.fromEntries(ids.map((i) => [i, v]));
   function shapes() {
     const LV = NG.work.LEVELS.map((x) => x.id);
@@ -56,7 +63,24 @@ window.NG = window.NG || {};
         personal: pair, addons: { did: NUM, other: NUM }, respondents: pair, paidEdits: { did: NUM }
       },
       cash: { reserveStart: NUM, reserveMonths: NUM, normal: { marko: NUM, nazik: NUM, blackDay: NUM }, economy: { marko: NUM, nazik: NUM, blackDay: NUM } },
-      prepay: { science: { delays: NUM, unpaid: NUM }, course23: { delays: NUM, unpaid: NUM }, thesis: { delays: NUM, unpaid: NUM }, roundTo: NUM }
+      prepay: { science: { delays: NUM, unpaid: NUM }, course23: { delays: NUM, unpaid: NUM }, thesis: { delays: NUM, unpaid: NUM }, roundTo: NUM },
+      // Етап 4 (js/rating/model.js)
+      rating: {
+        base: {
+          start: NUM,
+          events: map(['closedScience', 'closedCourse', 'closedThesis', 'paidOnTime', 'payDays', 'materialsOnTime', 'friendPaid', 'grade', 'debtPaid',
+            'payLate', 'payLateMax', 'unpaid', 'unpaidDays', 'materialsLate', 'cancelled', 'changedReq', 'conflict'], NUM),
+          levels: { gold: NUM, reliable: NUM, normal: NUM }
+        },
+        changes: LIST
+      },
+      bonus: {
+        base: {
+          discounts: { gold: NUM, ambassador: NUM, friend: NUM, early: NUM }, limit: NUM,
+          coupon: { addons: NUM, respondentsAs: NUM, sciencePct: NUM, scienceMonths: NUM, courseUntil: MD }, ambassadorFriends: NUM
+        },
+        changes: LIST
+      }
     };
   }
   // Відсотки, які разом мають давати 100
@@ -79,6 +103,7 @@ window.NG = window.NG || {};
     if (shape === MD) { if (!okMd(v)) errs.push(where); return; }
     if (shape === MD0) { if (v !== null && !okMd(v)) errs.push(where); return; }
     if (shape === STR) { if (!okStr(v)) errs.push(where); return; }
+    if (shape === LIST) { if (!Array.isArray(v)) errs.push(where); return; }
     if (shape === 'packages') {
       if (!Array.isArray(v) || !v.length || v.some((p) => !isObj(p) || !okStr(p.title) || !okStr(p.text) || !Array.isArray(p.items) ||
         p.items.some((it) => !isObj(it) || !okStr(it.head) || !okStr(it.text)))) errs.push(where);
@@ -87,7 +112,7 @@ window.NG = window.NG || {};
     if (!isObj(v)) { errs.push(where); return; }
     Object.keys(shape).forEach((k) => check(v[k], shape[k], path.concat(k), errs));
   }
-  const TITLE = (id) => P().DOC_TITLES[id] || id;
+  const TITLE = (id) => P().DOC_TITLES[id] || NG.rating.DOC_TITLES[id] || id;
 
   /** Текст файлу → { stage, version, settings } або помилка з поясненням. */
   function parse(text) {
@@ -106,6 +131,9 @@ window.NG = window.NG || {};
         if (isObj(o) && Object.values(o).reduce((s, x) => s + (Number(x) || 0), 0) !== 100) errs.push(`${id} → ${pth.split('.').join(' → ')} (разом не 100%)`);
       });
     });
+    // Рейтинг (Е4-15): межі рівнів — по зростанню, не більше 100%
+    const lv = f.settings.rating && f.settings.rating.base && f.settings.rating.base.levels;
+    if (lv && !(lv.normal < lv.reliable && lv.reliable < lv.gold && lv.gold <= 100)) errs.push('rating → base → levels (межі рівнів мають зростати й не перевищувати 100%)');
     if (errs.length) throw new Error('Файл пошкоджений: немає або неправильне значення ' + errs.slice(0, 3).map((x) => `«${x}»`).join(', ') + (errs.length > 3 ? ` і ще ${errs.length - 3}` : '') + '.');
     if (!Object.keys(f.settings).length) throw new Error('У файлі немає стартового вмісту.');
     return { stage: f.stage || '', version: String(f.version || ''), settings: f.settings };
@@ -115,7 +143,7 @@ window.NG = window.NG || {};
   const META = ['id', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'deletedAt', 'history', 'loaded'];
   /** [{ id, action: add | extend | same, keys }] — у порядку розділів етапу. */
   function plan(file) {
-    const order = P().DOCS.concat(Object.keys(file.settings).filter((id) => !P().DOCS.includes(id)));
+    const order = ALL().concat(Object.keys(file.settings).filter((id) => !ALL().includes(id)));
     return order.filter((id) => file.settings[id]).map((id) => {
       const cur = NG.store.get(P().COL, id);
       const data = file.settings[id];
@@ -138,6 +166,14 @@ window.NG = window.NG || {};
     if (id === 'split') return 'курсові й дипломи, наукові роботи, add-ons, залучення респондентів, платні правки, особисті клієнти Марка';
     if (id === 'cash') return `стартовий ліміт резерву ${U.money(d.reserveStart, 'UAH')}, звичайний і економний розподіл`;
     if (id === 'prepay') return 'передоплата для проблемних клієнтів: наукові, курсові 2–3 курсу, бакалаврські й магістерські';
+    if (id === 'rating') {
+      const b = d.base;
+      return `кожен клієнт стартує з ${U.num(b.start)}%; ${Object.keys(b.events).length} чисел подій рейтингу; рівні: золотий від ${U.num(b.levels.gold)}%, надійний від ${U.num(b.levels.reliable)}%, звичайний від ${U.num(b.levels.normal)}%`;
+    }
+    if (id === 'bonus') {
+      const b = d.base;
+      return `знижки (золотий ${U.num(b.discounts.gold)}%, амбасадор ${U.num(b.discounts.ambassador)}%, друг ${U.num(b.discounts.friend)}%, ранній запис ${U.num(b.discounts.early)}%), разом не більше ${U.num(b.limit)}%, купони і їхні строки, амбасадор — від ${U.num(b.ambassadorFriends)} друзів`;
+    }
     return '';
   }
 
@@ -211,7 +247,9 @@ window.NG = window.NG || {};
         title: 'Завантажити стартовий вміст?',
         text: head + ' CRM додасть лише те, чого ще немає; те, що вже є, не змінить.',
         body: h('div', { class: 'start-body' }, h('ul', { class: 'start-list' }, steps.map(planRow)),
-          h('p', { class: 'muted start-note' }, 'Потім ціни змінюються в Налаштуваннях → «Прайс», з історією змін.')),
+          h('p', { class: 'muted start-note' }, todo.some((a) => NG.rating.DOCS.includes(a.id))
+            ? 'Потім числа рейтингу й бонусів змінюються в Налаштуваннях → «Рейтинг», з історією змін.'
+            : 'Потім ціни змінюються в Налаштуваннях → «Прайс», з історією змін.')),
         confirmText: 'Додати', cancelText: 'Не зараз'
       });
       if (!ok) return false;
@@ -229,11 +267,14 @@ window.NG = window.NG || {};
 
   /** Що вже завантажено: [{ id, title, at, by }] (at — '' , якщо ще немає). */
   function status() {
-    return P().DOCS.map((id) => {
+    return ALL().map((id) => {
       const d = NG.store.get(P().COL, id);
       return { id, title: TITLE(id), at: d ? d.createdAt || '' : '', by: d ? d.createdBy || '' : '', file: d && d.loaded ? d.loaded.file : '' };
     });
   }
 
-  NG.startContent = { FILE, run, parse, plan, apply, status, summary, get busy() { return busy; } };
+  /** Чи завантажено все (етапи 3 і 4). */
+  const complete = () => ALL().every((id) => { const d = NG.store.get(P().COL, id); return !!d && !d.deletedAt; });
+
+  NG.startContent = { FILE, FILE4, run, parse, plan, apply, status, summary, complete, get busy() { return busy; } };
 })(window.NG);

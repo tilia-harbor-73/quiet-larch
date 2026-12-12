@@ -36,7 +36,10 @@
    js/pages/finance-kasa.js, Налаштування → «Каса» — js/pages/settings-cash.js) —
    у перевірці; сповіщення про закриття місяця й резерв — у js/alerts.js.
    Підключається останнім.
-   Оновлено: 10.12.2026 · Етап 3, крок 7
+   Етап 4, крок 1: рейтинг класності (js/rating/model.js, картка — js/pages/
+   client-rating.js, Налаштування → «Рейтинг») і «проблемний» за рейтингом —
+   CRM ставить сама, коли хтось відкриває CRM (js/rating/auto.js, 3.9).
+   Оновлено: 12.12.2026 · Етап 4, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -54,9 +57,9 @@ window.NG = window.NG || {};
   // має збігатися з номером у js/pwa.js, і всі частини CRM мають бути на місці.
   const PARTS = ['utils', 'icon', 'logo', 'ui', 'dict', 'fb', 'session', 'store', 'history', 'form', 'look', 'router',
     'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderPrice', 'orderSplit', 'orderWorkForm', 'orderHist', 'orderForm', 'waits', 'urgent',
-    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'split', 'startContent', 'rates', 'payments', 'wallets', 'expenses', 'kasa', 'receipts',
+    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'split', 'startContent', 'rates', 'payments', 'wallets', 'expenses', 'kasa', 'receipts', 'rating', 'ratingAuto',
     'notify', 'alerts', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
-    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderPay', 'orderRefund', 'orderCard', 'financeForms', 'expenseForm', 'expensesUi', 'kasaUi', 'financeUi', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings', 'cashSettings'];
+    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderPay', 'orderRefund', 'orderCard', 'financeForms', 'expenseForm', 'expensesUi', 'kasaUi', 'financeUi', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings', 'cashSettings', 'ratingSettings', 'ratingUi'];
   const RELOAD_KEY = 'ng.mixedReload';
 
   function mismatch() {
@@ -117,6 +120,7 @@ window.NG = window.NG || {};
     NG.backup.start();
     NG.receipts.start();
     NG.alerts.start();
+    NG.ratingAuto.start();
   }
 
   function render() {
