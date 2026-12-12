@@ -18,8 +18,8 @@
 'use strict';
 
 // ---- АВТОМАТИЧНИЙ БЛОК (instrumenty/make-sw.js) ----
-const VERSION = '2026.12.12-4';
-const BUILD = '882a1ee7357e';
+const VERSION = '2026.12.12-5';
+const BUILD = 'e047485a1ed5';
 const FILES = {
   'css/base.css': '04de3451001c99b7',
   'css/calendar.css': '7e58b7cabda062ef',
@@ -43,7 +43,7 @@ const FILES = {
   'icons/icon-512.png': 'ea594dee9e605ffc',
   'icons/icon-maskable-512.png': '1fe217c64cfa2d7f',
   'icons/icon.svg': 'fba4f098f7cdc55b',
-  'index.html': '967477b0a788922f',
+  'index.html': 'cdd73da7c8938215',
   'js/alerts.js': '5a0f4c0e6abf5402',
   'js/app.js': '977387b12ce4e09b',
   'js/auth-screens.js': 'ff77b657ebaa4d55',
@@ -89,7 +89,7 @@ const FILES = {
   'js/pages/calendar.js': '7e029aa8cfd72e9b',
   'js/pages/client-card.js': '306182306e898df0',
   'js/pages/client-rating.js': '7df5722ee60ae222',
-  'js/pages/clients.js': '904209972d32428d',
+  'js/pages/clients.js': '51ffada7b14d50a8',
   'js/pages/copies.js': '027cd2014dc76d62',
   'js/pages/expense-form.js': 'cf8c8c3bfabe43ca',
   'js/pages/finance-expenses.js': '55e55d6eb532a6d3',
@@ -108,7 +108,7 @@ const FILES = {
   'js/pages/order-work.js': 'f763cc8b8e774a22',
   'js/pages/orders.js': '0bd5deb8a46973e6',
   'js/pages/price.js': '3e8185ce7a090205',
-  'js/pages/referral.js': '0225187b5052621f',
+  'js/pages/referral.js': '948d7dd697b7822f',
   'js/pages/settings-cash.js': '5f3057e6885f0ef7',
   'js/pages/settings-markups.js': '7ab1f49724dec1ea',
   'js/pages/settings-price.js': 'e5af4f49ad3dae28',
@@ -123,7 +123,7 @@ const FILES = {
   'js/price/period.js': '445839af2bcaee1b',
   'js/price/split.js': 'c39e6a17018c77e5',
   'js/price/start.js': '90fcc839ad5ba5f1',
-  'js/pwa.js': '031cfb794a65f699',
+  'js/pwa.js': '0fc1ca08ac0e92bf',
   'js/rating/auto.js': 'f4feccde6fcd99af',
   'js/rating/model.js': '285f00ca42e8b5a6',
   'js/rating/referral.js': 'feb9c5477b70042b',
