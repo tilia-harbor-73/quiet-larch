@@ -1,0 +1,100 @@
+/* ==========================================================================
+   css/referral.css — «Рефералка» (ТЗ 1.10, 11.4) і блок «Бонуси й купони» в
+   картці клієнта (9.2, 11.8): цифри, «Хто рекомендує» з друзями, купони з
+   двома строками (правило 4) і станом, історія; позначка «амбасадор».
+   Блоки різної ваги (ТЗ 2.1): цифри — на картках, решта — на фоні з
+   тонкими лініями. Телефон — одним стовпчиком.
+   Кольори: амбасадор — бірюзовий (палітра 2.3), чинний купон — зелений,
+   заморожений — колір «горить» (2.8), згорілий і використаний — тихі.
+   Етап 4, крок 2 (новий файл).
+   Оновлено: 12.12.2026 · Етап 4, крок 2
+   ========================================================================== */
+
+/* ---------- Позначка «амбасадор» ---------- */
+.amb-chip { border-color: color-mix(in srgb, var(--pal-teal) 65%, transparent); background: color-mix(in srgb, var(--pal-teal) 12%, transparent); color: var(--pal-teal-t, var(--pal-teal)); }
+.amb-chip.is-off { opacity: .6; text-decoration: line-through; }
+.client-head-tags .amb-chip { margin-left: 0; }
+
+/* ---------- Стан купона ---------- */
+.coupon-state { display: inline-flex; align-items: center; flex-shrink: 0; height: 21px; padding: 0 8px; border-radius: var(--r-full); font-size: 12px; font-weight: 500; white-space: nowrap; background: var(--surface-3); color: var(--text-2); }
+.coupon-active, .coupon-course { background: color-mix(in srgb, var(--pal-green) 14%, transparent); color: var(--pal-green-t, var(--pal-green)); }
+.coupon-frozen { background: var(--hot-soft); color: var(--hot-text); }
+.coupon-used, .coupon-expired { background: var(--surface-3); color: var(--text-3); }
+
+/* ---------- Купон ---------- */
+.coupon-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
+.coupon { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; min-width: 0; }
+.coupon:last-child { border-bottom: 0; }
+.coupon-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 10px; }
+.coupon-title { min-width: 0; overflow-wrap: anywhere; }
+.coupon-meta { margin-top: 2px; font-size: 12.5px; }
+.coupon-lines { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; color: var(--text-2); }
+.coupon-line { overflow-wrap: anywhere; }
+.coupon-what { color: var(--text-3); }
+.coupon-until time { color: var(--text); }
+.coupon-line.is-past, .coupon-line.is-past .coupon-until time { color: var(--text-3); text-decoration: line-through; }
+.coupon.is-gone .coupon-title, .coupon.is-gone .coupon-lines { opacity: .7; }
+.coupon-used { margin-top: 4px; font-size: 12.5px; color: var(--text-2); }
+
+/* ---------- Картка клієнта ---------- */
+.bonus-box { display: flex; flex-direction: column; gap: 10px; }
+.bonus-sec .kv-stack { display: flex; flex-direction: column; gap: 2px; }
+.bonus-sec .kv-v { font-size: 13.5px; color: var(--text-2); }
+.bonus-frozen { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 9px 12px; border-radius: var(--r-md, 10px); background: var(--hot-soft); color: var(--hot-text); font-size: 13.5px; }
+.bonus-frozen .icon { flex-shrink: 0; margin-top: 2px; }
+.bonus-empty { margin: 0; font-size: 13.5px; }
+
+/* Правило 6 (11.6): рекомендацію не зараховано — у «Звідки клієнт» і у формі клієнта */
+.ref-not-counted { display: block; margin-top: 3px; }
+.field-warn { margin-top: 6px; padding: 7px 10px; border-radius: var(--r-md, 10px); background: var(--hot-soft); color: var(--hot-text); font-size: 12.5px; line-height: 1.45; }
+
+/* ---------- Розділ «Рефералка» ---------- */
+.referral { max-width: 1100px; }
+.ref-figures { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 6px; }
+.ref-fig { padding: 14px 16px; border-radius: var(--r-xl); background: var(--surface); min-width: 0; }
+.ref-fig-label { color: var(--text-2); font-size: 13px; }
+.ref-fig-value { margin-top: 4px; font-size: 24px; font-weight: 500; letter-spacing: -.01em; }
+.ref-fig-sub { margin-top: 2px; font-size: 12.5px; }
+
+.ref-rank { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; max-width: 980px; }
+.ref-row { padding: 12px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.ref-row:last-child { border-bottom: 0; }
+.ref-row-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.ref-place { flex: 0 0 22px; color: var(--text-3); font-size: 13px; text-align: right; }
+.ref-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
+.ref-name-link { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.ref-name .tag-personal { height: 22px; font-size: 12px; }
+.ref-stats { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 6px 0 0 32px; font-size: 13.5px; }
+.ref-stat { min-width: 0; overflow-wrap: anywhere; }
+.ref-sum { font-weight: 500; }
+.ref-toggle { font-size: 13px; }
+.ref-friends { margin: 8px 0 0 32px; padding: 0; list-style: none; display: flex; flex-direction: column; border-left: 2px solid var(--line); }
+.ref-friend { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 6px 0 6px 12px; font-size: 13.5px; min-width: 0; }
+.ref-friend-name, .ref-friend-state, .ref-friend-sum { min-width: 0; overflow-wrap: anywhere; }
+.ref-friend-sum { font-size: 12.5px; }
+.ref-off { color: var(--text-3); }
+.ref-link { color: var(--text); }
+
+.coupon-filter { margin-bottom: 10px; flex-wrap: wrap; }
+.coupon-list-all { max-width: 820px; }
+
+.ref-hist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; max-width: 980px; }
+.ref-hist-item { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 12px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.ref-hist-item:last-child { border-bottom: 0; }
+.ref-hist-date { color: var(--text-3); font-size: 12.5px; }
+.ref-hist-text { min-width: 0; overflow-wrap: anywhere; }
+.ref-hist-more { margin-top: 8px; }
+.ref-rules { max-width: 820px; margin-top: 18px; font-size: 13px; }
+
+@media (max-width: 899px) {
+  .ref-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 599px) {
+  .ref-fig { padding: 12px 14px; }
+  .ref-fig-value { font-size: 21px; }
+  .ref-stats { margin-left: 0; gap: 4px 14px; }
+  .ref-friends { margin-left: 0; }
+  .ref-place { flex-basis: 16px; }
+  .ref-hist-item { grid-template-columns: 1fr; gap: 2px; }
+  .coupon-head { flex-wrap: wrap; }
+}
