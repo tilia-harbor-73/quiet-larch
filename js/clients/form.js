@@ -4,7 +4,11 @@
    «Хто порекомендував» — рішення П13). Кожна зміна йде в історію (1.5).
    Етап 2, крок 3: навчальний рік курсу й день переходу — за датою з
    Налаштувань → «Нагадування» (рішення Е2-12).
-   Оновлено: 05.12.2026 · Етап 2, крок 3
+   Етап 4, крок 2: якщо клієнт уже оплачував замовлення, а «Хто порекомендував»
+   заповнюють чи міняють зараз, — попередження: рекомендацію не буде зараховано
+   (11.6, правило 6: рекомендувати можна тільки нового клієнта; рішення Е4-22).
+   Зберегти можна — «Хто привів» потрібне й для поділу доходу (14.3).
+   Оновлено: 12.12.2026 · Етап 4, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -68,11 +72,20 @@ window.NG = window.NG || {};
     const others = all.filter((x) => !c || x.id !== c.id)
       .map((x) => ({ id: x.id, label: C().fullName(x), sub: [C().courseLabel(x.course), x.group].filter(Boolean).join(' · ') }))
       .sort((a, b) => a.label.localeCompare(b.label, 'uk'));
-    const referrer = F.picker({ items: others, value: v.referrerId || '', placeholder: 'Почни вводити ім’я клієнта', label: 'Хто порекомендував' });
+    // Правило 6 (11.6, Е4-22): клієнт уже оплачував — нова рекомендація не зарахується
+    const paidBefore = edit && NG.store.list('orders').some((o) => o.clientId === c.id && o.status !== 'failed' && (o.payments || []).some((p) => p && Number(p.amount) > 0));
+    const warn = h('div', { class: 'field-warn ref-warn', hidden: true, role: 'status' },
+      'Клієнт уже оплачував замовлення, тож цю рекомендацію не буде зараховано: бонусів за неї не буде (11.6, правило 6 — рекомендувати можна тільки нового клієнта). «Хто привів» усе одно збережеться — він потрібен для поділу доходу.');
+    function checkWarn() {
+      const changed = broughtBy.value === 'client' && !!referrer.value && !(v.broughtBy === 'client' && v.referrerId === referrer.value);
+      warn.hidden = !(paidBefore && changed);
+    }
+    const referrer = F.picker({ items: others, value: v.referrerId || '', placeholder: 'Почни вводити ім’я клієнта', label: 'Хто порекомендував', onChange: () => checkWarn() });
     const fReferrer = F.field({ label: 'Хто порекомендував', control: referrer, required: true, wide: true, hint: 'Наявний клієнт. Якщо його ще немає в CRM — спершу додай його.' });
+    fReferrer.el.append(warn);
     const broughtBy = F.segmented({
       value: v.broughtBy || '', options: C().BROUGHT, label: 'Хто привів',
-      onChange: (val) => { fReferrer.el.hidden = val !== 'client'; }
+      onChange: (val) => { fReferrer.el.hidden = val !== 'client'; checkWarn(); }
     });
     fReferrer.el.hidden = broughtBy.value !== 'client';
     const personal = F.checkbox({ name: 'personal', label: 'Особистий клієнт Марка', checked: v.personal, hint: 'Працює з Марком напряму, без «Марти»; роботи виконує лише Марко.' });

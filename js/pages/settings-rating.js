@@ -10,7 +10,9 @@
    стартовий вміст». Розрахунки — js/rating/model.js.
    Етап 4, крок 1 (новий файл). Правка за переглядом: поле дати («31.08») —
    ширше, щоб на телефоні значення не обрізалось.
-   Оновлено: 12.12.2026 · Етап 4, крок 1 (правка за переглядом)
+   Етап 4, крок 2: у «Бонусах» — купони, їхні строки й амбасадор уже діють
+   у «Рефералці».
+   Оновлено: 12.12.2026 · Етап 4, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -212,7 +214,7 @@ window.NG = window.NG || {};
           table(F('rating', ['events.changedReq', 'events.conflict'])), 'manual'),
         row('Рівні', h('span', null, 'За рейтингом класності (11.3): ', h('span', { class: 'rating-levels-text' }, levelsText), '. Позначка «проблемний» — завжди рівень «проблемний», доки її не знімуть вручну.'),
           h('div', null, table(F('rating', ['levels.gold', 'levels.reliable', 'levels.normal'])), gives), 'levels'),
-        row('Бонуси', `Знижки, ліміт ${U.num(b.limit)}%, купони і їхні строки (11). Діятимуть у замовленнях і «Рефералці» з наступних кроків етапу 4.`,
+        row('Бонуси', `Знижки, ліміт ${U.num(b.limit)}%, купони і їхні строки (11). Купони, їхні строки й амбасадор уже діють у «Рефералці» (числа — на день нарахування купона); знижки й купони в замовленні — з наступних кроків етапу 4.`,
           table(F('bonus', ['discounts.gold', 'discounts.ambassador', 'discounts.friend', 'discounts.early', 'limit', 'coupon.addons', 'coupon.respondentsAs', 'coupon.sciencePct',
             'coupon.scienceMonths', 'coupon.courseUntil', 'ambassadorFriends'])), 'bonus'),
         barEl,

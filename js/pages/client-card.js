@@ -21,7 +21,10 @@
    рейтинг до 30%, якщо був нижчим (9.4: запис у журналі рейтингу); біля
    статусів — рівень «золотий» / «надійний» (11.3); в історії — ручні події
    рейтингу та їх скасування (Е4-18).
-   Оновлено: 12.12.2026 · Етап 4, крок 1
+   Етап 4, крок 2: блок «Бонуси й купони» (9.2, 11.4, 11.8 — js/pages/
+   referral.js) під рейтингом; біля статусів — «амбасадор» (11.4); у «Звідки
+   клієнт» — якщо рекомендацію не зараховано (11.6, правило 6; Е4-22).
+   Оновлено: 12.12.2026 · Етап 4, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -180,6 +183,8 @@ window.NG = window.NG || {};
     else if (c.broughtBy === 'client') {
       const r = c.referrerId ? NG.store.get('clients', c.referrerId) : null;
       who = h('span', null, 'Інший клієнт: ', r && !r.deletedAt ? h('a', { href: '#/clients/' + r.id }, C().fullName(r)) : h('span', { class: 'muted' }, 'не вказано'));
+      // Рекомендацію не зараховано: «Хто порекомендував» заповнили, коли клієнт уже оплачував (11.6, правило 6; Е4-22)
+      if (r && !r.deletedAt && NG.referral.ready() && !NG.rating.referral(c).ok) who = h('span', null, who, h('span', { class: 'field-hint ref-not-counted' }, NG.referral.NOT_COUNTED));
     } else if (c.broughtBy === 'self') who = 'Прийшов сам';
     return section('Звідки клієнт', h('div', { class: 'kv-list' },
       kv('Хто привів', who),
@@ -234,7 +239,7 @@ window.NG = window.NG || {};
         h('div', { class: 'client-head-main' },
           h('h1', { class: 'page-title client-title' }, C().fullName(c)),
           h('div', { class: 'client-head-sub' }, UI().subLine(c) || 'курс і група не вказані'),
-          h('div', { class: 'client-head-tags' }, UI().statusLine(s, { problemButton: problemBtn }), NG.ratingUi.statusLevel(lvl),
+          h('div', { class: 'client-head-tags' }, UI().statusLine(s, { problemButton: problemBtn }), NG.ratingUi.statusLevel(lvl), NG.referralUi.ambChip(c),
             c.personal ? h('span', { class: 'tag-personal' }, 'особистий клієнт Марка') : null,
             (c.tags || []).map((t) => h('span', { class: 'tag tag-plain' }, t)))),
         h('div', { class: 'client-head-actions' },
@@ -261,6 +266,7 @@ window.NG = window.NG || {};
             contacts(c), study(c), origin(c),
             section('Попередній досвід', h('p', { class: 'prewrap' + (c.experience ? '' : ' muted') }, c.experience || '—')),
             NG.ratingUi.block(c),
+            NG.referralUi.block(c),
             created ? h('div', { class: 'client-created' }, 'Картку створив ', personLine(created.by, created.at)) : null)));
     }
 

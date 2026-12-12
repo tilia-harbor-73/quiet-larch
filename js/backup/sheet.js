@@ -26,7 +26,13 @@
    хто поставив вручну, скасовано) з рейтингом і рівнем на момент копії;
    у «Клієнтах» — рейтинг і рівень. Рейтинг рахується з даних самої копії
    (js/rating/model.js).
-   Оновлено: 12.12.2026 · Етап 4, крок 1
+   Етап 4, крок 2: вкладка «Рефералка» (24.2, 11.4) — рядок на кожного друга
+   (хто порекомендував, коли записано, чи зараховано, перша повна оплата,
+   оплати друга грн і $, купон: коли нараховано, до якого дня на курсову чи
+   диплом і на наукову, стан, де використано), а внизу — підсумок кожного,
+   хто рекомендує (друзі, на яку суму, купони нараховані / використані /
+   залишкові, амбасадор). Рахується з даних самої копії (js/rating/referral.js).
+   Оновлено: 12.12.2026 · Етап 4, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -285,6 +291,42 @@ window.NG = window.NG || {};
     ['Замовлення', (r) => r.order || ''], ['Хто', (r) => r.who || ''], ['Скасовано', (r) => r.cancelled || '']
   ];
 
+  // ---------- Рефералка (11.4, 24.2) ----------
+  function referralRows(dump, orders) {
+    const RF = NG.referral;
+    const X = NG.rating.contextOf(dump.data, dump.day || U.today());
+    if (!X.rating || !X.rating.base || !X.bonus || !X.bonus.base) return [{ friend: 'Рефералка ще не завантажена (стартовий вміст етапу 4).' }];
+    const rows = [];
+    const rs = RF.referrers(X);
+    const nm = (c) => (c ? C().fullName(c) : '');
+    rs.forEach((s) => s.friends.slice().reverse().forEach((x) => {
+      const k = x.coupon;
+      const o = k && k.used ? orders.get(k.used.orderId) : null;
+      rows.push({
+        owner: nm(s.client), friend: nm(x.friend), setDay: x.setDay, counted: x.ok ? 'так' : 'ні — заповнили після першої оплати друга (11.6, правило 6)',
+        paidDay: x.paidDay, uah: x.ok ? x.paid.UAH : null, usd: x.ok ? x.paid.USD : null,
+        coupon: k ? k.date : '', course: k ? k.course.until : '', science: k ? k.science.until : '',
+        state: k ? RF.stateLabel(k.state) : x.none ? RF.noneText(x.none) : '', used: o ? W().workLabel(o) + ' · записано ' + U.dateShort(o.recordDate) : k && k.used ? U.dateShort(k.used.date) : ''
+      });
+    }));
+    if (!rs.length) return [{ friend: 'Рекомендацій ще немає.' }];
+    rows.push({});
+    rs.forEach((s) => rows.push({
+      owner: nm(s.client), friend: 'Разом', counted: `зараховано ${s.counted}` + (s.notCounted ? `, не зараховано ${s.notCounted}` : '') + `; оплатили ${s.paidCount}`,
+      uah: s.sum.UAH, usd: s.sum.USD,
+      state: s.client.personal ? 'бонуси не діють — особистий клієнт Марка' : `купони: нараховано ${s.coupons.total}, використано ${s.coupons.used}, залишилось ${s.coupons.left}` + (s.client.problem && s.coupons.left ? ' (заморожено — «проблемний»)' : ''),
+      amb: s.amb ? (s.amb.is ? `так, з ${U.dateShort(s.amb.since)}` + (s.amb.active ? '' : ' (бонуси не діють — «проблемний»)') : `ні: ${s.amb.count} з ${s.amb.need}`) : ''
+    }));
+    return rows;
+  }
+  const referralCols = [
+    ['Хто порекомендував', (r) => r.owner || ''], ['Друг', (r) => r.friend || ''], ['Друга записано', (r) => U.dateShort(r.setDay || '')],
+    ['Рекомендацію зараховано', (r) => r.counted || ''], ['Перша повна оплата друга', (r) => U.dateShort(r.paidDay || '')],
+    ['Оплати друга, грн', (r) => num(r.uah)], ['Оплати друга, $', (r) => num(r.usd)],
+    ['Купон нараховано', (r) => U.dateShort(r.coupon || '')], ['На курсову чи диплом — до', (r) => U.dateShort(r.course || '')], ['На наукову — до', (r) => U.dateShort(r.science || '')],
+    ['Стан купона', (r) => r.state || ''], ['Використано в замовленні', (r) => r.used || ''], ['Амбасадор', (r) => r.amb || '']
+  ];
+
   // ---------- Витрати (17, 24.2) ----------
   function expenseCols(clients, orders) {
     const ord = (e) => (e.orderId ? orders.get(e.orderId) : null);
@@ -337,6 +379,7 @@ window.NG = window.NG || {};
         tab('Витрати', expenseCols(clients, new Map(orders.map((o) => [o.id, o]))),
           NG.expenses.all(dump.data.expenses || []).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))),
         tab('Каса', kasaCols, kasaRows(dump, clients, new Map(orders.map((o) => [o.id, o])))),
+        tab('Рефералка', referralCols, referralRows(dump, new Map(orders.map((o) => [o.id, o])))),
         tab('Рейтинг', ratingCols, ratingRows(dump, clientsArr, new Map(orders.map((o) => [o.id, o]))))
       ]
     };
