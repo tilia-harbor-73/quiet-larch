@@ -28,7 +28,11 @@
    емпіріку (Е3-6), «хто зробив» add-ons; ручний поділ — з поясненням і
    сповіщенням партнерові (1.5, 14.7). Історія змін і сповіщення винесено в
    js/orders/form-hist.js (файл став завеликим).
-   Оновлено: 07.12.2026 · Етап 3, крок 4
+   Етап 4, крок 2 (за переглядом, «1 — А»): під «Хто порекомендував» —
+   підказка, що в замовленні це лише для поділу доходу (14.3), а купон і
+   рейтинг за рекомендацію CRM рахує за карткою клієнта (11.4); якщо в картці
+   клієнта записано інше — окремий рядок про це. Поведінка форми не змінилась.
+   Оновлено: 12.12.2026 · Етап 4, крок 2 (правка за переглядом)
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -83,9 +87,30 @@ window.NG = window.NG || {};
     const client = F.picker({ items, value: v.clientId || '', placeholder: 'Почни вводити ім’я клієнта', label: 'Клієнт', onChange: onClient });
     const fClient = F.field({ label: 'Клієнт', control: client, required: true, wide: true, hint: 'Якщо клієнта ще немає в CRM — спершу додай його в «Клієнтах».' });
 
-    const referrer = F.picker({ items, value: v.referrerId || '', placeholder: 'Почни вводити ім’я клієнта', label: 'Хто порекомендував' });
-    const fRef = F.field({ label: 'Хто порекомендував', control: referrer, required: true, wide: true });
-    const brought = F.segmented({ value: v.broughtBy || '', options: C().BROUGHT, label: 'Хто привів', onChange: (b) => { fRef.el.hidden = b !== 'client'; split.refresh(); } });
+    const referrer = F.picker({ items, value: v.referrerId || '', placeholder: 'Почни вводити ім’я клієнта', label: 'Хто порекомендував', onChange: () => drawRefNote() });
+    const fRef = F.field({ label: 'Хто порекомендував', control: referrer, required: true, wide: true, className: 'field-referrer',
+      hint: 'Тут — лише для поділу доходу цього замовлення (14.3). Купон і рейтинг за рекомендацію CRM рахує за карткою клієнта (11.4).' });
+    const brought = F.segmented({ value: v.broughtBy || '', options: C().BROUGHT, label: 'Хто привів', onChange: (b) => { fRef.el.hidden = b !== 'client'; drawRefNote(); split.refresh(); } });
+    // У замовленні й у картці клієнта «за рекомендацією» записано по-різному — кажемо про це (бонуси — за карткою, 11.4)
+    const refNote = h('div', { class: 'field field-wide field-note ref-order-note', hidden: true, role: 'status' });
+    function drawRefNote() {
+      const c = client.value ? NG.store.get('clients', client.value) : null;
+      const name = (id) => { const r = id ? NG.store.get('clients', id) : null; return r ? C().fullName(r) : 'клієнт (видалено)'; };
+      let text = '';
+      if (c && !c.personal && brought.value) {
+        const here = brought.value === 'client';
+        const card = c.broughtBy === 'client' && !!c.referrerId;
+        if (here && !card) {
+          text = `У картці клієнта — «${C().label(C().BROUGHT, c.broughtBy) || 'не вказано'}», тож рекомендацію не записано: купона й рейтингу за неї не буде. Рекомендація записується в картці клієнта («Хто привів» → «Інший клієнт»).`;
+        } else if (here && card && referrer.value && referrer.value !== c.referrerId) {
+          text = `У картці клієнта порекомендував інший — ${name(c.referrerId)}: купон і рейтинг за рекомендацію рахуються за карткою.`;
+        } else if (!here && card) {
+          text = `У картці клієнта — за рекомендацією: ${name(c.referrerId)}. Купон і рейтинг за рекомендацію рахуються за карткою; тут — лише поділ цього замовлення.`;
+        }
+      }
+      refNote.textContent = text;
+      refNote.hidden = !text;
+    }
     const fBrought = F.field({ label: 'Хто привів', control: brought, required: true, wide: true, hint: 'Підставлено з картки клієнта; можна змінити.' });
 
     const execSeg = F.segmented({ value: v.executor || '', options: [{ id: 'marko', label: 'Марко' }, { id: 'nazik', label: 'Назік' }], label: 'Хто виконує', onChange: () => split.refresh() });
@@ -317,6 +342,7 @@ window.NG = window.NG || {};
         referrer.value = c.broughtBy === 'client' ? c.referrerId || '' : '';
         fRef.el.hidden = brought.value !== 'client';
       }
+      drawRefNote();
       drawPersonal();
       armed = true;
       work.refreshDue(); // «Здача до» залежить від курсу клієнта (13.3, 13.4а); період — від особистого клієнта (1.9)
@@ -345,6 +371,7 @@ window.NG = window.NG || {};
     fRef.el.hidden = brought.value !== 'client';
     // Нове замовлення з картки клієнта: «хто привів» — з картки
     if (!edit && v.clientId && !v.broughtBy) onClient(v.clientId); else drawPersonal();
+    drawRefNote();
 
     const repeatText = !repeatFrom ? '' : `За зразком замовлення від ${U.dateShort(repeatFrom.recordDate)}: тип${v.kind === 'course' ? ', рівень і пакет' : v.kind === 'science' ? ' і дисципліна' : ''}, хто виконує і хто привів. Дати, ціна, тема й оплата — нові.`;
     const form = h('form', { class: 'form', novalidate: true },
@@ -352,7 +379,7 @@ window.NG = window.NG || {};
       declinedBox,
       h('fieldset', { class: 'form-sec' },
         h('legend', { class: 'form-legend' }, 'Замовлення'),
-        h('div', { class: 'form-grid' }, fKind.el, fClient.el, fBrought.el, fRef.el, fExec.el)),
+        h('div', { class: 'form-grid' }, fKind.el, fClient.el, fBrought.el, fRef.el, refNote, fExec.el)),
       work.el.course, work.el.science, work.el.req,
       h('fieldset', { class: 'form-sec' },
         h('legend', { class: 'form-legend' }, 'Дати'),
