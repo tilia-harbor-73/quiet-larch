@@ -9,7 +9,9 @@
    Налаштувань → «Нагадування» (рішення Е2-12).
    Етап 4, крок 1: фільтр «Рівень рейтингу» (9.7, 11.3) і біля статусів —
    рівень «золотий» / «надійний» (js/pages/client-rating.js).
-   Оновлено: 12.12.2026 · Етап 4, крок 1
+   Етап 4, крок 2 (за переглядом, «3 — Б»): біля статусів у списку — ще й
+   позначка «амбасадор» (11.4; js/pages/referral.js).
+   Оновлено: 12.12.2026 · Етап 4, крок 2 (правка за переглядом)
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -62,13 +64,13 @@ window.NG = window.NG || {};
     return [C().courseLabel(c.course), c.group, c.specialty].filter(Boolean).join(' · ');
   }
 
-  function row(c, s) {
+  function row(c, s, X) {
     return h('a', { class: 'client-row', href: '#/clients/' + c.id, dataset: { id: c.id } },
       clientAvatar(c),
       h('span', { class: 'client-main' },
         h('span', { class: 'client-name' }, C().fullName(c), c.personal ? h('span', { class: 'tag-personal', title: 'Особистий клієнт Марка' }, 'особистий') : null),
         h('span', { class: 'client-sub' }, subLine(c) || 'курс і група не вказані')),
-      h('span', { class: 'client-status' }, statusLine(s), NG.ratingUi.statusLevel(s.level)),
+      h('span', { class: 'client-status' }, statusLine(s), NG.ratingUi.statusLevel(s.level), X ? NG.referralUi.ambChip(c, X) : null),
       h('span', { class: 'client-meta' },
         h('span', { class: 'mono' }, U.dateShort(s.lastContact)),
         h('span', { class: 'client-meta-sub' }, `${s.count} ${U.plural(s.count, ['замовлення', 'замовлення', 'замовлень'])}`)),
@@ -281,7 +283,7 @@ window.NG = window.NG || {};
             : h('p', { class: 'muted' }, 'Зміни пошук або фільтри.')));
         return;
       }
-      NG.ui.mount(listEl, rows.map((r) => row(r.c, r.s)));
+      NG.ui.mount(listEl, rows.map((r) => row(r.c, r.s, X)));
     }
 
     const head = h('header', { class: 'page-head page-head-row' },
