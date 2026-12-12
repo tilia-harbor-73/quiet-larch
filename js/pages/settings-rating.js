@@ -8,8 +8,9 @@
    лишаються, як були (як прайс). Бонуси діятимуть у замовленнях з кроків 2–4
    етапу 4. Поки стартового вмісту етапу 4 немає — кнопка «Завантажити
    стартовий вміст». Розрахунки — js/rating/model.js.
-   Етап 4, крок 1 (новий файл).
-   Оновлено: 12.12.2026 · Етап 4, крок 1
+   Етап 4, крок 1 (новий файл). Правка за переглядом: поле дати («31.08») —
+   ширше, щоб на телефоні значення не обрізалось.
+   Оновлено: 12.12.2026 · Етап 4, крок 1 (правка за переглядом)
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -117,7 +118,7 @@ window.NG = window.NG || {};
       const changed = draft.has(key(x)) && p !== sv;
       const bad = draft.has(key(x)) && p == null;
       const inp = h('input', {
-        class: 'input input-price input-rating' + (changed ? ' is-changed' : '') + (bad ? ' is-invalid' : ''), type: 'text', inputmode: x.kind === 'md' ? 'text' : 'decimal', autocomplete: 'off',
+        class: 'input input-price input-rating' + (x.kind === 'md' ? ' input-rating-md' : '') + (changed ? ' is-changed' : '') + (bad ? ' is-invalid' : ''), type: 'text', inputmode: x.kind === 'md' ? 'text' : 'decimal', autocomplete: 'off',
         name: 'r-' + key(x), value: val, 'aria-label': x.label, 'aria-invalid': bad ? 'true' : 'false', dataset: { f: x.f, doc: x.doc }
       });
       inp.addEventListener('input', () => {
