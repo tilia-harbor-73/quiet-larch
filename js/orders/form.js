@@ -44,7 +44,10 @@
    погодився» (11.8, Е4-10; js/orders/problem-terms.js): без вибору нове
    замовлення не зберігається; вибір — в історії (поле problemTerms) і
    сповіщенням партнерові.
-   Оновлено: 12.12.2026 · Етап 4, крок 3
+   Правка за переглядом (2026.12.12-9): «Варіанти строку з цінами» перемальовуються
+   одразу, коли знижку вписують чи стирають руками або натискають «Взяти знижку
+   CRM» — «до сплати зі знижкою» рахується з тієї знижки, що в полях (Е4-23).
+   Оновлено: 12.12.2026 · Етап 4, крок 3 (правка за переглядом)
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -294,8 +297,10 @@ window.NG = window.NG || {};
     }
     disc = NG.orderDiscount.controller({
       edit, o, kind: () => kind.value, two: isTwo, values: discValues, price: () => price.snap(), client: () => curClient() || null,
-      currency: cur, single, parts: partBlocks, recalc: () => { recalcAll(); split.refresh(); }
+      currency: cur, single, parts: partBlocks, recalc: () => { recalcAll(); split.refresh(); price.draw(); }
     });
+    // Варіанти строку — «до сплати зі знижкою» з полів (Е4-23): перемалювати після ручного введення знижки
+    [single].concat(PART_KEYS.map((id) => partBlocks[id])).forEach((b) => b.discountInput.addEventListener('input', () => price.draw()));
     const priceSec = h('fieldset', { class: 'form-sec form-sec-price' }, h('legend', { class: 'form-legend' }, 'Ціна'), price.el.variants, priceSingle, priceParts, price.el.calc, price.el.why, disc.el.calc, disc.el.why);
     // --- Поділ (крок 4): js/orders/form-split.js ---
     const priceDisc = (b) => { const r = b.read(); const ok = (x) => (x == null || isNaN(x) ? null : x); return { price: ok(r.price), discount: ok(r.discount) }; };
