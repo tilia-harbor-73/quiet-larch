@@ -4,8 +4,8 @@
    події в «Чому проблемний», Налаштування → «Рейтинг».
    Кольори рівнів: золотий — бурштиновий, надійний — зелений (палітра 2.3),
    проблемний — колір «горить» (2.8), звичайний — тихий.
-   Етап 4, крок 1 (новий файл).
-   Оновлено: 12.12.2026 · Етап 4, крок 1
+   Етап 4, крок 1 (новий файл). Правка за переглядом: ширше поле дати.
+   Оновлено: 12.12.2026 · Етап 4, крок 1 (правка за переглядом)
    ========================================================================== */
 
 /* ---------- Позначки рівнів ---------- */
@@ -78,6 +78,7 @@
 .rating-sign { width: 10px; text-align: right; color: var(--text-2); }
 .rating-unit { min-width: 34px; font-size: 12.5px; text-align: left; }
 .input-rating { width: 72px; }
+.input-rating-md { width: 86px; } /* «31.08» — і на телефоні (правка за переглядом) */
 .rating-gives-list { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: var(--text-2); }
 .rating-gives-list .level-chip { margin-right: 4px; }
 .rating-levels-text { color: var(--text-2); }
@@ -86,5 +87,6 @@
   .rating-value { font-size: 26px; }
   .rtable th, .rtable td { padding-right: 8px; }
   .input-rating { width: 62px; }
+  .input-rating-md { width: 80px; }
   .rating-unit { min-width: 28px; }
 }

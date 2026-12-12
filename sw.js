@@ -18,8 +18,8 @@
 'use strict';
 
 // ---- АВТОМАТИЧНИЙ БЛОК (instrumenty/make-sw.js) ----
-const VERSION = '2026.12.12-2';
-const BUILD = '43e03e0cf67f';
+const VERSION = '2026.12.12-3';
+const BUILD = '4d6469d2993c';
 const FILES = {
   'css/base.css': '04de3451001c99b7',
   'css/calendar.css': '7e58b7cabda062ef',
@@ -35,14 +35,14 @@ const FILES = {
   'css/order-work.css': 'c2503ae9c1c02c61',
   'css/orders.css': 'a95dfedde45b7b7d',
   'css/price.css': 'a68c24e327877890',
-  'css/rating.css': '5d2e6d987ea0339d',
+  'css/rating.css': '3bb3cdbf65f2deef',
   'css/tasks.css': 'db5ae4f25e07bc3b',
   'icons/apple-touch-icon.png': 'a0253179ca938ac3',
   'icons/icon-192.png': 'b8aeabad102b0394',
   'icons/icon-512.png': 'ea594dee9e605ffc',
   'icons/icon-maskable-512.png': '1fe217c64cfa2d7f',
   'icons/icon.svg': 'fba4f098f7cdc55b',
-  'index.html': 'fa0691176bbb5346',
+  'index.html': '41a137d2977ac6e2',
   'js/alerts.js': '0418cd6099a0c02c',
   'js/app.js': 'ba842e962639c2b9',
   'js/auth-screens.js': 'ff77b657ebaa4d55',
@@ -110,7 +110,7 @@ const FILES = {
   'js/pages/settings-cash.js': '5f3057e6885f0ef7',
   'js/pages/settings-markups.js': '7ab1f49724dec1ea',
   'js/pages/settings-price.js': 'e5af4f49ad3dae28',
-  'js/pages/settings-rating.js': '0750b0ba19e10a38',
+  'js/pages/settings-rating.js': 'af0e8e12f98a8ce6',
   'js/pages/settings-reminders.js': 'aeef741b9cd50677',
   'js/pages/settings-split.js': '0c04ed2dc964944d',
   'js/pages/settings.js': '6a22d63a2908d9a9',
@@ -121,7 +121,7 @@ const FILES = {
   'js/price/period.js': '445839af2bcaee1b',
   'js/price/split.js': 'c39e6a17018c77e5',
   'js/price/start.js': '90fcc839ad5ba5f1',
-  'js/pwa.js': '949a20aad7590735',
+  'js/pwa.js': '6ed5dea1377ca582',
   'js/rating/auto.js': 'f4feccde6fcd99af',
   'js/rating/model.js': '285f00ca42e8b5a6',
   'js/router.js': '40705de3cdd7b113',
