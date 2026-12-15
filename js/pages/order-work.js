@@ -15,7 +15,9 @@
    Етап 3, крок 3: у «Робота» — кнопка «Змінити строк» посеред роботи (13.13,
    js/pages/order-term.js); строк, якщо теорію рахували за попереднім.
    Етап 4, крок 3: у «Add-ons» — позначка «безкоштовно — ранній запис» (поле free, 11.5).
-   Оновлено: 12.12.2026 · Етап 4, крок 3
+   Етап 4, крок 4: і « · безкоштовно — золотий клієнт / за семестр / купон» (11.3, 11.4),
+   зокрема біля презентації.
+   Оновлено: 13.12.2026 · Етап 4, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -50,7 +52,7 @@ window.NG = window.NG || {};
     const on = W().ADDONS.filter((a) => W().hasAddon(o, a.id));
     if (!on.length) return null;
     const free = o.free || {};
-    const FREE_WHY = { early: 'ранній запис' };
+    const FREE_WHY = { early: 'ранній запис', gold: 'золотий клієнт', semester: 'за семестр', coupon: 'купон' };
     return h('div', { class: 'addon-view' }, on.map((a) => h('span', { class: 'addon-chip' + (inc.includes(a.id) ? ' is-included' : '') + (!inc.includes(a.id) && free[a.id] ? ' is-free' : ''), dataset: { addon: a.id } },
       a.label, inc.includes(a.id) ? h('span', { class: 'addon-inc' }, ' · входить у пакет' + (W().includedNote(o.level, a.id) ? ` (${W().includedNote(o.level, a.id)})` : ''))
         : free[a.id] ? h('span', { class: 'addon-inc addon-free' }, ` · безкоштовно — ${FREE_WHY[free[a.id]] || free[a.id]}`) : null)));

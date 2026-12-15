@@ -47,7 +47,11 @@
      ('ММ-ДД') }, ambassadorFriends } — діють з кроків 2–4 етапу 4.
    Числа — з файлу стартового вмісту етапу 4 (зміна П9 від 12.12.2026).
    Етап 4, крок 1 (новий файл).
-   Оновлено: 12.12.2026 · Етап 4, крок 1
+   Етап 4, крок 4 (порція 2): межі семестрів — bonus.semester { spring,
+     autumn } ('ММ-ДД', «записи з»; рішення «з» — Б). У стартовому вмісті їх
+     немає: поки їх не змінили в Налаштуваннях, діють значення за
+     замовчуванням із FIELDS (def: 1 лютого й 1 липня, Е4-5) — valueOf().
+   Оновлено: 14.12.2026 · Етап 4, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -114,9 +118,19 @@ window.NG = window.NG || {};
     { doc: 'bonus', f: 'coupon.sciencePct', kind: 'pct', label: 'Купон на наукову роботу — знижка' },
     { doc: 'bonus', f: 'coupon.scienceMonths', kind: 'months', label: 'Купон на наукову діє від нарахування' },
     { doc: 'bonus', f: 'coupon.courseUntil', kind: 'md', label: 'Кінець навчального року — строк купона на курсову чи диплом', note: 'купон діє до цього дня наступного навчального року (11.6, правило 4)' },
-    { doc: 'bonus', f: 'ambassadorFriends', kind: 'count', label: 'Амбасадор — привів друзів, які оплатили замовлення, не менше' }
+    { doc: 'bonus', f: 'ambassadorFriends', kind: 'count', label: 'Амбасадор — привів друзів, які оплатили замовлення, не менше' },
+    // Етап 4, крок 4: межі семестрів для безкоштовного add-on за семестр (11.3, 11.4; рішення «з» — Б, Е4-5)
+    { doc: 'bonus', f: 'semester.spring', kind: 'md', def: '02-01', label: 'Весняний семестр — записи з' },
+    { doc: 'bonus', f: 'semester.autumn', kind: 'md', def: '07-01', label: 'Осінній семестр — записи з', note: 'літні записи рахуються до осіннього; від цих дат рахується безкоштовний add-on за семестр' }
   ];
   const field = (docId, f) => FIELDS.find((x) => x.doc === docId && x.f === f) || { doc: docId, f, label: f, kind: 'pct' };
+  /** Значення поля f у значеннях документа cur; якщо його в базі ще немає — значення за замовчуванням (def), напр. межі семестрів. */
+  function valueOf(cur, docId, f) {
+    const v = getPath(cur || {}, f);
+    if (v != null) return v;
+    const d = field(docId, f).def;
+    return d === undefined ? v : d;
+  }
 
   // ---------- Налаштування на дату ----------
   const doc = (id) => S().get(COL, id);
@@ -143,8 +157,8 @@ window.NG = window.NG || {};
     const day = U.today();
     const me = NG.session.state.person;
     const now = new Date().toISOString();
-    const items = list.filter((x) => x && x.f && x.to != null && JSON.stringify(getPath(cur, x.f)) !== JSON.stringify(x.to))
-      .map((x) => ({ id: U.uid(), from: day, f: x.f, was: getPath(cur, x.f) == null ? null : getPath(cur, x.f), to: x.to, by: me, at: now }));
+    const items = list.filter((x) => x && x.f && x.to != null && JSON.stringify(valueOf(cur, docId, x.f)) !== JSON.stringify(x.to))
+      .map((x) => ({ id: U.uid(), from: day, f: x.f, was: valueOf(cur, docId, x.f) == null ? null : valueOf(cur, docId, x.f), to: x.to, by: me, at: now }));
     if (!items.length) return 0;
     S().update(COL, docId, {}, S().entry('set', items.map((x) => ({ f: x.f, from: x.was, to: x.to })), { since: day }), { union: { changes: items } });
     return items.length;
@@ -435,7 +449,7 @@ window.NG = window.NG || {};
 
   NG.rating = {
     COL, DOCS, DOC_TITLES, LEVELS, MANUAL, FIELDS, MINUS,
-    levelLabel, field, doc, has, ready, changesOf, valuesAt, current, setValues,
+    levelLabel, field, valueOf, doc, has, ready, changesOf, valuesAt, current, setValues,
     context, contextOf, submitDay, paidDayOf, closedDay, cancelDay, gradeDay, deadlineMoved, words, closedKind,
     referral, of, levelOf, level, isGold, levels, text, deltaText, pct, getPath
   };

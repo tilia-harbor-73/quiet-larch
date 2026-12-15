@@ -12,7 +12,13 @@
    ширше, щоб на телефоні значення не обрізалось.
    Етап 4, крок 2: у «Бонусах» — купони, їхні строки й амбасадор уже діють
    у «Рефералці».
-   Оновлено: 12.12.2026 · Етап 4, крок 2
+   Етап 4, крок 4 (порція 2): у «Бонусах» — межі семестрів для безкоштовного
+   add-on за семестр («Весняний семестр — записи з», «Осінній семестр —
+   записи з»; рішення «з» — Б): поки їх не змінили, показуються значення за
+   замовчуванням (1 лютого й 1 липня), у базу нічого не пишеться; весняна
+   дата має бути раніша за осінню; нова дата діє від дня зміни, як решта
+   чисел. Опис рядка «Бонуси» — без «з наступних кроків етапу 4».
+   Оновлено: 14.12.2026 · Етап 4, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -111,7 +117,8 @@ window.NG = window.NG || {};
     const draft = new Map(); // 'doc:f' → введений текст (лише змінені)
     let saving = false;
     const key = (x) => x.doc + ':' + x.f;
-    const saved = (x) => R().getPath(R().current(x.doc) || {}, x.f);
+    // Значення, яке діє сьогодні; поля, яких у базі ще немає (межі семестрів), — за замовчуванням
+    const saved = (x) => R().valueOf(R().current(x.doc), x.doc, x.f);
 
     function input(x) {
       const sv = saved(x);
@@ -159,7 +166,10 @@ window.NG = window.NG || {};
       // Межі рівнів мають зростати (11.3), старт — 0–100
       const val = (f) => { const p = out.find((y) => y.x.doc === 'rating' && y.x.f === f); return p ? p.to : saved(R().field('rating', f)); };
       const levelsBad = !(val('levels.normal') < val('levels.reliable') && val('levels.reliable') < val('levels.gold'));
-      return { list: out, bad, levelsBad };
+      // Межі семестрів: весняна дата раніша за осінню (етап 4, крок 4)
+      const bval = (f) => { const p = out.find((y) => y.x.doc === 'bonus' && y.x.f === f); return p ? p.to : saved(R().field('bonus', f)); };
+      const semBad = !(String(bval('semester.spring')) < String(bval('semester.autumn')));
+      return { list: out, bad, levelsBad, semBad };
     }
     function bar() {
       const p = pending();
@@ -169,14 +179,15 @@ window.NG = window.NG || {};
         h('div', { class: 'price-save-text' },
           p.bad ? h('strong', { class: 'text-hot' }, 'Відсоток — число від 0 до 100 (до двох знаків після коми); дні, місяці й кількість — ціле число; дата — день і місяць, напр. 31.08. ') : null,
           p.levelsBad ? h('strong', { class: 'text-hot' }, 'Межі рівнів мають зростати: звичайний < надійний < золотий. ') : null,
+          p.semBad ? h('strong', { class: 'text-hot sem-bad' }, 'Весняний семестр має починатися раніше за осінній (дата «записи з» — раніша в році). ') : null,
           `Нові значення діятимуть від сьогодні (${U.dateShort(U.today())}): події рейтингу — з цього дня, раніші лишаються, як були.`),
         h('div', { class: 'price-save-actions' },
           NG.ui.button({ label: 'Скасувати зміни', size: 'sm', className: 'btn-rating-reset', onClick: () => { draft.clear(); draw(true); } }),
-          NG.ui.button({ label: 'Зберегти', variant: 'primary', size: 'sm', className: 'btn-rating-save', disabled: !!p.bad || p.levelsBad || !p.list.length || saving, onClick: save })));
+          NG.ui.button({ label: 'Зберегти', variant: 'primary', size: 'sm', className: 'btn-rating-save', disabled: !!p.bad || p.levelsBad || p.semBad || !p.list.length || saving, onClick: save })));
     }
     async function save() {
       const p = pending();
-      if (p.bad || p.levelsBad || !p.list.length || saving) return;
+      if (p.bad || p.levelsBad || p.semBad || !p.list.length || saving) return;
       const day = U.today();
       const ok = await NG.ui.confirm({
         title: 'Змінити числа рейтингу й бонусів?',
@@ -214,9 +225,9 @@ window.NG = window.NG || {};
           table(F('rating', ['events.changedReq', 'events.conflict'])), 'manual'),
         row('Рівні', h('span', null, 'За рейтингом класності (11.3): ', h('span', { class: 'rating-levels-text' }, levelsText), '. Позначка «проблемний» — завжди рівень «проблемний», доки її не знімуть вручну.'),
           h('div', null, table(F('rating', ['levels.gold', 'levels.reliable', 'levels.normal'])), gives), 'levels'),
-        row('Бонуси', `Знижки, ліміт ${U.num(b.limit)}%, купони і їхні строки (11). Купони, їхні строки й амбасадор уже діють у «Рефералці» (числа — на день нарахування купона); знижки й купони в замовленні — з наступних кроків етапу 4.`,
+        row('Бонуси', `Знижки, ліміт ${U.num(b.limit)}%, купони і їхні строки (11). Купони, їхні строки й амбасадор уже діють у «Рефералці» (числа — на день нарахування купона). Знижки, купони й безкоштовні add-ons у замовленні CRM підбирає сама (11.7).`,
           table(F('bonus', ['discounts.gold', 'discounts.ambassador', 'discounts.friend', 'discounts.early', 'limit', 'coupon.addons', 'coupon.respondentsAs', 'coupon.sciencePct',
-            'coupon.scienceMonths', 'coupon.courseUntil', 'ambassadorFriends'])), 'bonus'),
+            'coupon.scienceMonths', 'coupon.courseUntil', 'ambassadorFriends', 'semester.spring', 'semester.autumn'])), 'bonus'),
         barEl,
         row('Історія змін', 'Усі зміни — від найновішої.', historyList(), 'history')
       ];

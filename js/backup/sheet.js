@@ -34,7 +34,11 @@
    залишкові, амбасадор). Рахується з даних самої копії (js/rating/referral.js).
    Етап 4, крок 3: у «Замовленнях» — «Знижка — за що» (склад від CRM або «вручну:
    пояснення») і «Бонус за ранній запис».
-   Оновлено: 12.12.2026 · Етап 4, крок 3
+   Етап 4, крок 4: у «Замовленнях» — «Купон» (за якого друга і що дав: add-ons
+   безкоштовно або −10%) і «Безкоштовні add-ons» (add-on — причина: золотий
+   клієнт, ранній запис, за семестр, купон); у «Рефералці» в «Використано в
+   замовленні» — ще й що дав купон.
+   Оновлено: 14.12.2026 · Етап 4, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -60,8 +64,19 @@ window.NG = window.NG || {};
   }
 
   // ---------- Колонки ----------
-  function orderCols(clients) {
+  function orderCols(clients, RX) {
     const name = (id) => { const c = clients.get(id); return c ? C().fullName(c) : ''; };
+    // Етап 4, крок 4: купон замовлення — за якого друга і що дав (наукова без знімка знижки — відсоток із купона в даних копії)
+    const coupon = (o) => {
+      if (!o.coupon || !o.coupon.id || !NG.bonus) return '';
+      let g = NG.bonus.couponGave(o);
+      if (g && g.kind === 'science' && g.pct == null && RX && RX.bonus && RX.bonus.base) {
+        const c = clients.get(o.clientId);
+        g = NG.bonus.couponGave(o, c ? NG.bonus.couponById(c, o.coupon.id, RX) : null);
+      }
+      const fid = String(o.coupon.id).replace(/^kp_/, '');
+      return 'за друга ' + (name(fid) || 'клієнт (видалено)') + ' — ' + NG.bonus.gaveText(g, false);
+    };
     const brought = (o) => (o.broughtBy === 'client' ? 'Інший клієнт' + (o.referrerId && name(o.referrerId) ? ': ' + name(o.referrerId) : '') : C().label(C().BROUGHT, o.broughtBy));
     const created = (o) => (o.history || []).find((e) => e.type === 'create');
     return [
@@ -82,6 +97,9 @@ window.NG = window.NG || {};
       // Етап 4, крок 3: склад знижки від CRM (або ручна з поясненням) і бонус за ранній запис
       ['Знижка — за що', (o) => (o.discountWhy ? 'вручну: ' + o.discountWhy : (W().isTwoPart(o) ? ((o.parts || {}).theory || {}).discountFor : o.discountFor) || '')],
       ['Бонус за ранній запис', (o) => (o.kind !== 'course' ? '' : o.earlyBonus === 'pct' ? '−5%' : o.earlyBonus === 'send' ? 'безкоштовне позапланове надсилання частин' : (o.discCalc && o.discCalc.ok && (o.discCalc.sources || []).some((x) => x.k === 'early') ? '−5% (надсилання вже в пакеті)' : ''))],
+      // Етап 4, крок 4: купон і безкоштовні add-ons (add-on — причина)
+      ['Купон', coupon],
+      ['Безкоштовні add-ons', (o) => (NG.bonus ? NG.bonus.freeListText(o) : '')],
       ['До сплати', (o) => num(O().toPay(o))],
       ['Статус оплати', (o) => O().label(O().PAY, O().payStatusOf(o))],
       ['Оплачено', (o) => moneyText(O().paidSum(o))],
@@ -307,11 +325,14 @@ window.NG = window.NG || {};
     rs.forEach((s) => s.friends.slice().reverse().forEach((x) => {
       const k = x.coupon;
       const o = k && k.used ? orders.get(k.used.orderId) : null;
+      // Етап 4, крок 4: у «Використано в замовленні» — ще й що дав купон
+      const gave = o && NG.bonus ? NG.bonus.gaveText(NG.bonus.couponGave(o, k), true) : '';
       rows.push({
         owner: nm(s.client), friend: nm(x.friend), setDay: x.setDay, counted: x.ok ? 'так' : 'ні — заповнили після першої оплати друга (11.6, правило 6)',
         paidDay: x.paidDay, uah: x.ok ? x.paid.UAH : null, usd: x.ok ? x.paid.USD : null,
         coupon: k ? k.date : '', course: k ? k.course.until : '', science: k ? k.science.until : '',
-        state: k ? RF.stateLabel(k.state) : x.none ? RF.noneText(x.none) : '', used: o ? W().workLabel(o) + ' · записано ' + U.dateShort(o.recordDate) : k && k.used ? U.dateShort(k.used.date) : ''
+        state: k ? RF.stateLabel(k.state) : x.none ? RF.noneText(x.none) : '',
+        used: o ? W().workLabel(o) + ' · записано ' + U.dateShort(o.recordDate) + (gave ? ' — ' + gave : '') : k && k.used ? U.dateShort(k.used.date) : ''
       });
     }));
     if (!rs.length) return [{ friend: 'Рекомендацій ще немає.' }];
@@ -374,11 +395,12 @@ window.NG = window.NG || {};
     const byClient = new Map();
     orders.forEach((o) => { if (!byClient.has(o.clientId)) byClient.set(o.clientId, []); byClient.get(o.clientId).push(o); });
     const tasks = (dump.data.tasks || []).slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+    const RX = NG.rating.contextOf(dump.data, dump.day || U.today());
     return {
       properties: { title, timeZone: 'Europe/Kiev' },
       sheets: [
-        tab('Замовлення', orderCols(clients), orders),
-        tab('Клієнти', clientCols(byClient, clients, dump.day || U.today(), NG.rating.contextOf(dump.data, dump.day || U.today())), clientsArr),
+        tab('Замовлення', orderCols(clients, RX), orders),
+        tab('Клієнти', clientCols(byClient, clients, dump.day || U.today(), RX), clientsArr),
         tab('Задачі', taskCols(clients, new Map(orders.map((o) => [o.id, o]))), tasks),
         tab('Фінанси', financeCols, financeRows(dump, clients, new Map(orders.map((o) => [o.id, o])))),
         tab('Витрати', expenseCols(clients, new Map(orders.map((o) => [o.id, o]))),

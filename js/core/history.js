@@ -5,7 +5,9 @@
    Підписи полів і вигляд значень дає розділ (fields: { поле: { label, fmt } }).
    З кроку 4 поле може бути вкладеним: 'stages.theory.done' (у prev — за шляхом,
    у next — ключ як є).
-   Оновлено: 05.11.2026 · Етап 1, крок 4
+   Етап 4, крок 4: порожнє значення поля — «порожньо» або свій текст поля (empty;
+   напр., купон — «немає»).
+   Оновлено: 13.12.2026 · Етап 4, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -44,7 +46,7 @@ window.NG = window.NG || {};
   }
 
   function value(def, v) {
-    if (empty(v)) return h('span', { class: 'hist-empty' }, 'порожньо');
+    if (empty(v)) return h('span', { class: 'hist-empty' }, (def && def.empty) || 'порожньо');
     const s = def && def.fmt ? def.fmt(v) : (Array.isArray(v) ? v.join(', ') : String(v));
     return h('span', { class: 'hist-val' }, s);
   }

@@ -47,7 +47,13 @@
    Правка за переглядом (2026.12.12-9): «Варіанти строку з цінами» перемальовуються
    одразу, коли знижку вписують чи стирають руками або натискають «Взяти знижку
    CRM» — «до сплати зі знижкою» рахується з тієї знижки, що в полях (Е4-23).
-   Оновлено: 12.12.2026 · Етап 4, крок 3 (правка за переглядом)
+   Етап 4, крок 4: блок «Бонуси клієнта» (js/orders/form-bonus.js) — під «Бонусом
+   за ранній запис» (курсова чи диплом) або під терміновістю (наукова): правки
+   керівника золотому, add-on за семестр, купон. Подаровані add-ons — у полі free,
+   купон — у полі coupon { id, kind }; ціна, знижка, «До сплати», поділ і варіанти
+   строку перераховуються разом із ними. Купон увімкнено без жодного add-on —
+   не зберігається.
+   Оновлено: 13.12.2026 · Етап 4, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -147,9 +153,10 @@ window.NG = window.NG || {};
     deadline.addEventListener('input', () => autoDeadlines());
 
     // --- Поля під тип (8.3–8.5) ---
+    let bonus = null; // бонуси клієнта (етап 4, крок 4) — нижче, після ціни
     const work = NG.orderWorkForm.build(v, {
       edit, client: () => NG.store.get('clients', client.value), recordDate: () => recordDate.value || U.today(),
-      onChange: () => { armed = true; layout(); }
+      onChange: () => { armed = true; layout(); }, bonus: () => bonus
     });
 
     // --- Гроші: на все замовлення або по частинах (К4-2) ---
@@ -276,7 +283,7 @@ window.NG = window.NG || {};
     const price = NG.orderPrice.controller({
       edit, o, two: isTwo, kind: () => kind.value, values: priceValues, currency: cur,
       sig: () => { const x = work.values(); return JSON.stringify([kind.value, x.level, x.pkg, x.recordDate, x.materialsAt, x.dueBy, x.clientId, x.term, PART_KEYS.map((id) => partTerms[id].value), x.addons, x.free, x.presentation, x.sciType, x.urgency, currency.value]); },
-      opts: () => ({ client: curClient() || null, mixed: mixedOf() }),
+      opts: () => ({ client: curClient() || null, mixed: mixedOf(), semWho: bonus ? bonus.who() : '' }),
       single, parts: partBlocks, locked: () => mid, recalc: () => recalcAll(),
       discount: () => disc,
       pick: (t) => {
@@ -298,6 +305,13 @@ window.NG = window.NG || {};
     disc = NG.orderDiscount.controller({
       edit, o, kind: () => kind.value, two: isTwo, values: discValues, price: () => price.snap(), client: () => curClient() || null,
       currency: cur, single, parts: partBlocks, recalc: () => { recalcAll(); split.refresh(); price.draw(); }
+    });
+    // --- Бонуси клієнта (етап 4, крок 4): js/orders/form-bonus.js ---
+    bonus = NG.orderBonus.controller({
+      edit, o, kind: () => kind.value, client: () => curClient() || null,
+      values: () => Object.assign(work.values(), { id: edit ? o.id : undefined }),
+      earlySend: () => work.earlySend(), price: () => price.snap(), discValues: () => discValues(),
+      setAddon: (id, on) => work.setAddon(id, on), drawAddons: () => work.drawAddons(), onChange: () => layout()
     });
     // Варіанти строку — «до сплати зі знижкою» з полів (Е4-23): перемалювати після ручного введення знижки
     [single].concat(PART_KEYS.map((id) => partBlocks[id])).forEach((b) => b.discountInput.addEventListener('input', () => price.draw()));
@@ -399,6 +413,10 @@ window.NG = window.NG || {};
       autoDeadlines();
       recalcAll();
       price.refresh();
+      // Бонуси клієнта — під «Бонусом за ранній запис» (курсова) або під терміновістю (наукова); подаровані add-ons міняють ціну
+      const spot = k === 'science' ? work.el.urgency : work.el.early;
+      if (spot.nextSibling !== bonus.el) spot.after(bonus.el);
+      if (bonus.refresh()) price.refresh();
       disc.refresh();
       price.draw(); // варіанти строку — із сумою зі знижкою (Е4-23)
       split.refresh();
@@ -458,7 +476,7 @@ window.NG = window.NG || {};
       }, money);
       // Поля іншого типу при зміні типу очищаються
       const empty = {
-        level: '', pkg: '', topic: '', methods: [], supervisor: '', materialsAt: '', dueBy: '', term: '', addons: {}, stages: {}, respondents: null, earlyBonus: '', free: null,
+        level: '', pkg: '', topic: '', methods: [], supervisor: '', materialsAt: '', dueBy: '', term: '', addons: {}, stages: {}, respondents: null, earlyBonus: '', free: null, coupon: null,
         sciType: '', sciTypeNote: '', urgency: '', discipline: '', teacher: '', volume: null, reqFormat: '', reqLang: '', reqSources: null, taskUrl: '', output: null
       };
       Object.assign(d, empty, work.read(k));
@@ -475,7 +493,7 @@ window.NG = window.NG || {};
 
     /** failed — запит зберігають як «не відбулось»: умови для проблемного клієнта тоді не потрібні. */
     function validate(d, failed) {
-      const all = [fKind, fClient, fBrought, fRef, fExec, fRecord, fGrade, fDrive, fChat, fRulesDate, price.field, disc.field, split.field]
+      const all = [fKind, fClient, fBrought, fRef, fExec, fRecord, fGrade, fDrive, fChat, fRulesDate, price.field, disc.field, split.field, bonus.field]
         .concat(single.fields, partBlocks.theory.fields, partBlocks.empirics.fields, work.fields);
       all.forEach((f) => f.setError(''));
       const err = (f, text) => { f.setError(text); return false; };
@@ -487,6 +505,7 @@ window.NG = window.NG || {};
       if (!d.executor) return err(fExec, 'Обери, хто виконує.');
       if (!failed && !terms.validate(err)) return false;
       if (!work.validate(d.kind, d, err)) return false;
+      if (!bonus.validate(err)) return false;
       if (!d.recordDate) return err(fRecord, 'Вкажи дату запису.');
       if (d.parts) {
         for (const id of PART_KEYS) { if (!partBlocks[id].validate(d.parts[id], err)) return false; }

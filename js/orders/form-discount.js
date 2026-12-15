@@ -22,7 +22,11 @@
    введення — це ручна знижка 0 (пояснення, «Взяти знижку CRM», сповіщення).
    Порожнє поле, яке людина не чіпала, CRM заповнює, як і раніше. Не залежить
    від того, в якому порядку спрацьовують обробники введення.
-   Оновлено: 12.12.2026 · Етап 4, крок 3 (правка за переглядом)
+   Етап 4, крок 4: знижка перераховується й тоді, коли змінюють купон чи
+   безкоштовні add-ons (блок «Бонуси клієнта»); у картці — рядок «Купон»: за
+   якого друга і що дав (add-ons безкоштовно або −10%), 5.2 завдання кроку 4.
+   Порція 2: текст «що дав купон» — спільний (NG.bonus.couponGave, gaveText).
+   Оновлено: 14.12.2026 · Етап 4, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -118,7 +122,7 @@ window.NG = window.NG || {};
       const sk = s && s.ok ? [s.kind, s.list, s.cur, !!s.hot, s.period || '', !!s.two, conv ? s.total : null] : null;
       const prices = other || conv ? (ctx.two() ? [((v.parts || {}).theory || {}).price, ((v.parts || {}).empirics || {}).price] : v.price) : null;
       return JSON.stringify([v.kind, v.clientId, v.recordDate, v.level, v.pkg, v.materialsAt, v.dueBy, v.sciType, v.urgency, v.currency,
-        other && v.presentation ? 1 : 0, v.earlyBonus || '', sk, prices]);
+        other && v.presentation ? 1 : 0, v.earlyBonus || '', sk, prices, v.free || null, v.coupon ? v.coupon.id : '']);
     }
 
     function refresh() {
@@ -201,10 +205,22 @@ window.NG = window.NG || {};
     if (DS().problemOn(c, rd < today ? rd : today, today)) return null;
     return DS().early(o, { client: c });
   }
-  /** Рядки картки (kv — рядок «назва: значення»): як порахована знижка, ручна знижка, нагадування. */
+  /** Купон у замовленні (етап 4, крок 4): «за друга [ім'я] — [add-ons] безкоштовно» або «— −10%». */
+  function couponRow(o, kv) {
+    if (!o.coupon || !o.coupon.id || !NG.bonus) return null;
+    const f = NG.bonus.friendOfId(o.coupon.id);
+    const name = f && !f.deletedAt ? h('a', { href: '#/clients/' + f.id }, NG.clients.fullName(f)) : (f ? NG.clients.fullName(f) : 'клієнт (видалено)');
+    // Що дав купон — спільний текст із «Рефералкою», карткою клієнта й копією (NG.bonus.couponGave, порція 2)
+    let g = NG.bonus.couponGave(o);
+    if (g && g.kind === 'science' && g.pct == null) g = NG.bonus.couponGave(o, NG.bonus.couponOfOrder(o));
+    return kv('Купон', h('span', { class: 'coupon-order' }, 'за друга ', name, ' — ' + NG.bonus.gaveText(g, false)));
+  }
+  /** Рядки картки (kv — рядок «назва: значення»): купон, як порахована знижка, ручна знижка, нагадування. */
   function cardRows(o, kv) {
     const out = [];
     const d = o.discCalc && o.discCalc.ok ? o.discCalc : null;
+    const cr = couponRow(o, kv);
+    if (cr) out.push(cr);
     if (o.discountWhy) {
       out.push(kv('Знижка вручну', h('span', { class: 'disc-manual' }, d ? `CRM порахувала ${crmOf(d)}. ` : '', h('span', { class: 'muted' }, 'Чому інша: '), o.discountWhy)));
     } else if (d) {
@@ -227,5 +243,5 @@ window.NG = window.NG || {};
     return out;
   }
 
-  NG.orderDiscount = { controller, cardRows, earlyOf };
+  NG.orderDiscount = { controller, cardRows, couponRow, earlyOf };
 })(window.NG);

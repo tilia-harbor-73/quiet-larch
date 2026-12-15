@@ -29,7 +29,14 @@
    11.6 правило 7). Ранній тариф перестав діяти — CRM знімає галочку й пише про
    це; платним його ставлять вручну (рішення «б»). values() і read() віддають
    earlyBonus і free.
-   Оновлено: 12.12.2026 · Етап 4, крок 3
+   Етап 4, крок 4: безкоштовні add-ons — з усіх причин (поле free): золотий клієнт,
+   ранній запис, за семестр, купон (js/orders/form-bonus.js — блок «Бонуси
+   клієнта», ctx.bonus()). Подарований add-on — галочка стоїть, заблокована, з
+   позначкою «безкоштовно — [причина]»; презентація теж може бути подарована.
+   values() і read() віддають ще й coupon; setAddon / drawAddons — для блоку
+   бонусів; earlySend() — надсилання обрано за ранній запис; el.urgency — поле
+   терміновості (під ним — «Бонуси клієнта» наукової).
+   Оновлено: 13.12.2026 · Етап 4, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -138,6 +145,7 @@ window.NG = window.NG || {};
     const fTypeNote = F.field({ label: 'Що саме', control: sciTypeNote, required: true, wide: true });
     fTypeNote.el.hidden = sciType.value !== 'other';
     const urgency = F.segmented({ value: sv.urgency || (ctx.edit ? '' : 'normal'), options: W().URGENCY, label: 'Терміновість', onChange: ctx.onChange });
+    const fUrgency = F.field({ label: 'Терміновість', control: urgency, wide: true, hint: 'Ціну й презентацію CRM бере з прайсу (12.6); «інше» — вручну. Поділ поки вручну.' });
     const discipline = F.input({ name: 'discipline', value: sv.discipline || '', maxlength: 150 });
     const teacher = F.input({ name: 'teacher', value: sv.teacher || '', maxlength: 150, placeholder: 'ПІБ' });
     const sciTopic = F.input({ name: 'sciTopic', value: sv.topic || '', maxlength: 300, placeholder: 'тема або напр., варіант 7' });
@@ -147,7 +155,7 @@ window.NG = window.NG || {};
     const fVolume = F.field({ label: 'Обсяг', control: h('div', { class: 'range' }, volumeN, volumeUnit) });
     const scienceSec = sec('Наукова робота',
       h('div', { class: 'form-grid' }, fSciType.el, fTypeNote.el,
-        F.field({ label: 'Терміновість', control: urgency, wide: true, hint: 'Ціну й презентацію CRM бере з прайсу (12.6); «інше» — вручну. Поділ поки вручну.' }).el,
+        fUrgency.el,
         F.field({ label: 'Дисципліна', control: discipline }).el, F.field({ label: 'Викладач', control: teacher }).el,
         F.field({ label: 'Тема або номер варіанта', control: sciTopic, wide: true }).el, fVolume.el));
     const reqFormat = F.input({ name: 'reqFormat', value: sv.reqFormat || '', maxlength: 300, placeholder: 'напр., Times New Roman 14, інтервал 1,5' });
@@ -241,7 +249,24 @@ window.NG = window.NG || {};
       drawResp();
       ctx.onChange();
     }
-    const freeNow = () => (kindNow === 'course' && earlyBonus === 'send' && !fEarly.el.hidden ? { extraSend: 'early' } : null);
+    /** Надсилання обрано за ранній запис (11.5). */
+    const earlySend = () => kindNow === 'course' && earlyBonus === 'send' && !fEarly.el.hidden;
+    const bonusOf = () => (ctx.bonus ? ctx.bonus() : null);
+    /**
+     * Подаровані add-ons: { id: gold | early | semester | coupon } або null (етап 4, крок 4). Порядок причин — золотий,
+     * ранній запис, семестр, купон (рішення «д»): пізніша не бере add-on, який уже дала раніша.
+     */
+    function freeNow() {
+      if (kindNow !== 'course') return null;
+      const b = bonusOf();
+      const bf = b ? b.free() : {};
+      const out = {};
+      Object.keys(bf).forEach((k) => { if (bf[k] === 'gold') out[k] = 'gold'; });
+      if (earlySend() && !out.extraSend) out.extraSend = 'early';
+      Object.keys(bf).forEach((k) => { if (!out[k]) out[k] = bf[k]; });
+      return Object.keys(out).length ? out : null;
+    }
+    const couponNow = () => { const b = bonusOf(); return b ? b.coupon() : null; };
 
     // ---------- Перемальовування ----------
     function drawPkgHint() {
@@ -280,8 +305,8 @@ window.NG = window.NG || {};
         // Для ціни (крок 3): строк, add-ons, презентація; наукова — тип і терміновість
         term: term.value, addons: effAddons(), presentation: kindNow === 'science' ? outPres.input.checked : presentationOn,
         sciType: sciType.value, urgency: urgency.value,
-        // Для знижки (етап 4, крок 3): бонус за ранній запис і подаровані add-ons
-        earlyBonus: kindNow === 'course' ? earlyBonus : '', free: freeNow()
+        // Для знижки (етап 4, крок 3): бонус за ранній запис і подаровані add-ons; купон (крок 4)
+        earlyBonus: kindNow === 'course' ? earlyBonus : '', free: freeNow(), coupon: couponNow()
       };
     }
     const info = () => (kindNow === 'course' ? PD().info(values(), { client: ctx.client() || null }) : null);
@@ -352,6 +377,13 @@ window.NG = window.NG || {};
         inf && inf.line ? h('span', { class: 'period-line' + (inf.early.state === 'expired' ? ' is-off' : ''), dataset: { early: inf.early.state } }, U.cap(inf.line) + (inf.early.state === 'pending' ? '.' : '.')) : null);
     }
 
+    /** Позначка подарованого add-on (11.3–11.5): причина й пункт ТЗ; де змінити. */
+    function freeHint(why) {
+      if (why === 'early') return 'безкоштовно — ранній запис (11.5); змінити — у «Бонус за ранній запис»';
+      const b = bonusOf();
+      const t = 'безкоштовно — ' + NG.bonus.freeText(why, b ? b.who() : '');
+      return why === 'gold' ? t : t + '; змінити — у «Бонуси клієнта»';
+    }
     function drawAddons() {
       const inc = W().included(level.value, pkg.value);
       const free = freeNow() || {};
@@ -361,9 +393,10 @@ window.NG = window.NG || {};
         const note = W().includedNote(level.value, a.id);
         const box = F.checkbox({
           name: 'addon-' + a.id, label: a.label,
-          checked: a.id === 'presentation' ? presentationOn : isInc || isFree || !!addonState[a.id],
-          hint: isInc ? 'входить у пакет' + (note ? ` (${note})` : '') : isFree ? 'безкоштовно — ранній запис (11.5); змінити — у «Бонус за ранній запис»' : a.id === 'presentation' ? 'Не входить у жоден пакет.' : null
+          checked: a.id === 'presentation' ? presentationOn || isFree : isInc || isFree || !!addonState[a.id],
+          hint: isInc ? 'входить у пакет' + (note ? ` (${note})` : '') : isFree ? freeHint(free[a.id]) : a.id === 'presentation' ? 'Не входить у жоден пакет.' : null
         });
+        if (isFree) box.dataset.free = free[a.id];
         if (isInc) { box.input.disabled = true; box.classList.add('is-included'); }
         if (isFree) { box.input.disabled = true; box.classList.add('is-free'); }
         box.input.addEventListener('change', () => {
@@ -376,6 +409,15 @@ window.NG = window.NG || {};
         });
         return box;
       }));
+    }
+    /** Поставити чи зняти галочку add-on (блок «Бонуси клієнта»: подарували — стоїть; зняли подарунок — знято). */
+    function setAddon(id, on) {
+      if (id === 'presentation') presentationOn = !!on;
+      else addonState[id] = !!on;
+      if (id === 'extraSend' && on) earlyLost.hidden = true;
+      drawAddons();
+      drawStages();
+      drawResp();
     }
     const effAddons = () => {
       const out = {};
@@ -471,7 +513,7 @@ window.NG = window.NG || {};
           materialsAt: materialsAt.value, dueBy: dueSel.value || '', term: two ? '' : term.value,
           addons: effAddons(), presentation: presentationOn, stages,
           respondents: showR ? { goal: parseInt0(respGoal.value), got: parseInt0(respGot.value), note: t(respNote) } : (v.respondents || null),
-          earlyBonus: fEarly.el.hidden ? '' : earlyBonus, free: freeNow()
+          earlyBonus: fEarly.el.hidden ? '' : earlyBonus, free: freeNow(), coupon: couponNow()
         };
       }
       if (kind === 'science') {
@@ -482,7 +524,7 @@ window.NG = window.NG || {};
           volume: n == null ? null : { n, unit: volumeUnit.value },
           reqFormat: t(reqFormat), reqLang: t(reqLang), reqSources: parseInt0(reqSources.value), taskUrl: normUrl(t(taskUrl)),
           output: { text: outText.input.checked, theses: outTheses.input.checked }, presentation: outPres.input.checked,
-          earlyBonus: '', free: null
+          earlyBonus: '', free: null, coupon: couponNow()
         };
       }
       return { presentation: false };
@@ -524,10 +566,10 @@ window.NG = window.NG || {};
     setKind(kindNow);
 
     return {
-      el: { course: courseSec, courseDates, period: periodEl, early: earlyEl, addons: addonsSec, stages: stagesSec, resp: respSec, science: scienceSec, req: reqSec, output: outputSec },
+      el: { course: courseSec, courseDates, period: periodEl, early: earlyEl, addons: addonsSec, stages: stagesSec, resp: respSec, science: scienceSec, req: reqSec, output: outputSec, urgency: fUrgency.el },
       setKind, refreshDue, level: () => level.value, pkg: () => pkg.value, read, validate,
       values, info, termsOf, fillTerms, termNote, optionText, term: () => term.value, stageDeadline, setStageDeadline, lockTerm, setTerm,
-      earlyBonus: () => earlyBonus, setEarly,
+      earlyBonus: () => earlyBonus, setEarly, earlySend, setAddon, drawAddons,
       fields: [fLevel, fPkg, fDue, fTerm, fGoal, fGot, fSciType, fTypeNote, fVolume, fSources, fTask]
     };
   }

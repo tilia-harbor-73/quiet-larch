@@ -41,7 +41,10 @@
    Етап 4, крок 3: подарований add-on (поле замовлення free, 11.5) у поділ не йде —
    його ніхто не оплачує (11.6 правило 7); знижка CRM (js/price/discount.js)
    зменшує «До сплати», як і раніше (11.1, 14.6).
-   Оновлено: 12.12.2026 · Етап 4, крок 3
+   Етап 4, крок 4: так само — add-ons і презентація, подаровані золотому клієнтові,
+   за семестр чи купоном (у знімку calc їх немає серед add-ons; без знімка — за
+   полем free).
+   Оновлено: 13.12.2026 · Етап 4, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -136,7 +139,7 @@ window.NG = window.NG || {};
         const inc = W().included(v.level, v.pkg);
         // Подарований add-on (v.free, 11.5) ніхто не оплачує — у поділ не йде (11.6 правило 7)
         Object.keys(v.addons || {}).forEach((k) => { const x = Number((pl.addons || {})[k]); if (v.addons[k] && !inc.includes(k) && !(v.free || {})[k] && k !== 'presentation' && x > 0) out[k] = x; });
-        if (v.presentation && Number((pl.addons || {}).presentation) > 0) out.presentation = Number(pl.addons.presentation);
+        if (v.presentation && !(v.free || {}).presentation && Number((pl.addons || {}).presentation) > 0) out.presentation = Number(pl.addons.presentation);
       } else {
         srcCur = 'UAH';
         const x = Number(((pl.sciencePresentation || {})[v.urgency]));

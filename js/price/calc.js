@@ -24,6 +24,11 @@
    Етап 4, крок 3: add-on, подарований клієнтові (поле замовлення free { id: чому },
    зараз — позапланове надсилання за ранній запис, 11.5), до ціни не додається —
    його ніхто не оплачує (11.6 правило 7); у знімку — free { id: { why, list } }.
+   Етап 4, крок 4: причини «безкоштовно» — ще й золотий клієнт (gold, 11.3), за
+   семестр (semester, 11.3 і 11.4) і купон (coupon, 11.4). Подарована презентація
+   (купон чи семестр амбасадору, Е4-9) дарується повністю — у ціну не йде, хоч би
+   скільки коштувала з націнками; у знімку list — її базова ціна з прайсу (для
+   відсотка купона). opts.semWho = 'ambassador' — у поясненні семестр з (11.4).
 
    Знімок розрахунку (calc) зберігається в замовленні, щоб ціна не змінювалась,
    коли пізніше змінять прайс чи націнки (12.1):
@@ -32,9 +37,9 @@
      shares [{ part ('' | theory | empirics), base, term, tpct, f, raw }], raw,
      round, work, theory, empirics, addons { id: ціна }, addonsSum, presBase,
      presentation, total, parts { theory, empirics } | null, urgency (наукова),
-     free { id: { why, list } } (етап 4, крок 3) }.
+     free { id: { why, list, ref } } (етап 4, кроки 3–4) }.
    Етап 3, крок 3 (новий файл).
-   Оновлено: 12.12.2026 · Етап 4, крок 3
+   Оновлено: 13.12.2026 · Етап 4, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -156,14 +161,22 @@ window.NG = window.NG || {};
     const inc = W().included(v.level, v.pkg);
     const free = v.free || {};
     c.addons = {};
+    /** Подарований add-on (11.3–11.5, 11.6 правило 7) — до ціни не додається; у знімку — причина й ціна за прайсом. */
+    const gift = (k, p) => {
+      if (!(p > 0)) return;
+      c.free = c.free || {};
+      c.free[k] = { why: free[k], list: p };
+      if (free[k] === 'semester' && opts.semWho === 'ambassador') c.free[k].ref = '11.4';
+    };
     Object.keys(v.addons || {}).forEach((k) => {
       if (!v.addons[k] || k === 'presentation' || inc.includes(k)) return;
       const p = Number(((list.addons || {})[k]));
-      // Подарований add-on (11.5, 11.6 правило 7) — до ціни не додається
-      if (free[k]) { if (p > 0) { c.free = c.free || {}; c.free[k] = { why: free[k], list: p }; } return; }
+      if (free[k]) { gift(k, p); return; }
       if (p > 0) c.addons[k] = p;
     });
     c.presBase = v.presentation ? Number((list.addons || {}).presentation) || 0 : null;
+    // Подарована презентація (Е4-9) — повністю, без ціни з націнками
+    if (v.presentation && free.presentation) { gift('presentation', c.presBase); c.presBase = null; }
     return finish(c);
   }
 
@@ -278,8 +291,9 @@ window.NG = window.NG || {};
     const names2 = Object.fromEntries(W().ADDONS.map((a) => [a.id, a.label]));
     const ad = Object.keys(c.addons || {});
     if (ad.length) out.push({ k: 'addons', text: '+ add-ons за прайсом: ' + ad.map((k) => `${names2[k] || k} ${usd(c.addons[k])}`).join(', ') + (c.two ? ' (разом з емпірикою)' : '') });
-    const FREE_WHY = { early: 'ранній запис, 11.5' };
-    Object.keys(c.free || {}).forEach((k) => out.push({ k: 'free', text: `${U.cap(names2[k] || k)} — безкоштовно (${FREE_WHY[c.free[k].why] || c.free[k].why}): до ціни не додається` }));
+    const FREE_WHY = { early: 'ранній запис, 11.5', gold: 'золотий клієнт, 11.3', semester: 'за семестр, 11.3', coupon: 'купон, 11.4' };
+    const freeWhy = (x) => (x.why === 'semester' && x.ref ? `за семестр, ${x.ref}` : FREE_WHY[x.why] || x.why);
+    Object.keys(c.free || {}).forEach((k) => out.push({ k: 'free', text: `${U.cap(names2[k] || k)} — безкоштовно (${freeWhy(c.free[k])}): до ціни не додається` }));
     if (c.presBase != null) {
       const how = c.personal || r2(c.raw) === r2(c.list) ? 'без націнок' : `${U.num(c.presBase)} × ${U.num(r2(c.raw))} / ${U.num(c.list)}, вгору до цілого`;
       out.push({ k: 'pres', text: `+ презентація ${usd(c.presentation)} (${how})` + (c.two ? ', разом з емпірикою' : '') });

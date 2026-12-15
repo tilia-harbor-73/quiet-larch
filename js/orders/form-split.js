@@ -19,7 +19,9 @@
    Правка за переглядом (2026.12.12-9): якщо стерти клавішею всі три поля поділу,
    CRM їх більше не заповнює знову — це ручний поділ (пояснення, «Взяти поділ CRM»),
    як і будь-який інший. Порожні поля, які людина не чіпала, CRM заповнює, як і раніше.
-   Оновлено: 12.12.2026 · Етап 4, крок 3 (правка за переглядом)
+   Етап 4, крок 4: подарована презентація (купон чи семестр амбасадору) — теж без
+   «хто зробив»; поділ перераховується, коли змінюються безкоштовні add-ons.
+   Оновлено: 13.12.2026 · Етап 4, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -69,7 +71,7 @@ window.NG = window.NG || {};
       // Подарований add-on (поле free, 11.5) ніхто не оплачує — «хто зробив» для поділу не потрібне (11.6 правило 7)
       const out = ['questionnaire', 'extraSend', 'revisions'].filter((id) => (v.addons || {})[id] && !inc.includes(id) && !(v.free || {})[id]);
       if (joint && pieces()) SP().carveIds(v).forEach((id) => { if (!out.includes(id)) out.push(id); });
-      if (v.presentation) out.push('presentation');
+      if (v.presentation && !(v.free || {}).presentation) out.push('presentation');
       return ['questionnaire', 'extraSend', 'revisions', 'presentation'].filter((id) => out.includes(id));
     }
     function doerOf(id) { return picked[id] && (doers[id] === 'marko' || doers[id] === 'nazik') ? doers[id] : defaultDoer(); }
@@ -207,7 +209,7 @@ window.NG = window.NG || {};
     function sig() {
       const v = vals();
       const money = (x) => [x.price, x.discount];
-      return JSON.stringify([v.kind, v.clientId, v.broughtBy, v.executor, v.recordDate, v.currency, v.level, v.pkg, v.addons, v.presentation, v.urgency, v.sciType,
+      return JSON.stringify([v.kind, v.clientId, v.broughtBy, v.executor, v.recordDate, v.currency, v.level, v.pkg, v.addons, v.free || null, v.presentation, v.urgency, v.sciType,
         ctx.two() ? [money(W().partOf(v, 'theory')), money(W().partOf(v, 'empirics'))] : money(v), v.partExec, v.addonsBy]);
     }
 

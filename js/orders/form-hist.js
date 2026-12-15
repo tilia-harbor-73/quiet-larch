@@ -17,7 +17,10 @@
    Етап 4, крок 3 (порція 2): поле problemTerms — нове замовлення проблемного
    клієнта «за передоплатою» чи «за згодою обох» (11.8, Е4-10); сповіщення про
    нього — js/orders/problem-terms.js.
-   Оновлено: 12.12.2026 · Етап 4, крок 3
+   Етап 4, крок 4: поле coupon — «Купон» («за друга [ім'я]» / «немає»); у free —
+   причини «золотий клієнт», «за семестр», «купон». Сповіщення партнерові про
+   купон чи безкоштовний add-on немає (у 5.2 ТЗ його немає).
+   Оновлено: 13.12.2026 · Етап 4, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -34,7 +37,7 @@ window.NG = window.NG || {};
   // Поля форми, зміни яких пишуться в історію (вкладені — через крапку, рішення кроку 4)
   const FIELDS = ['kind', 'clientId', 'broughtBy', 'referrerId', 'executor', 'recordDate', 'deadline', 'deadlineTime',
     'price', 'currency', 'discount', 'discountFor', 'discountWhy', 'discCalc', 'split', 'splitWhy', 'splitCalc', 'partExec', 'addonsBy', 'priceWhy', 'calc', 'presentation', 'grade', 'driveUrl', 'chatUrl', 'rulesAgreed',
-    'level', 'pkg', 'topic', 'methods', 'supervisor', 'materialsAt', 'dueBy', 'term', 'addons', 'earlyBonus', 'free', 'problemTerms']
+    'level', 'pkg', 'topic', 'methods', 'supervisor', 'materialsAt', 'dueBy', 'term', 'addons', 'earlyBonus', 'free', 'coupon', 'problemTerms']
     .concat(...STAGE_KEYS.map((s) => ['mode', 'deadline', 'done', 'doneBy'].map((k) => `stages.${s}.${k}`)))
     .concat(['respondents.goal', 'respondents.got', 'respondents.note'])
     .concat(...PART_KEYS.map((p) => ['price', 'discount', 'discountFor', 'split', 'term'].map((k) => `parts.${p}.${k}`)))
@@ -45,7 +48,9 @@ window.NG = window.NG || {};
   const SPLIT = ['split', 'splitWhy'].concat(PART_KEYS.map((p) => `parts.${p}.split`));
   const WHY = ['priceWhy', 'splitWhy', 'discountWhy'];
   const EARLY_LABEL = { '': 'ще не обрано', pct: '−5%', send: 'безкоштовне позапланове надсилання частин' };
-  const FREE_WHY = { early: 'ранній запис' };
+  const FREE_WHY = { early: 'ранній запис', gold: 'золотий клієнт', semester: 'за семестр', coupon: 'купон' };
+  /** Купон: «за друга [ім'я]» (id купона — 'kp_<id друга>'). */
+  const couponText = (v) => { if (!v || !v.id) return 'немає'; const f = NG.bonus ? NG.bonus.friendOfId(v.id) : null; return 'за друга ' + (f ? C().fullName(f) : 'клієнт (видалено)'); };
 
   const yesNo = (v) => (v ? 'так' : 'ні');
   const nameOf = (id) => { const c = NG.store.get('clients', id); return c ? C().fullName(c) : 'клієнт (видалено)'; };
@@ -72,6 +77,7 @@ window.NG = window.NG || {};
     discountWhy: { label: 'Чому знижка інша, ніж порахувала CRM' },
     earlyBonus: { label: 'Бонус за ранній запис', fmt: (v) => EARLY_LABEL[v] || v },
     problemTerms: { label: 'Проблемний клієнт — нове замовлення', fmt: (v) => NG.problemTerms.histText(v) },
+    coupon: { label: 'Купон', fmt: couponText, empty: 'немає' },
     free: { label: 'Безкоштовні add-ons', fmt: (v) => Object.keys(v || {}).map((k) => `${(W().ADDONS.find((a) => a.id === k) || {}).label || k} — ${FREE_WHY[v[k]] || v[k]}`).join(', ') || 'немає' },
     split: { label: 'Поділ', fmt: splitText },
     splitWhy: { label: 'Чому поділ інший, ніж порахувала CRM' },
@@ -135,7 +141,7 @@ window.NG = window.NG || {};
   /** Рядок зміни для сповіщення: «Ціна: 160 → 180». */
   function changeLine(c) {
     const def = HIST_FIELDS[c.f] || { label: c.f };
-    const v = (x) => (x == null || x === '' ? 'порожньо' : def.fmt ? def.fmt(x) : String(x));
+    const v = (x) => (x == null || x === '' ? def.empty || 'порожньо' : def.fmt ? def.fmt(x) : String(x));
     return `${def.label}: ${v(c.from)} → ${v(c.to)}`;
   }
 

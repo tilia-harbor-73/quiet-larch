@@ -20,7 +20,13 @@
    біля статусів — у картці й (за переглядом, «3 — Б») у списку «Клієнти». Особисті клієнти Марка — без бонусів (1.9; у картці —
    «Рейтинг і бонуси не діють» у блоці рейтингу).
    Етап 4, крок 2 (новий файл).
-   Оновлено: 12.12.2026 · Етап 4, крок 2 (правка за переглядом)
+   Етап 4, крок 4 (порція 2): біля використаного купона — що він дав
+   («Використано: [замовлення · записано дата] — [add-ons] безкоштовно» або
+   «— −10% на наукову»), і в розділі, і в картці; у «Бонуси й купони» картки —
+   рядок «Add-on за семестр» для надійного й амбасадора на сьогодні
+   («[осінній / весняний] семестр [2026/27]: ще не використано» або
+   «використано — [замовлення] ([add-on])»).
+   Оновлено: 14.12.2026 · Етап 4, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -56,10 +62,25 @@ window.NG = window.NG || {};
     return h('ul', { class: 'coupon-lines' }, RF().couponLines(k).map((l) => h('li', { class: 'coupon-line' + (!k.used && today > l.until ? ' is-past' : ''), dataset: { kind: l.kind } },
       h('span', { class: 'coupon-what' }, l.what + ': '), l.give, h('span', { class: 'coupon-until' }, ' — до ', h('time', { class: 'mono', datetime: l.until }, U.dateShort(l.until))))));
   }
+  /** «Використано: [замовлення · записано дата] — [add-ons] безкоштовно» або «— −10% на наукову» (етап 4, крок 4). */
   function usedText(k) {
     if (!k.used) return null;
     const o = NG.store.get('orders', k.used.orderId);
-    return h('div', { class: 'coupon-used' }, 'Використано: ', o && !o.deletedAt ? h('a', { href: '#/orders/' + o.id }, NG.work.workLabel(o) + ' · записано ' + U.dateShort(o.recordDate)) : U.dateShort(k.used.date));
+    const g = o && NG.bonus ? NG.bonus.couponGave(o, k) : null;
+    return h('div', { class: 'coupon-used' }, 'Використано: ', o && !o.deletedAt ? h('a', { href: '#/orders/' + o.id }, NG.work.workLabel(o) + ' · записано ' + U.dateShort(o.recordDate)) : U.dateShort(k.used.date),
+      g ? h('span', { class: 'coupon-gave', dataset: { kind: g.kind } }, ' — ' + NG.bonus.gaveText(g, true)) : null);
+  }
+  /** Рядок «Add-on за семестр» (11.3, 11.4): лише надійному й амбасадору на сьогодні; null — інакше. */
+  function semesterRow(c) {
+    const sn = NG.bonus ? NG.bonus.semesterNow(c) : null;
+    if (!sn) return null;
+    const per = `${NG.bonus.semName(sn.period)} семестр ${sn.period.year}`;
+    const o = sn.used;
+    const val = o
+      ? h('span', { class: 'sem-used' }, per + ': використано — ', h('a', { href: '#/orders/' + o.id }, NG.work.workLabel(o) + ' · записано ' + U.dateShort(o.recordDate)),
+        sn.addon ? ` (${NG.bonus.label(sn.addon)})` : '')
+      : h('span', { class: 'sem-free' }, per + ': ще не використано');
+    return kv('Add-on за семестр', val, 'semester');
   }
 
   // ---------- Картка клієнта (9.2) ----------
@@ -80,6 +101,8 @@ window.NG = window.NG || {};
       ? h('span', null, `так, з ${U.dateShort(amb.since)}: ${amb.count} ${friendWord(amb.count)} оплатили замовлення. Постійна знижка ${U.num(b.discounts ? b.discounts.ambassador : 10)}% на все (замість ${U.num(b.discounts ? b.discounts.gold : 5)}%) і, якщо замовляє курсові чи дипломи, безкоштовний add-on на вибір раз на семестр` + (amb.active ? '.' : ' — не діють, поки «проблемний».'))
       : `ні — друзів, які оплатили замовлення: ${amb ? amb.count : 0} з ${amb ? amb.need : b.ambassadorFriends}`;
     rows.push(kv('Амбасадор', ambText, 'amb'));
+    const sem = semesterRow(c);
+    if (sem) rows.push(sem);
     if (fr.length) {
       const ok = fr.filter((x) => x.ok).length;
       rows.push(kv('Привів друзів', h('span', null, `зараховано ${ok}, оплатили ${fr.filter((x) => x.paidDay).length}` + (fr.length > ok ? ` (ще ${fr.length - ok} не зараховано)` : '') + '. ', h('a', { href: '#/referral' }, 'У «Рефералці» →')), 'friends'));

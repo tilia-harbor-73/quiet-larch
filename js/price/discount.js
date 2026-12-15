@@ -29,15 +29,27 @@
      сьогодні (рішення «д»).
    Безкоштовне позапланове надсилання за ранній запис — не знижка: у ліміт не
    рахується (Е4-7); його ніхто не оплачує (11.6 правило 7) — js/price/calc.js.
+   Етап 4, крок 4 — купон (11.4, 11.6 правило 3, рішення «ґ»; який купон
+   підходить — js/price/bonus.js):
+   • курсова чи диплом: add-ons з купона (у знімку ціни free з причиною coupon)
+     у відсотках = сума їхніх цін за прайсом ÷ ціна пакета з прайсу (презентація
+     — за базовою ціною, Е4-9). Купон діє повністю, навіть понад ліміт; знижки у
+     відсотках — лише в межах «місця»: ліміт − відсоток купона (room). Купон сам
+     дає ліміт або більше — інші знижки не діють;
+   • наукова: купон −10% — ще одне джерело знижки (coupon) у межах ліміту; оплачує
+     каса, як і решта знижок наукової;
+   • в екстрений і дуже екстрений період, на наукову «дуже терміново», особистому
+     й «проблемному» купон не діє (у знімку coupon — null).
 
    Знімок discCalc зберігається в замовленні (як calc для ціни):
    { v: 1, ok, kind, cur, day, base, from ('list' | 'typed' | 'converted'),
-     limit, sources [{ k: ambassador | gold | friend | early, pct }], sum, pct,
-     amount, parts { theory, empirics } | null, off ('' | personal | problem |
+     limit, sources [{ k: ambassador | gold | friend | early | coupon, pct }], sum,
+     pct, amount, parts { theory, empirics } | null, off ('' | personal | problem |
      hot), hot ('' | extreme | very | sciVery), first, early { state, until,
-     choice, only } | null }.
+     choice, only } | null, coupon { id, kind, pct, sum, list, addons [id] } | null,
+     room (етап 4, крок 4) }. Старі знімки без coupon і room читаються, як раніше.
    Етап 4, крок 3 (новий файл).
-   Оновлено: 12.12.2026 · Етап 4, крок 3
+   Оновлено: 13.12.2026 · Етап 4, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -53,9 +65,9 @@ window.NG = window.NG || {};
 
   const r2 = (n) => Math.round(Number(n) * 100) / 100;
   const num = (x) => (x == null || x === '' || isNaN(Number(x)) ? null : Number(x));
-  const ORDER = ['ambassador', 'gold', 'friend', 'early'];
-  const SHORT = { ambassador: 'амбасадор', gold: 'золотий', friend: 'друг', early: 'ранній запис' };
-  const LONG = { ambassador: 'амбасадор (11.4)', gold: 'золотий клієнт (11.3)', friend: 'друг — перше замовлення (11.4)', early: 'ранній запис (11.5)' };
+  const ORDER = ['ambassador', 'gold', 'friend', 'early', 'coupon'];
+  const SHORT = { ambassador: 'амбасадор', gold: 'золотий', friend: 'друг', early: 'ранній запис', coupon: 'купон' };
+  const LONG = { ambassador: 'амбасадор (11.4)', gold: 'золотий клієнт (11.3)', friend: 'друг — перше замовлення (11.4)', early: 'ранній запис (11.5)', coupon: 'купон за друга (11.4)' };
   const EARLY = [
     { id: '', label: 'ще не обрано' },
     { id: 'pct', label: '−5%' },
@@ -162,15 +174,16 @@ window.NG = window.NG || {};
     const disc = bonus.discounts || {};
     const res = {
       ok: true, v: 1, kind: v.kind, cur, day, base: r2(base), from, limit: Number(bonus.limit) || 0,
-      sources: [], sum: 0, pct: 0, amount: 0, parts: null, off: '', hot: '', first: false, early: null
+      sources: [], sum: 0, pct: 0, amount: 0, parts: null, off: '', hot: '', first: false, early: null, coupon: null, room: 0
     };
     if (v.kind === 'course' && s && s.hot) res.hot = s.mult != null || s.period === 'very' || s.past ? 'very' : 'extreme';
     if (v.kind === 'science' && v.urgency === 'very') res.hot = 'sciVery';
 
+    let X = null;
     if (client.personal) res.off = 'personal';
     else if (problemOn(client, day, today)) res.off = 'problem';
     else {
-      const X = o.X && o.X.today === day ? o.X : R().context({ today: day });
+      X = o.X && o.X.today === day ? o.X : R().context({ today: day });
       const add = (k) => { const p = Number(disc[k]) || 0; if (p > 0) res.sources.push({ k, pct: p }); };
       const amb = RF().ambassador(client, X);
       if (amb && amb.is) add('ambassador');
@@ -187,10 +200,14 @@ window.NG = window.NG || {};
         if (es.applies && (es.only === 'pct' || v.earlyBonus === 'pct')) add('early');
       }
       if (res.hot) res.off = 'hot';
+      // Купон (етап 4, крок 4): лише коли знижки діють (11.2, 11.6 правило 9)
+      else if (v.coupon && v.coupon.id) couponIn(res, v, s, client, X);
     }
     res.sources.sort((a, b) => ORDER.indexOf(a.k) - ORDER.indexOf(b.k));
     res.sum = res.sources.reduce((a, x) => a + x.pct, 0);
-    res.pct = res.off ? 0 : Math.min(res.sum, res.limit);
+    // Місце для знижок у відсотках: ліміт мінус купон на курсову (11.6 правило 3); рахуємо з неокругленим відсотком
+    res.room = res.coupon && res.coupon.kind === 'course' ? Math.max(0, res.limit - res.coupon.pct) : res.limit;
+    res.pct = res.off ? 0 : Math.min(res.sum, res.room);
     res.amount = r2(res.base * res.pct / 100);
     if (v.kind === 'course' && s && s.two) {
       const T = Number((s.ratio || {}).theory) || 0;
@@ -199,6 +216,28 @@ window.NG = window.NG || {};
       res.parts = { theory: th, empirics: r2(res.amount - th) };
     }
     return res;
+  }
+
+  /**
+   * Купон у розрахунку знижки (етап 4, крок 4). Курсова: add-ons з купона — у знімку ціни free (why: coupon), відсоток =
+   * їхні ціни за прайсом ÷ ціна пакета з прайсу. Наукова: −pct% купона — джерело знижки в межах ліміту (11.6 правило 3).
+   */
+  function couponIn(res, v, s, client, X) {
+    if (v.kind === 'course') {
+      if (!s) return;
+      const free = s.free || {};
+      const ids = Object.keys(free).filter((id) => free[id] && free[id].why === 'coupon');
+      if (!ids.length) return;
+      const lp = Number(s.list) || 0;
+      const sum = r2(ids.reduce((a, id) => a + (Number(free[id].list) || 0), 0));
+      res.coupon = { id: v.coupon.id, kind: 'course', pct: lp > 0 ? sum / lp * 100 : 0, sum, list: lp, addons: ids };
+      return;
+    }
+    const k = RF().couponsOf(client, X).find((x) => x.id === v.coupon.id);
+    const p = k ? Number(k.science.pct) || 0 : 0;
+    if (!(p > 0)) return;
+    res.sources.push({ k: 'coupon', pct: p });
+    res.coupon = { id: v.coupon.id, kind: 'science', pct: p, sum: r2(res.base * p / 100), list: res.base, addons: [] };
   }
 
   /** Сума знижки, яку CRM ставить у поле: '' — одна ціна, theory / empirics — частини (null — поля немає). */
@@ -210,17 +249,21 @@ window.NG = window.NG || {};
 
   // ---------- Тексти ----------
   const money = (x, cur) => U.money(x, cur);
-  const pctText = (n) => U.num(n) + '%';
+  const pctText = (n) => U.num(r2(n)) + '%';
   const list = (d) => d.sources.map((x) => `${SHORT[x.k]} ${pctText(x.pct)}`).join(' + ');
   const hotText = (d) => (d.hot === 'sciVery' ? 'наукова «дуже терміново» (зміна до 11.2 від 12.12.2026)' : d.hot === 'very' ? 'дуже екстрений період (11.2)' : 'екстрений період (11.2)');
   const fromText = (d) => (d.from === 'typed' ? `від ${money(d.base, d.cur)} (вписана ціна без презентації)`
     : d.from === 'converted' ? `від ${money(d.base, d.cur)} (ціна з прайсу, перерахована у валюту замовлення)` : `від ${money(d.base, d.cur)} з прайсу`);
 
-  /** Склад знижки коротко — для поля «за що»: «золотий 5%», «амбасадор 10% + ранній запис 5%». */
+  /** Купон на курсову зменшує місце для знижок у відсотках (11.6 правило 3). */
+  const courseCoupon = (d) => !!(d && d.coupon && d.coupon.kind === 'course');
+  const ADDON = (id) => ((NG.work && NG.work.ADDONS.find((a) => a.id === id)) || {}).label || id;
+  /** Склад знижки коротко — для поля «за що»: «золотий 5%», «амбасадор 10% + ранній запис 5%», «золотий 5% → 2,5% разом із купоном». */
   function forText(d) {
     if (!d || !d.ok || !(d.amount > 0)) return '';
     const s = list(d);
-    return d.sum > d.pct ? `${s} → ліміт ${pctText(d.limit)}` : s;
+    if (d.sum > d.pct) return courseCoupon(d) && d.room < d.limit ? `${s} → ${pctText(d.pct)} разом із купоном` : `${s} → ліміт ${pctText(d.limit)}`;
+    return s;
   }
 
   /** Рядки «як порахована знижка»: [{ k, text }]. */
@@ -231,6 +274,21 @@ window.NG = window.NG || {};
     if (d.off === 'problem') return [{ k: 'off', text: 'Знижки й бонуси не діють: клієнт проблемний (11.3, 11.8).' }];
     if (d.off === 'hot') {
       out.push({ k: 'off', text: `Знижки не діють: ${hotText(d)}.` + (d.sources.length ? ` Інакше було б: ${list(d)}.` : '') });
+    } else if (courseCoupon(d)) {
+      // Купон на курсову (11.6 правило 3): діє повністю; знижки у відсотках — у межах ліміту разом із ним
+      const c = d.coupon;
+      const usd = (x) => U.money(x, 'USD');
+      out.push({ k: 'coupon', text: `Купон: ${c.addons.map(ADDON).join(' + ')} — безкоштовно (${usd(c.sum)} = ${pctText(c.pct)} від ${usd(c.list)} з прайсу); діє повністю (11.6, правило 3).` });
+      if (d.sources.length && !(d.room > 0)) {
+        out.push({ k: 'off', text: `Інші знижки не діють: купон сам дає ${pctText(c.pct)} — це ${pctText(d.limit)} або більше (11.6, правило 3). Інакше було б: ${list(d)}.` });
+      } else if (d.sources.length && d.pct > 0) {
+        let text;
+        if (d.sum > d.pct) text = `Знижка ${pctText(d.pct)} ${fromText(d)} = ${money(d.amount, d.cur)}: ${list(d)}, діє ${pctText(d.pct)} — разом із купоном не більше ${pctText(d.limit)} (11.6, правило 3)`;
+        else if (d.sources.length === 1) text = `Знижка ${pctText(d.pct)} ${fromText(d)} = ${money(d.amount, d.cur)} — ${LONG[d.sources[0].k]}`;
+        else text = `Знижка ${pctText(d.pct)} ${fromText(d)} = ${money(d.amount, d.cur)}: ${list(d)}`;
+        out.push({ k: 'disc', text });
+        if (d.parts) out.push({ k: 'parts', text: `Теорія ${money(d.parts.theory, d.cur)}, емпірика ${money(d.parts.empirics, d.cur)} (як ціна: теорія — до цілого, емпірика — решта)` });
+      }
     } else if (d.sources.length && d.pct > 0) {
       const sci = d.kind === 'science' ? '; оплачує каса (11.1)' : '';
       let text;
