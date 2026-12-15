@@ -18,7 +18,9 @@
    add-on, «до сплати зі знижкою» у варіантах строку.
    Етап 4, крок 3 (порція 2): блок «Проблемний клієнт» у формі (11.8, Е4-10)
    і рядок у картці.
-   Оновлено: 12.12.2026 · Етап 4, крок 3
+   Етап 4, крок 4: блок «Бонуси клієнта» (купон, add-on за семестр, правки
+   золотому) — у стилі «Бонусу за ранній запис»; рядок «Купон» у картці.
+   Оновлено: 13.12.2026 · Етап 4, крок 4
    ========================================================================== */
 
 /* ---------- Період запису (13.2, 13.2а) ---------- */
@@ -53,6 +55,28 @@
 .early-only { font-size: 14px; color: var(--accent-text); }
 .early-note:empty { display: none; }
 .early-lost { font-size: 13.5px; }
+
+/* Бонуси клієнта (11.3–11.6, етап 4, крок 4) — під «Бонусом за ранній запис» або під терміновістю наукової */
+.bonus-form { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; min-width: 0; }
+.bonus-form[hidden] { display: none; }
+.bonus-title { margin-bottom: 0; }
+.bonus-line { font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.bonus-gold, .bonus-sci { color: var(--accent-text); }
+.bonus-sem { margin: 0; }
+.bonus-sem .select { max-width: 360px; }
+.bonus-coupon-field { margin: 0; }
+.bonus-coupon { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bonus-coupon .check-text, .bonus-sem-used { overflow-wrap: anywhere; }
+.bonus-picks { margin-left: 30px; }
+.bonus-count { font-size: 13px; color: var(--text-2); margin-left: 30px; }
+.bonus-coupon > .field-hint { margin-left: 30px; }
+.check.is-blocked { cursor: default; opacity: .7; }
+.bonus-why, .bonus-lost { margin-top: 0; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.coupon-order { overflow-wrap: anywhere; }
+@media (max-width: 899px) {
+  .bonus-picks, .bonus-count, .bonus-coupon > .field-hint { margin-left: 0; }
+  .bonus-sem .select { max-width: 100%; }
+}
 
 /* ---------- Форма: етапи ---------- */
 .stage-form { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
