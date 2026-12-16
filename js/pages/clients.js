@@ -11,7 +11,9 @@
    рівень «золотий» / «надійний» (js/pages/client-rating.js).
    Етап 4, крок 2 (за переглядом, «3 — Б»): біля статусів у списку — ще й
    позначка «амбасадор» (11.4; js/pages/referral.js).
-   Оновлено: 12.12.2026 · Етап 4, крок 2 (правка за переглядом)
+   Етап 4, крок 5 (телефон, 2.10): ім’я в рядку — окремим елементом
+   (.client-name-t), щоб «…» обрізало ім’я, а позначка «особистий» лишалась видно.
+   Оновлено: 15.12.2026 · Етап 4, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -68,7 +70,8 @@ window.NG = window.NG || {};
     return h('a', { class: 'client-row', href: '#/clients/' + c.id, dataset: { id: c.id } },
       clientAvatar(c),
       h('span', { class: 'client-main' },
-        h('span', { class: 'client-name' }, C().fullName(c), c.personal ? h('span', { class: 'tag-personal', title: 'Особистий клієнт Марка' }, 'особистий') : null),
+        // Ім’я — окремо: «…» обрізає ім’я, а не позначку «особистий» (етап 4, крок 5)
+        h('span', { class: 'client-name' }, h('span', { class: 'client-name-t' }, C().fullName(c)), c.personal ? h('span', { class: 'tag-personal', title: 'Особистий клієнт Марка' }, 'особистий') : null),
         h('span', { class: 'client-sub' }, subLine(c) || 'курс і група не вказані')),
       h('span', { class: 'client-status' }, statusLine(s), NG.ratingUi.statusLevel(s.level), X ? NG.referralUi.ambChip(c, X) : null),
       h('span', { class: 'client-meta' },

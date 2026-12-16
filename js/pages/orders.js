@@ -14,7 +14,10 @@
    «Здача до» і ще не записався (рішення Е2-13), з плашкою «Показати всі».
    Етап 4, крок 1: біля золотого клієнта — позначка «золотий» (11.3: у сесію
    його роботу берете першою; рішення Е4-6).
-   Оновлено: 12.12.2026 · Етап 4, крок 1
+   Етап 4, крок 5 (телефон, 2.10): ім’я клієнта — окремим елементом
+   (.order-client-name): «…» обрізає ім’я, а позначки «особистий» і «золотий»
+   лишаються видно.
+   Оновлено: 15.12.2026 · Етап 4, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -70,7 +73,8 @@ window.NG = window.NG || {};
     const main = op.inClient
       ? [h('span', { class: 'order-client' }, NG.work.workLabel(o)),
         h('span', { class: 'order-sub' }, [o.topic ? '«' + o.topic + '»' : '', 'записано ' + U.dateShort(o.recordDate)].filter(Boolean).join(' · '))]
-      : [h('span', { class: 'order-client' }, O().clientName(o), c && c.personal ? h('span', { class: 'tag-personal', title: 'Особистий клієнт Марка' }, 'особистий') : null,
+      // Ім’я — окремо: обрізається «…» воно, а позначки «особистий» / «золотий» лишаються видно (етап 4, крок 5)
+      : [h('span', { class: 'order-client' }, h('span', { class: 'order-client-name' }, O().clientName(o)), c && c.personal ? h('span', { class: 'tag-personal', title: 'Особистий клієнт Марка' }, 'особистий') : null,
           c && !c.personal ? NG.ratingUi.goldMark(c.id, op.rx) : null),
         h('span', { class: 'order-sub' }, NG.work.workLabel(o) + ' · записано ' + U.dateShort(o.recordDate))];
     const dl = nextDeadlineText(o);
