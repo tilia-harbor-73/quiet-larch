@@ -1,0 +1,123 @@
+/* ==========================================================================
+   css/texts.css — Налаштування → «Шаблони» (ТЗ 21, 25) і «Правила» (23,
+   26.5): список шаблонів двома групами, рядок, що розгортається, вікна
+   редагування й «Новий шаблон»; версії правил, посилання, вікно з текстом
+   правил (заголовки, списки, таблиці — у .table-scroll, щоб на телефоні
+   сторінка не ширшала), «Нова версія» з переглядом; посилання на версію
+   в картці замовлення. Телефон — без прокрутки вбік (2.10).
+   Етап 5, крок 1 (новий файл).
+   Оновлено: 16.12.2026 · Етап 5, крок 1
+   ========================================================================== */
+
+/* ---------- «Шаблони» ---------- */
+.tpl-intro { max-width: 760px; }
+.tpl-top { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.tpl-group { margin-top: 14px; }
+.tpl-group-title { font-size: 16.5px; font-weight: 600; margin: 26px 0 4px; }
+.tpl-group-note { margin: 0 0 8px; font-size: 13.5px; max-width: 720px; }
+.tpl-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.tpl-item { border-bottom: 1px solid var(--line); }
+.tpl-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 16px;
+  padding: 12px 4px;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.tpl-head::-webkit-details-marker { display: none; }
+.tpl-head::before {
+  content: '';
+  flex-shrink: 0;
+  align-self: center;
+  width: 7px;
+  height: 7px;
+  border-right: 1.6px solid var(--text-3);
+  border-bottom: 1.6px solid var(--text-3);
+  transform: rotate(-45deg);
+  transition: transform .15s var(--ease, ease);
+}
+.tpl-item[open] > .tpl-head::before { transform: rotate(45deg); }
+.tpl-head:hover .tpl-title { color: var(--accent-text); }
+.tpl-name { flex: 1 1 280px; min-width: 0; font-size: 14.5px; overflow-wrap: anywhere; }
+.tpl-num { color: var(--text-3); }
+.tpl-title { font-weight: 500; }
+.tpl-note { font-size: 13px; }
+.tpl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
+.tpl-meta .tag { height: 22px; font-size: 12px; }
+.tpl-changed { border-color: var(--accent-line); color: var(--accent-text); }
+.tpl-body { display: flex; flex-direction: column; gap: 12px; padding: 2px 4px 18px 21px; }
+.tpl-part-view { display: flex; flex-direction: column; gap: 6px; }
+.tpl-part-label { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.tpl-text { display: flex; gap: 10px; font-size: 14px; line-height: 1.5; }
+.tpl-who { flex-shrink: 0; width: 52px; color: var(--text-3); }
+.tpl-t { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tpl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tpl-hist > summary, .tpl-hist summary { cursor: pointer; color: var(--accent-text); font-size: 13px; width: fit-content; padding: 4px 0; }
+.tpl-hist-list { margin-top: 4px; }
+.tpl-hist-item { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.tpl-hist-item:last-child { border-bottom: 0; }
+.tpl-was { font-size: 13.5px; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Вікно шаблону */
+.modal-tpl { width: min(780px, 100%); }
+.tpl-hint { margin: 0 0 4px; }
+.tpl-part { gap: 12px; }
+.tpl-form textarea { resize: vertical; min-height: 64px; line-height: 1.5; overflow: hidden; }
+
+/* ---------- «Правила» ---------- */
+.rules-url { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rules-url-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rules-url-row .input { flex: 1 1 260px; min-width: 0; max-width: 560px; }
+.rules-url .field-error:not([hidden]) { display: block; }
+.rules-versions { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.rules-top { display: flex; flex-wrap: wrap; gap: 8px; }
+.rules-ver-list { display: flex; flex-direction: column; }
+.rules-ver { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.rules-ver:last-child { border-bottom: 0; }
+.rules-ver-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.rules-ver-title { font-size: 15px; }
+.rules-state { height: 22px; font-size: 12px; }
+.rules-state.is-current { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent-text); }
+.rules-state.is-future { border-style: dashed; }
+.rules-ver-agreed { font-size: 13.5px; }
+.rules-ver-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rules-locked { margin: 0; }
+
+/* Текст правил (вікно, перегляд) */
+.modal-rules { width: min(880px, 100%); }
+/* Кнопки «Закрити» і «Скопіювати текст» завжди видно внизу вікна, хоч текст довгий */
+.modal-rules .modal-foot { position: sticky; bottom: -24px; margin: 22px -24px -24px; padding: 14px 24px; background: var(--surface); border-top: 1px solid var(--line); z-index: 1; }
+.rules-nick-hint { margin: 0 0 12px; }
+.rules-text { font-size: 14.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.rules-text .rules-h { font-size: 16.5px; font-weight: 600; margin: 20px 0 6px; }
+.rules-text .rules-h:first-child { margin-top: 0; }
+.rules-text p { margin: 6px 0; }
+.rules-text ul, .rules-text ol { margin: 6px 0; padding-left: 22px; }
+.rules-text li { margin: 3px 0; }
+.rules-text .table-scroll { margin: 10px 0; }
+.rules-table { border-collapse: collapse; font-size: 13.5px; line-height: 1.4; }
+.rules-table th, .rules-table td { border: 1px solid var(--line-strong); padding: 6px 9px; text-align: left; vertical-align: top; overflow-wrap: normal; }
+.rules-table th { background: var(--surface-2); font-weight: 600; }
+.rules-table td { min-width: 70px; }
+.rules-area { min-height: 320px; font-family: var(--font-mono); font-size: 13px; line-height: 1.5; resize: vertical; }
+.rules-pv-bar { display: flex; gap: 8px; }
+.rules-preview { border: 1px dashed var(--line-strong); border-radius: var(--r-lg); padding: 14px 16px; max-height: 50vh; overflow: auto; }
+.modal-rules-edit { width: min(880px, 100%); }
+
+/* Картка замовлення: версія правил — посилання на текст */
+.rules-agreed .rules-ver-link { font-weight: 500; }
+
+@media (max-width: 899px) {
+  .tpl-head { padding: 12px 2px; }
+  .tpl-body { padding-left: 4px; }
+  .tpl-text { flex-direction: column; gap: 2px; }
+  .tpl-who { width: auto; font-size: 12.5px; }
+  .tpl-actions .btn, .rules-ver-actions .btn, .rules-url-row .btn { min-height: 40px; }
+  .rules-url-row .input { flex-basis: 100%; max-width: none; }
+  .rules-text { font-size: 14px; }
+  .rules-area { min-height: 240px; }
+  .modal-rules .modal-foot { bottom: -22px; margin: 22px -18px -22px; padding: 12px 18px; }
+}

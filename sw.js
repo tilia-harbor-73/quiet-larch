@@ -18,8 +18,8 @@
 'use strict';
 
 // ---- АВТОМАТИЧНИЙ БЛОК (instrumenty/make-sw.js) ----
-const VERSION = '2026.12.15-1';
-const BUILD = '7995ee5b9dfa';
+const VERSION = '2026.12.16-1';
+const BUILD = '251278ee7e74';
 const FILES = {
   'css/base.css': '04de3451001c99b7',
   'css/calendar.css': '7e58b7cabda062ef',
@@ -38,18 +38,19 @@ const FILES = {
   'css/rating.css': '8cb438d52a2ceaa7',
   'css/referral.css': 'db4031a8214e7366',
   'css/tasks.css': 'db5ae4f25e07bc3b',
+  'css/texts.css': '0a3007366bc022b5',
   'icons/apple-touch-icon.png': 'a0253179ca938ac3',
   'icons/icon-192.png': 'b8aeabad102b0394',
   'icons/icon-512.png': 'ea594dee9e605ffc',
   'icons/icon-maskable-512.png': '1fe217c64cfa2d7f',
   'icons/icon.svg': 'fba4f098f7cdc55b',
-  'index.html': '5cd9cf87faee8766',
+  'index.html': 'f8dd1833f01fad37',
   'js/alerts.js': '5a0f4c0e6abf5402',
-  'js/app.js': '8a02501772d964eb',
+  'js/app.js': 'f056b53de538dc2c',
   'js/auth-screens.js': 'ff77b657ebaa4d55',
   'js/backup/backup.js': '9bb7e0b8113582ce',
   'js/backup/google.js': 'f7a0f8c8d07b2cab',
-  'js/backup/restore.js': 'cdb06ccd2cfede21',
+  'js/backup/restore.js': '7345c68c621c6eb6',
   'js/backup/sheet.js': 'd7cc7b9522c58fad',
   'js/backup/trash.js': 'c714eb841cbd4824',
   'js/calendar/events.js': '04fa059a7ef387ae',
@@ -61,7 +62,7 @@ const FILES = {
   'js/core/fb.js': '541f320b50182d7f',
   'js/core/form.js': '71d2db89bfd7d485',
   'js/core/history.js': '07ff4e60b2210a1c',
-  'js/core/icons.js': '132a9a15f2f87b3d',
+  'js/core/icons.js': '1f72536499bff1c3',
   'js/core/session.js': '6503be98767c4f77',
   'js/core/store.js': '313b631b10977f89',
   'js/core/ui.js': 'b24c3e41432705e3',
@@ -83,8 +84,8 @@ const FILES = {
   'js/orders/form-price.js': 'ed598f8538f2ede1',
   'js/orders/form-split.js': '15612f5f72afc43b',
   'js/orders/form-work.js': '238509339427f4f6',
-  'js/orders/form.js': 'a0b215e29e1b0570',
-  'js/orders/model.js': '20d26fa6611589a1',
+  'js/orders/form.js': '7de45b28ccdadb76',
+  'js/orders/model.js': 'ce213e335d0be8c7',
   'js/orders/problem-terms.js': '7da2c06b0c0f0462',
   'js/orders/urgent.js': 'a017f11b810b8d9a',
   'js/orders/waits.js': '128154498981574c',
@@ -93,7 +94,7 @@ const FILES = {
   'js/pages/client-card.js': '306182306e898df0',
   'js/pages/client-rating.js': '7df5722ee60ae222',
   'js/pages/clients.js': '93435f31899ce886',
-  'js/pages/copies.js': '027cd2014dc76d62',
+  'js/pages/copies.js': '80db064533c67e62',
   'js/pages/expense-form.js': 'cf8c8c3bfabe43ca',
   'js/pages/finance-expenses.js': '55e55d6eb532a6d3',
   'js/pages/finance-forms.js': '7ac7c9b28bf0e6c5',
@@ -102,7 +103,7 @@ const FILES = {
   'js/pages/home-settings.js': 'b1fbfed74bf4e442',
   'js/pages/home.js': '20d19e48b4989558',
   'js/pages/later.js': '3acb31f3548e4b1f',
-  'js/pages/order-card.js': 'e82e77d6229e0bba',
+  'js/pages/order-card.js': 'a10ab89cda4eb4d1',
   'js/pages/order-pay.js': 'd9e58b67ead1df8f',
   'js/pages/order-refund.js': '62828b674d9bc9e0',
   'js/pages/order-split.js': 'c691ece0a6a5986b',
@@ -117,8 +118,10 @@ const FILES = {
   'js/pages/settings-price.js': 'e5af4f49ad3dae28',
   'js/pages/settings-rating.js': '1335b4820423c195',
   'js/pages/settings-reminders.js': 'aeef741b9cd50677',
+  'js/pages/settings-rules.js': 'd4d4bebe3d191422',
   'js/pages/settings-split.js': '0c04ed2dc964944d',
-  'js/pages/settings.js': '6a22d63a2908d9a9',
+  'js/pages/settings-templates.js': 'dbd9ffdd57962971',
+  'js/pages/settings.js': '481ac66155e3e54e',
   'js/pages/task-card.js': '056d67866b526fc4',
   'js/pages/tasks.js': 'eb7883767c0c2926',
   'js/price/bonus.js': '1c67088185a7198c',
@@ -127,8 +130,8 @@ const FILES = {
   'js/price/model.js': '7235a02c5f700dcb',
   'js/price/period.js': '445839af2bcaee1b',
   'js/price/split.js': '9de0ed63b6e1d186',
-  'js/price/start.js': '90fcc839ad5ba5f1',
-  'js/pwa.js': '00fede2b1618da13',
+  'js/price/start.js': '835b3fd9149fbcba',
+  'js/pwa.js': 'cf9b0e583e3d47a7',
   'js/rating/auto.js': 'f4feccde6fcd99af',
   'js/rating/model.js': 'c420e7d94106766d',
   'js/rating/referral.js': 'feb9c5477b70042b',
@@ -138,6 +141,8 @@ const FILES = {
   'js/tasks/actions.js': '8806baccc44668fb',
   'js/tasks/form.js': '892cc2f6284a30f4',
   'js/tasks/model.js': 'd6eb990e44e7b35d',
+  'js/texts/rules.js': '66c2ff82f7bd917a',
+  'js/texts/templates.js': 'd464bc6e960ef93d',
   'manifest.json': 'bdfb9b4064a61657'
 };
 const CDN = [
