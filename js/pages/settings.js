@@ -16,7 +16,11 @@
    js/pages/settings-cash.js).
    Етап 4, крок 1: вкладка «Рейтинг» (25.1, 10, 11 — рейтинг класності й
    бонуси, js/pages/settings-rating.js).
-   Оновлено: 12.12.2026 · Етап 4, крок 1
+   Етап 5, крок 1: вкладки «Шаблони» (25, 21 — js/pages/settings-templates.js)
+   і «Правила» (25, 23, 26.5 — js/pages/settings-rules.js) — після «Рейтингу»,
+   перед «Нагадуваннями» («Вирішив будівник» а); вкладка отримує адресу
+   (#/settings/pravyla?v=… відкриває текст версії правил).
+   Оновлено: 16.12.2026 · Етап 5, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -34,6 +38,8 @@ window.NG = window.NG || {};
     { id: 'podil', label: 'Поділ', render: () => NG.splitSettings.render() },
     { id: 'kasa', label: 'Каса', render: () => NG.cashSettings.render() },
     { id: 'reitynh', label: 'Рейтинг', render: () => NG.ratingSettings.render() },
+    { id: 'shablony', label: 'Шаблони', render: () => NG.templatesSettings.render() },
+    { id: 'pravyla', label: 'Правила', render: (route) => NG.rulesSettings.render(route) },
     { id: 'nahaduvannia', label: 'Нагадування', render: () => NG.remindersPage.render() },
     { id: 'kopii', label: 'Копії', render: () => NG.copiesPage.render() }
   ];
@@ -148,7 +154,7 @@ window.NG = window.NG || {};
     function draw() {
       const focusKey = document.activeElement && body.contains(document.activeElement) ? document.activeElement.dataset.key : null;
       if (node && node._destroy) node._destroy();
-      node = tab.render();
+      node = tab.render(route);
       NG.ui.mount(body, node);
       if (focusKey) {
         const again = body.querySelector(`[data-key="${focusKey}"]`) || body.querySelector('.is-active');

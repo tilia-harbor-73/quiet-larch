@@ -34,7 +34,9 @@
    Етап 4, крок 3 (порція 2): поруч із «Передоплатою» — рядок «Проблемний
    клієнт: за згодою обох — без передоплати (…; Назік погодився)» або «…за
    передоплатою» (11.8, Е4-10; js/orders/problem-terms.js → cardRow).
-   Оновлено: 12.12.2026 · Етап 4, крок 3
+   Етап 5, крок 1: у рядку «Згода» версія правил — посилання на її текст
+   (Налаштування → «Правила», #/settings/pravyla?v=…), якщо вона є в базі.
+   Оновлено: 16.12.2026 · Етап 5, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -294,7 +296,9 @@ window.NG = window.NG || {};
         kv('Папка на Диску', o.driveUrl ? h('a', { href: o.driveUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Відкрити папку') : null),
         kv('Чат у Telegram', o.chatUrl ? (tg ? h('a', { href: tg, target: '_blank', rel: 'noopener noreferrer' }, c && c.personal ? 'Особистий чат' : 'Група в Telegram') : o.chatUrl) : null))),
       c && c.personal ? null : section('Правила співпраці', h('div', { class: 'kv-list' },
-        kv('Згода', o.rulesAgreed ? `${U.dateShort(o.rulesAgreed.date)} · версія ${O().ruleLabel(o.rulesAgreed.version)}` : null, 'ще не погодився'))),
+        kv('Згода', o.rulesAgreed ? h('span', { class: 'rules-agreed' }, `${U.dateShort(o.rulesAgreed.date)} · версія `,
+          NG.rules.version(o.rulesAgreed.version) ? h('a', { class: 'rules-ver-link', href: '#/settings/pravyla?v=' + encodeURIComponent(o.rulesAgreed.version) }, O().ruleLabel(o.rulesAgreed.version))
+            : O().ruleLabel(o.rulesAgreed.version)) : null, 'ще не погодився'))),
       rep ? h('div', { class: 'client-created' }, 'Повтор замовлення від ', h('a', { href: '#/orders/' + rep.id }, U.dateShort(rep.recordDate))) : null,
       created ? h('div', { class: 'client-created' }, 'Створив ', personLine(created.by, created.at)) : null
     ];

@@ -22,7 +22,11 @@
    (parts.theory, parts.empirics, рішення К4-2), оплата має позначку part.
    Етап 2, крок 2: «Чекаємо від клієнта» — поле waits (js/orders/waits.js);
    deadlineHot і submittedDay — для сповіщень за часом (js/alerts.js).
-   Оновлено: 05.12.2026 · Етап 2, крок 2
+   Етап 5, крок 1: сталої RULES_VERSIONS більше немає — версії правил
+   співпраці беруться з бази (settings/rules, js/texts/rules.js); ruleLabel(id)
+   дає «від ДД.ММ.РРРР» з версії, а якщо її в базі немає — із самого id.
+   rulesAgreed.version — id версії, як і раніше ('2026-10-29').
+   Оновлено: 16.12.2026 · Етап 5, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -76,9 +80,6 @@ window.NG = window.NG || {};
   // Ціни курсових і дипломів — у доларах, наукових — у гривнях (12.2, 12.6)
   const DEFAULT_CURRENCY = { course: 'USD', science: 'UAH' };
 
-  // Правила співпраці: стартова версія (23.1); тексти й нові версії — етап 5
-  const RULES_VERSIONS = [{ id: '2026-10-29', label: 'від 29.10.2026' }];
-
   // Групи статусів для розділу «Замовлення» (рішення К3-5)
   const TO_SUBMIT = ['new', 'agreed', 'in_work', 'waiting', 'revisions']; // дедлайн ще попереду
   const DONE = ['submitted', 'paid'];                                       // здано, ще не закрито
@@ -87,7 +88,8 @@ window.NG = window.NG || {};
   const label = (list, id) => (list.find((x) => x.id === id) || {}).label || '';
   const kindLabel = (id) => label(KINDS, id);
   const kindShort = (id) => (KINDS.find((x) => x.id === id) || {}).short || 'Замовлення';
-  const ruleLabel = (id) => label(RULES_VERSIONS, id) || id || '';
+  /** Підпис версії правил: «від 29.10.2026» — з бази (js/texts/rules.js) або з id. */
+  const ruleLabel = (id) => (NG.rules ? NG.rules.label(id) : (/^\d{4}-\d\d-\d\d$/.test(id || '') ? 'від ' + U.dateShort(id) : id || ''));
 
   /** Статус словами: «скасовано після початку роботи», «не відбулось · дорого». */
   function statusText(o) {
@@ -296,7 +298,7 @@ window.NG = window.NG || {};
   }
 
   NG.orders = {
-    KINDS, FLOW, SIDE, STATUSES, FAIL_REASONS, PAY, CURRENCIES, DEFAULT_CURRENCY, RULES_VERSIONS, TO_SUBMIT, DONE, ARCHIVE,
+    KINDS, FLOW, SIDE, STATUSES, FAIL_REASONS, PAY, CURRENCIES, DEFAULT_CURRENCY, TO_SUBMIT, DONE, ARCHIVE,
     label, kindLabel, kindShort, ruleLabel, statusText, clientOf, isPersonal, clientName, title,
     round2, parseAmount, toPay, toPayOne, priceOf, payStatusOf, paidSum, splitSum, hasSplit, gradePct, deadlineHot, hot, submittedDay, nextDeadline, tabOf, groupOf,
     byDeadline, byRecordDesc, byStatusAtDesc, byDone, inWork, inWorkCount, ofClient, lastOrder, repeatDraft, matches

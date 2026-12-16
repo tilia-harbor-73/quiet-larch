@@ -53,7 +53,13 @@
    купон — у полі coupon { id, kind }; ціна, знижка, «До сплати», поділ і варіанти
    строку перераховуються разом із ними. Купон увімкнено без жодного add-on —
    не зберігається.
-   Оновлено: 13.12.2026 · Етап 4, крок 4
+   Етап 5, крок 1: «Версія правил» — усі версії з бази (js/texts/rules.js), від
+   найновішої. Нова згода — версія, чинна на «Дату згоди»: змінили дату —
+   версія йде за нею, доки її не обрали вручну («Вирішив будівник» д).
+   У замовленні зі згодою — записана версія (навіть якщо її вже немає в базі:
+   тоді вона лишається у списку з підписом з id). Поки правил у базі немає —
+   одна версія «від 29.10.2026» і підказка завантажити стартовий вміст.
+   Оновлено: 16.12.2026 · Етап 5, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -361,11 +367,24 @@ window.NG = window.NG || {};
     const ra = v.rulesAgreed || null;
     const rulesBox = F.checkbox({ name: 'rulesAgreed', label: 'Клієнт погодився з правилами співпраці', checked: !!ra, hint: 'Написав «Погоджуюсь з правилами співпраці».' });
     const rulesDate = F.input({ type: 'date', name: 'rulesDate', value: ra ? ra.date : U.today() });
-    const rulesVersion = F.select({ name: 'rulesVersion', value: ra ? ra.version : O().RULES_VERSIONS[0].id, options: O().RULES_VERSIONS });
+    // Версія правил (етап 5, крок 1): з бази; нова згода — чинна на дату згоди, доки не обрали вручну
+    const RL = NG.rules;
+    const rulesVersion = F.select({ name: 'rulesVersion', value: ra ? ra.version : RL.idOn(rulesDate.value), options: RL.options(ra ? ra.version : null) });
+    let rulesManual = !!ra;
+    rulesVersion.addEventListener('change', () => { rulesManual = true; });
+    rulesDate.addEventListener('change', () => {
+      if (rulesManual || !/^\d{4}-\d\d-\d\d$/.test(rulesDate.value)) return;
+      rulesVersion.value = RL.idOn(rulesDate.value);
+    });
     const fRulesDate = F.field({ label: 'Дата згоди', control: rulesDate, required: true });
-    const rulesMore = h('div', { class: 'form-grid' }, fRulesDate.el, F.field({ label: 'Версія правил', control: rulesVersion, hint: 'Тексти правил і нові версії — на етапі 5.' }).el);
+    const rulesMore = h('div', { class: 'form-grid' }, fRulesDate.el, F.field({ label: 'Версія правил', control: rulesVersion, className: 'field-rules-version',
+      hint: RL.ready() ? 'Нова версія діє для нових замовлень, для поточних — та, на яку клієнт погодився (23.2). Тексти — Налаштування → «Правила».'
+        : 'Тексти правил ще не завантажено: Налаштування → Копії → «Завантажити стартовий вміст».' }).el);
     const rulesSec = h('fieldset', { class: 'form-sec' }, h('legend', { class: 'form-legend' }, 'Згода з правилами співпраці'), rulesBox, rulesMore);
-    rulesBox.input.addEventListener('change', () => { rulesMore.hidden = !rulesBox.input.checked; });
+    rulesBox.input.addEventListener('change', () => {
+      rulesMore.hidden = !rulesBox.input.checked;
+      if (rulesBox.input.checked && !rulesManual) rulesVersion.value = RL.idOn(rulesDate.value);
+    });
     rulesMore.hidden = !rulesBox.input.checked;
 
     const curClient = () => NG.store.get('clients', client.value);

@@ -16,8 +16,16 @@
    Етап 4, крок 1 (зміна П9 від 12.12.2026): ще один файл — «startovyi-vmist-
    etap-4.json»: рейтинг класності (settings/rating) і бонуси (settings/bonus) —
    опис у js/rating/model.js; та сама кнопка, те саме вікно «що додасть».
+   Етап 5, крок 1 (зміна П9): третій файл — «startovyi-vmist-etap-5.json»:
+   шаблони повідомлень (settings/templates, додаток А), цитати
+   (settings/quotes, додаток Б), правила співпраці у двох версіях
+   (settings/rules, додаток В), числа премій (settings/premiums, 20.1–20.4)
+   і довідка «Марта і ролі» (settings/roles, 19.2) — опис у js/texts/
+   templates.js, rules.js і в instrumenty/make-start-5.js. Свої шаблони,
+   нікнейм, посилання й нові версії правил файл не чіпає: у розділ, що вже
+   є, додаються лише нові поля.
    Етап 3, крок 1 (новий файл).
-   Оновлено: 12.12.2026 · Етап 4, крок 1
+   Оновлено: 16.12.2026 · Етап 5, крок 1
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -29,8 +37,12 @@ window.NG = window.NG || {};
   const P = () => NG.price;
   const FILE = 'startovyi-vmist-etap-3.json';
   const FILE4 = 'startovyi-vmist-etap-4.json';
-  /** Усі розділи стартового вмісту: етап 3 (прайс…) і етап 4 (рейтинг, бонуси). */
-  const ALL = () => P().DOCS.concat(NG.rating.DOCS);
+  const FILE5 = 'startovyi-vmist-etap-5.json';
+  /** Розділи етапу 5: шаблони, цитати, правила, премії, довідка 19.2. */
+  const TEXT_DOCS = ['templates', 'quotes', 'rules', 'premiums', 'roles'];
+  const TEXT_TITLES = { templates: 'Шаблони повідомлень', quotes: 'Цитати', rules: 'Правила співпраці', premiums: 'Премії', roles: 'Довідка «Марта і ролі»' };
+  /** Усі розділи стартового вмісту: етап 3 (прайс…), етап 4 (рейтинг, бонуси) і етап 5 (тексти, премії). */
+  const ALL = () => P().DOCS.concat(NG.rating.DOCS, TEXT_DOCS);
   const MAX_BYTES = 2 * 1024 * 1024;
   let busy = false;
 
@@ -40,7 +52,10 @@ window.NG = window.NG || {};
   const MD0 = 'md?';
   const STR = 'str';
   const LIST = 'list';
+  const MONTH = 'month';
   const map = (ids, v) => Object.fromEntries(ids.map((i) => [i, v]));
+  const PREMIUM_KEYS = ['closed1', 'closed2', 'closed3', 'closed4', 'closed5', 'noLate', 'grades', 'regulars', 'referrals', 'brought', 'executed'];
+  const pair2 = { n: NUM, sum: NUM };
   function shapes() {
     const LV = NG.work.LEVELS.map((x) => x.id);
     const PK = NG.work.PACKAGES.map((x) => x.id);
@@ -80,9 +95,46 @@ window.NG = window.NG || {};
           coupon: { addons: NUM, respondentsAs: NUM, sciencePct: NUM, scienceMonths: NUM, courseUntil: MD }, ambassadorFriends: NUM
         },
         changes: LIST
-      }
+      },
+      // Етап 5 (js/texts/templates.js, rules.js; instrumenty/make-start-5.js)
+      templates: { base: checkTemplates, changes: LIST },
+      quotes: { items: checkQuotes },
+      rules: { title: STR, versions: checkVersions },
+      premiums: {
+        base: { payoutMonth: MONTH, excellentPct: NUM, milestones: map(PREMIUM_KEYS, pair2), strong: { avgMonths: NUM, bronze: pair2, silver: pair2, gold: pair2 } },
+        changes: LIST
+      },
+      roles: { title: STR, items: checkStrList }
     };
   }
+  // ---------- Перевірки розділів етапу 5 (функція-взірець: (значення, де, помилки)) ----------
+  function checkTemplates(v, where, errs) {
+    if (!isObj(v) || !Array.isArray(v.groups) || !Array.isArray(v.order) || !isObj(v.items) || !v.order.length) { errs.push(where); return; }
+    const gids = v.groups.map((g) => (isObj(g) ? g.id : null));
+    if (gids.some((g) => !okStr(g)) || new Set(gids).size !== gids.length) errs.push(where + ' → groups');
+    if (new Set(v.order).size !== v.order.length || v.order.some((id) => !v.items[id]) || Object.keys(v.items).some((id) => !v.order.includes(id))) errs.push(where + ' → order');
+    Object.keys(v.items).forEach((id) => {
+      const t = v.items[id];
+      const w = where + ' → items → ' + id;
+      if (!isObj(t) || !okStr(t.num) || !okStr(t.title) || !okStr(t.rec) || !gids.includes(t.group) || (t.note != null && typeof t.note !== 'string')) { errs.push(w); return; }
+      if (!Array.isArray(t.parts) || !t.parts.length || t.parts.some((p) => !isObj(p) || typeof (p.label == null ? '' : p.label) !== 'string' || !okStr(p.marta) || !okStr(p.nazik))) errs.push(w + ' → parts');
+    });
+  }
+  function checkQuotes(v, where, errs) {
+    if (!isObj(v) || !Object.keys(v).length) { errs.push(where); return; }
+    Object.keys(v).forEach((k) => {
+      const q = v[k];
+      if (!isObj(q) || typeof q.n !== 'number' || !okStr(q.text) || !okStr(q.author)) errs.push(where + ' → ' + k);
+    });
+  }
+  function checkVersions(v, where, errs) {
+    if (!isObj(v) || !Object.keys(v).length) { errs.push(where); return; }
+    Object.keys(v).forEach((k) => {
+      const x = v[k];
+      if (!/^\d{4}-\d\d-\d\d$/.test(k) || !isObj(x) || x.date !== k || !okStr(x.text)) errs.push(where + ' → ' + k);
+    });
+  }
+  function checkStrList(v, where, errs) { if (!Array.isArray(v) || !v.length || v.some((x) => !okStr(x))) errs.push(where); }
   // Відсотки, які разом мають давати 100
   const SUM100 = {
     split: ['course.first', 'course.repeat', 'science.markoMarko', 'science.nazikExec', 'personal', 'addons', 'respondents', 'paidEdits']
@@ -99,6 +151,8 @@ window.NG = window.NG || {};
   /** Перевірка значення за взірцем; помилки — шляхи «price → base → …». */
   function check(v, shape, path, errs) {
     const where = path.join(' → ');
+    if (typeof shape === 'function') { shape(v, where, errs); return; }
+    if (shape === MONTH) { if (!Number.isInteger(v) || v < 1 || v > 12) errs.push(where); return; }
     if (shape === NUM) { if (typeof v !== 'number' || !isFinite(v) || v < 0) errs.push(where); return; }
     if (shape === MD) { if (!okMd(v)) errs.push(where); return; }
     if (shape === MD0) { if (v !== null && !okMd(v)) errs.push(where); return; }
@@ -112,7 +166,10 @@ window.NG = window.NG || {};
     if (!isObj(v)) { errs.push(where); return; }
     Object.keys(shape).forEach((k) => check(v[k], shape[k], path.concat(k), errs));
   }
-  const TITLE = (id) => P().DOC_TITLES[id] || NG.rating.DOC_TITLES[id] || id;
+  const TITLE = (id) => P().DOC_TITLES[id] || NG.rating.DOC_TITLES[id] || TEXT_TITLES[id] || id;
+  /** Назва з малої літери в тексті («довідка «Марта і ролі»»). */
+  const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+  const IN_MONTH = ['січні', 'лютому', 'березні', 'квітні', 'травні', 'червні', 'липні', 'серпні', 'вересні', 'жовтні', 'листопаді', 'грудні'];
 
   /** Текст файлу → { stage, version, settings } або помилка з поясненням. */
   function parse(text) {
@@ -174,6 +231,26 @@ window.NG = window.NG || {};
       const b = d.base;
       return `знижки (золотий ${U.num(b.discounts.gold)}%, амбасадор ${U.num(b.discounts.ambassador)}%, друг ${U.num(b.discounts.friend)}%, ранній запис ${U.num(b.discounts.early)}%), разом не більше ${U.num(b.limit)}%, купони і їхні строки, амбасадор — від ${U.num(b.ambassadorFriends)} друзів`;
     }
+    if (id === 'templates') {
+      const n = d.base.order.length;
+      return `${n} ${U.plural(n, ['шаблон', 'шаблони', 'шаблонів'])}, кожен у двох версіях — від Марти й від Назіка`;
+    }
+    if (id === 'quotes') {
+      const n = Object.keys(d.items).length;
+      return `${n} ${U.plural(n, ['цитата', 'цитати', 'цитат'])} з автором і джерелом`;
+    }
+    if (id === 'rules') {
+      const ds = Object.keys(d.versions).sort().map((k) => 'від ' + U.dateShort(k));
+      return (ds.length > 1 ? 'версії ' : 'версія ') + (ds.length > 1 ? ds.slice(0, -1).join(', ') + ' і ' + ds[ds.length - 1] : ds[0]);
+    }
+    if (id === 'premiums') {
+      const n = Object.keys(d.base.milestones).length;
+      return `${n} milestones і три рівні сильного місяця; виплата — у ${IN_MONTH[d.base.payoutMonth - 1]}`;
+    }
+    if (id === 'roles') {
+      const n = d.items.length;
+      return `${n} ${U.plural(n, ['пункт', 'пункти', 'пунктів'])} про те, хто що пише в чаті`;
+    }
     return '';
   }
 
@@ -185,7 +262,7 @@ window.NG = window.NG || {};
     }
     const what = a.action === 'add' ? 'додам' : 'доповню: ' + a.keys.join(', ');
     let details = null;
-    if (a.action === 'add' && NG.priceUi && NG.priceUi.preview) {
+    if (a.action === 'add' && P().DOCS.includes(a.id) && NG.priceUi && NG.priceUi.preview) {
       const box = h('div', { class: 'start-preview' });
       details = h('details', { class: 'start-details' }, h('summary', null, 'Показати значення'), box);
       details.addEventListener('toggle', () => { if (details.open && !box.firstChild) NG.ui.mount(box, NG.priceUi.preview(a.id, a.data)); });
@@ -247,14 +324,16 @@ window.NG = window.NG || {};
         title: 'Завантажити стартовий вміст?',
         text: head + ' CRM додасть лише те, чого ще немає; те, що вже є, не змінить.',
         body: h('div', { class: 'start-body' }, h('ul', { class: 'start-list' }, steps.map(planRow)),
-          h('p', { class: 'muted start-note' }, todo.some((a) => NG.rating.DOCS.includes(a.id))
-            ? 'Потім числа рейтингу й бонусів змінюються в Налаштуваннях → «Рейтинг», з історією змін.'
-            : 'Потім ціни змінюються в Налаштуваннях → «Прайс», з історією змін.')),
+          h('p', { class: 'muted start-note' }, todo.some((a) => TEXT_DOCS.includes(a.id))
+            ? 'Потім тексти шаблонів змінюються в Налаштуваннях → «Шаблони», правила — у «Правилах».'
+            : todo.some((a) => NG.rating.DOCS.includes(a.id))
+              ? 'Потім числа рейтингу й бонусів змінюються в Налаштуваннях → «Рейтинг», з історією змін.'
+              : 'Потім ціни змінюються в Налаштуваннях → «Прайс», з історією змін.')),
         confirmText: 'Додати', cancelText: 'Не зараз'
       });
       if (!ok) return false;
       await apply(file, f.name, todo);
-      NG.ui.toast('Стартовий вміст додано: ' + todo.map((a) => TITLE(a.id).toLowerCase()).join(', ') + '.', { type: 'success', duration: 6000 });
+      NG.ui.toast('Стартовий вміст додано: ' + todo.map((a) => lc(TITLE(a.id))).join(', ') + '.', { type: 'success', duration: 6000 });
       return true;
     } catch (e) {
       console.warn('стартовий вміст', e);
@@ -273,8 +352,8 @@ window.NG = window.NG || {};
     });
   }
 
-  /** Чи завантажено все (етапи 3 і 4). */
+  /** Чи завантажено все (етапи 3, 4 і 5). */
   const complete = () => ALL().every((id) => { const d = NG.store.get(P().COL, id); return !!d && !d.deletedAt; });
 
-  NG.startContent = { FILE, FILE4, run, parse, plan, apply, status, summary, complete, get busy() { return busy; } };
+  NG.startContent = { FILE, FILE4, FILE5, TEXT_DOCS, TEXT_TITLES, run, parse, plan, apply, status, summary, complete, get busy() { return busy; } };
 })(window.NG);
