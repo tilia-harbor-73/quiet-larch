@@ -5,7 +5,8 @@
    на фоні з тонкими лініями (ТЗ 2.1, 2.6).
    Крок 6 (телефон): пошук і «Фільтри» — в один рядок, сортування — на всю
    ширину (текст не обрізається); більші місця для пальця.
-   Оновлено: 28.11.2026 · Етап 1, крок 6
+   Етап 4, крок 5: у рядку списку «…» обрізає ім’я, а не позначку «особистий».
+   Оновлено: 15.12.2026 · Етап 4, крок 5
    ========================================================================== */
 
 /* ---------- Заголовок і панель ---------- */
@@ -94,6 +95,9 @@
 .client-main { display: flex; flex-direction: column; min-width: 0; }
 .client-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; }
 .client-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Обрізається «…» лише ім’я, позначка «особистий» — повністю (етап 4, крок 5) */
+.client-name-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.client-name > .tag-personal { flex-shrink: 0; }
 .client-sub { font-size: 13px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tag-personal {
   display: inline-flex;

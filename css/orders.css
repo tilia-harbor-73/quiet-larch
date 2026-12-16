@@ -6,7 +6,9 @@
    Стиль — як макет «Темний 2.0» (ТЗ 2.1, 2.6).
    Крок 6 (телефон): у вузькому списку позначки «горить» — окремим рядком під
    іменем (ім’я не стискається), довгий статус переноситься, кнопки більші.
-   Оновлено: 28.11.2026 · Етап 1, крок 6
+   Етап 4, крок 5: «…» обрізає лише ім’я, позначки «особистий» / «золотий» —
+   повністю видно.
+   Оновлено: 15.12.2026 · Етап 4, крок 5
    ========================================================================== */
 
 /* ---------- Вкладки й групи ---------- */
@@ -39,6 +41,9 @@
 .order-exec { display: flex; }
 .order-main { display: flex; flex-direction: column; min-width: 0; }
 .order-client { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Обрізається «…» лише ім’я, позначки «особистий» / «золотий» — повністю (етап 4, крок 5) */
+.order-client-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.order-client > .tag-personal, .order-client > .level-chip { flex-shrink: 0; }
 .order-sub { font-size: 13px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .order-status { min-width: 0; }
 .order-dl { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 13.5px; min-width: 0; }

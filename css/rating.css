@@ -5,7 +5,8 @@
    Кольори рівнів: золотий — бурштиновий, надійний — зелений (палітра 2.3),
    проблемний — колір «горить» (2.8), звичайний — тихий.
    Етап 4, крок 1 (новий файл). Правка за переглядом: ширше поле дати.
-   Оновлено: 12.12.2026 · Етап 4, крок 1 (правка за переглядом)
+   Етап 4, крок 5: на сенсорному екрані «Подія рейтингу» — 36 px заввишки.
+   Оновлено: 15.12.2026 · Етап 4, крок 5
    ========================================================================== */
 
 /* ---------- Позначки рівнів ---------- */
@@ -29,7 +30,7 @@
 .level-problem { border-color: transparent; background: var(--hot-soft); color: var(--hot-text); }
 .client-status .level-chip { margin-left: 7px; }
 .order-client .gold-mark { margin-left: 2px; }
-.cal-card-sub .gold-mark, .hw-line-sub + .gold-mark { margin-left: 6px; vertical-align: 1px; }
+.cal-card-sub .gold-mark { margin-left: 6px; vertical-align: 1px; }
 
 /* ---------- Блок у картці клієнта ---------- */
 .rating-box { display: flex; flex-direction: column; gap: 10px; }
@@ -89,4 +90,9 @@
   .input-rating { width: 62px; }
   .input-rating-md { width: 80px; }
   .rating-unit { min-width: 28px; }
+}
+
+/* ---------- Сенсорний екран (етап 4, крок 5): кнопка під палець — 36 px ---------- */
+@media (pointer: coarse) {
+  .rating-top .btn-rating-event { height: 36px; }
 }
