@@ -17,7 +17,13 @@
    • Унизу — «Історія змін»: додано й видалено свої шаблони, стартовий вміст.
    Назік бачить те саме й править так само (1.1). Тексти — у базі, не в коді.
    Етап 5, крок 1 (новий файл).
-   Оновлено: 16.12.2026 · Етап 5, крок 1
+   Етап 5, крок 2 (завдання, 5.4): перевірка [дужок] під час «Зберегти» у
+   23 шаблонах додатка А (після довгого тире) — якщо в якійсь версії вони не
+   такі, як у стартовому (NG.templates.sameBrackets), питання «Зберегти так» /
+   «Повернутися до тексту»; у списку — позначка «дужки змінено»; нові підказки
+   у вікнах (за порядком дужок — для шаблонів додатка А; які дужки CRM знає —
+   для своїх) і у вступі — де взяти готовий текст.
+   Оновлено: 17.12.2026 · Етап 5, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -29,8 +35,8 @@ window.NG = window.NG || {};
   const F = () => NG.form;
   const T = () => NG.templates;
   const name = (p) => (NG.dict.people[p] || {}).name || '';
-  const HINT = 'Слова в [квадратних дужках] лишай як є — CRM замінить їх даними замовлення. У повідомленнях — звичайний дефіс « - », без довгих тире (21.5).';
-  const HINT_OWN = 'Слова в [квадратних дужках], які CRM знає (напр., [ім\'я], [сума], [дата]), вона замінить даними замовлення; інші лишаться як є — допишеш перед надсиланням. У повідомленнях — звичайний дефіс « - », без довгих тире (21.5).';
+  const HINT = 'Слова в [квадратних дужках] лишай як є і не міняй місцями — CRM заповнює їх даними замовлення за порядком. У повідомленнях — звичайний дефіс « - », без довгих тире (21.5).';
+  const HINT_OWN = 'CRM знає такі дужки: [ім\'я], [тип роботи], [робота], [тема], [пакет], [рівень], [сума], [ціна], [дедлайн], [N], [посилання на прайс], [посилання на правила], [посилання на опитувальник] — їх вона замінить даними замовлення. Для інших (напр., [дата], [що саме]) у вікні шаблону буде порожнє поле — впишеш перед копіюванням. У повідомленнях — звичайний дефіс « - », без довгих тире (21.5).';
   const GROUP_OPTS = [{ id: 'main', label: 'основні' }, { id: 'problem', label: 'Для проблемних клієнтів' }];
   const REC_OPTS = [{ id: 'marta', label: 'Марта' }, { id: 'nazik', label: 'Назік' }];
   const head = (t) => `${t.num}. ${t.title}`;
@@ -66,6 +72,27 @@ window.NG = window.NG || {};
       title: 'Довге тире',
       text: 'У тексті є довге тире. У повідомленнях — лише дефіс « - » (21.5). Замінити й зберегти?',
       confirmText: 'Замінити й зберегти', cancelText: 'Повернутися до тексту'
+    });
+  }
+
+  /**
+   * Питання про дужки (завдання кроку 2, 5.4): bad — [{ who, label, missing, extra }] для версій, де дужки не як стартові.
+   * true — зберегти так, false — повернутися до тексту.
+   */
+  function askBrackets(bad) {
+    const text = bad.map((b) => {
+      const where = `від ${b.who === 'marta' ? 'Марти' : 'Назіка'}` + (b.label ? `, «${b.label}»` : '');
+      const bits = [];
+      if (b.missing.length) bits.push('бракує ' + b.missing.join(', '));
+      if (b.extra.length) bits.push('зайві: ' + b.extra.join(', '));
+      if (!bits.length) bits.push('дужки стоять в іншому порядку');
+      return `Дужки в тексті ${where} не такі, як у стартовому: ${bits.join('; ')}.`;
+    });
+    return NG.ui.confirm({
+      title: 'Дужки змінено',
+      body: h('div', { class: 'tpl-br-ask' }, text.map((x) => h('p', { class: 'modal-text' }, x)),
+        h('p', { class: 'modal-text' }, 'CRM заповнює цей шаблон за порядком стартових дужок, тож із таким текстом підставить лише дужки, які знає за назвою, а для решти дасть порожні поля. Зберегти так?')),
+      confirmText: 'Зберегти так', cancelText: 'Повернутися до тексту'
     });
   }
 
@@ -135,6 +162,17 @@ window.NG = window.NG || {};
         parts.forEach((p) => { p.m.value = T().fixDash(p.m.value); p.n.value = T().fixDash(p.n.value); });
         v = values();
       }
+      // Дужки в шаблонах додатка А — як у стартовому тексті (3.3); інакше CRM заповнить лише ті, які знає за назвою
+      if (t && !t.own && t.start) {
+        const bad = [];
+        v.parts.forEach((p, i) => ['marta', 'nazik'].forEach((w) => {
+          const st = (t.start.parts[i] || {})[w];
+          if (st == null || T().sameBrackets(st, p[w])) return;
+          const d = T().bracketsDiff(st, p[w]);
+          bad.push({ who: w, label: t.parts[i].label || '', missing: d.missing, extra: d.extra });
+        }));
+        if (bad.length && !(await askBrackets(bad))) return;
+      }
       if (!t) {
         const r = T().add({ title: v.title, rec: v.rec, group: v.group, marta: v.parts[0].marta, nazik: v.parts[0].nazik });
         m.close();
@@ -192,6 +230,7 @@ window.NG = window.NG || {};
           t.note ? h('span', { class: 'tpl-note muted' }, ' - ' + t.note) : null),
         h('span', { class: 'tpl-meta' },
           t.changed ? h('span', { class: 'tag tag-plain tpl-changed' }, 'змінено') : null,
+          t.brChanged ? h('span', { class: 'tag tag-plain tpl-brackets', title: 'CRM заповнює цей шаблон лише за назвами дужок' }, 'дужки змінено') : null,
           t.own ? h('span', { class: 'tag tag-plain tpl-own' }, 'свій') : null,
           h('span', { class: 'tpl-rec muted' }, 'рекомендовано: ' + t.rec))),
       h('div', { class: 'tpl-body' },
@@ -237,7 +276,7 @@ window.NG = window.NG || {};
       if (!T().ready()) return [emptyState()];
       const { groups, list } = T().all();
       return [
-        h('p', { class: 'rem-intro tpl-intro' }, 'Шаблони повідомлень для групи в Telegram (Назік, Марта і клієнт). Кожен має дві версії: від Марти — пише від себе, у жіночому роді — і від Назіка. Слова в [квадратних дужках] CRM замінить даними замовлення.'),
+        h('p', { class: 'rem-intro tpl-intro' }, 'Шаблони повідомлень для групи в Telegram (Назік, Марта і клієнт). Кожен має дві версії: від Марти — пише від себе, у жіночому роді — і від Назіка. Слова в [квадратних дужках] CRM замінить даними замовлення. Готовий текст — у картці замовлення чи клієнта, кнопка «Шаблони».'),
         h('div', { class: 'tpl-top' }, NG.ui.button({ label: 'Додати шаблон', icon: 'plus', variant: 'primary', size: 'sm', className: 'btn-tpl-add', onClick: () => open(null) })),
         groups.map((g) => {
           const items = list.filter((t) => t.group === g.id);

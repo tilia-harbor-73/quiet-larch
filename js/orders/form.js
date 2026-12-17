@@ -59,7 +59,12 @@
    У замовленні зі згодою — записана версія (навіть якщо її вже немає в базі:
    тоді вона лишається у списку з підписом з id). Поки правил у базі немає —
    одна версія «від 29.10.2026» і підказка завантажити стартовий вміст.
-   Оновлено: 16.12.2026 · Етап 5, крок 1
+   Етап 5, крок 2: поле «Посилання на гугл-опитувальник» (formUrl, Е5-2, 26.5) —
+   у курсовій чи дипломі, коли гугл-опитувальник є в замовленні (входить у
+   пакет, взятий add-on або безкоштовний за бонусом); його бере шаблон 4.
+   Порожнє дозволено, інакше — https://…; опитувальник прибрали — поле
+   ховається, значення не стирається.
+   Оновлено: 17.12.2026 · Етап 5, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -363,6 +368,10 @@ window.NG = window.NG || {};
     const chatUrl = F.input({ name: 'chatUrl', value: v.chatUrl || '', maxlength: 300, placeholder: 'https://t.me/…' });
     const fDrive = F.field({ label: 'Папка на Google Диску', control: driveUrl, wide: true });
     const fChat = F.field({ label: 'Чат у Telegram', control: chatUrl, wide: true });
+    // Гугл-опитувальник (Е5-2): видно, коли опитувальник є в замовленні; посилання бере шаблон 4
+    const formUrl = F.input({ name: 'formUrl', type: 'url', value: v.formUrl || '', maxlength: 500, placeholder: 'https://docs.google.com/forms/…' });
+    const fForm = F.field({ label: 'Посилання на гугл-опитувальник', control: formUrl, wide: true, className: 'field-form-url', hint: 'Форма, яку клієнт копіює собі. Це посилання піде в шаблон 4.' });
+    const hasForm = () => { if (kind.value !== 'course') return false; const wv = work.values(); return W().hasAddon(wv, 'questionnaire') || !!(wv.free || {}).questionnaire; };
 
     const ra = v.rulesAgreed || null;
     const rulesBox = F.checkbox({ name: 'rulesAgreed', label: 'Клієнт погодився з правилами співпраці', checked: !!ra, hint: 'Написав «Погоджуюсь з правилами співпраці».' });
@@ -425,6 +434,7 @@ window.NG = window.NG || {};
       priceParts.hidden = !two;
       splitSingle.hidden = two;
       splitSec.hidden = !k;
+      fForm.el.hidden = !hasForm();
       (two ? partsCurBox : singleCurBox).appendChild(fCurrency.el);
       setLabel(fDeadline, k === 'science' ? 'Дата здачі' : two ? 'Дедлайн емпірики й усієї роботи' : 'Дедлайн');
       setLabel(fTime, k === 'science' ? 'Година здачі' : 'Час дедлайну');
@@ -464,7 +474,7 @@ window.NG = window.NG || {};
       priceSec, splitSec,
       h('fieldset', { class: 'form-sec' },
         h('legend', { class: 'form-legend' }, 'Оцінка й посилання'),
-        h('div', { class: 'form-grid' }, fGrade.el, fDrive.el, fChat.el)),
+        h('div', { class: 'form-grid' }, fGrade.el, fDrive.el, fChat.el, fForm.el)),
       rulesSec,
       h('button', { type: 'submit', hidden: true, tabIndex: -1 }));
     work.setKind(kind.value);
@@ -489,7 +499,7 @@ window.NG = window.NG || {};
         recordDate: recordDate.value, deadline: deadline.value, deadlineTime: deadline.value ? deadlineTime.value : '',
         currency: currency.value,
         grade: gg == null && gm == null ? null : { got: gg, max: gm },
-        driveUrl: normUrl(t(driveUrl)), chatUrl: normChat(t(chatUrl)),
+        driveUrl: normUrl(t(driveUrl)), chatUrl: normChat(t(chatUrl)), formUrl: readForm(t(formUrl)),
         rulesAgreed: pers ? (edit ? o.rulesAgreed || null : null)
           : rulesBox.input.checked ? { date: rulesDate.value, version: rulesVersion.value } : null
       }, money);
@@ -510,9 +520,15 @@ window.NG = window.NG || {};
       return d;
     }
 
+    /** Посилання на опитувальник: '' — порожньо, null — не https://; поле сховане — лишається як було (не стирається). */
+    function readForm(s) {
+      if (fForm.el.hidden) return s && NG.rules.isUrl(s) ? s : (edit ? o.formUrl || '' : '');
+      if (!s) return '';
+      return NG.rules.isUrl(s) ? s : null;
+    }
     /** failed — запит зберігають як «не відбулось»: умови для проблемного клієнта тоді не потрібні. */
     function validate(d, failed) {
-      const all = [fKind, fClient, fBrought, fRef, fExec, fRecord, fGrade, fDrive, fChat, fRulesDate, price.field, disc.field, split.field, bonus.field]
+      const all = [fKind, fClient, fBrought, fRef, fExec, fRecord, fGrade, fDrive, fChat, fForm, fRulesDate, price.field, disc.field, split.field, bonus.field]
         .concat(single.fields, partBlocks.theory.fields, partBlocks.empirics.fields, work.fields);
       all.forEach((f) => f.setError(''));
       const err = (f, text) => { f.setError(text); return false; };
@@ -540,6 +556,7 @@ window.NG = window.NG || {};
       }
       if (d.driveUrl === null) return err(fDrive, 'Встав посилання на папку: https://drive.google.com/…');
       if (d.chatUrl === null) return err(fChat, 'Встав посилання на чат (https://t.me/…) або @нікнейм.');
+      if (d.formUrl === null) return err(fForm, 'Це не схоже на посилання: воно має починатися з https://');
       if (d.rulesAgreed && !d.rulesAgreed.date) return err(fRulesDate, 'Вкажи дату згоди.');
       // Оплати вже записані — не можна непомітно перейти між «одна ціна» і «дві частини»
       if (edit && (o.payments || []).length && W().isTwoPart(o) !== !!d.parts) {

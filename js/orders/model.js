@@ -13,6 +13,8 @@
      payStatus — unpaid | partial | paid; payments — [{ id, amount, currency, date, by, at }] (К3-3)
      presentation — галочка; grade — { got, max } (оцінка, CRM рахує відсоток)
      driveUrl, chatUrl — папка на Google Диску, чат у Telegram
+     formUrl — «Посилання на гугл-опитувальник» (етап 5, крок 2, Е5-2): курсова
+       чи диплом з опитувальником; його бере шаблон 4
      rulesAgreed — { date, version } або null (для особистих клієнтів не показується — К3-4)
      status (8.7), statusAt; cancelledAfterStart — скасовано після початку роботи;
      failReason (expensive | late | gone | other), failNote — чому «не відбулось»
@@ -26,7 +28,8 @@
    співпраці беруться з бази (settings/rules, js/texts/rules.js); ruleLabel(id)
    дає «від ДД.ММ.РРРР» з версії, а якщо її в базі немає — із самого id.
    rulesAgreed.version — id версії, як і раніше ('2026-10-29').
-   Оновлено: 16.12.2026 · Етап 5, крок 1
+   Етап 5, крок 2: нове поле formUrl (див. вище); інших змін немає.
+   Оновлено: 17.12.2026 · Етап 5, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 

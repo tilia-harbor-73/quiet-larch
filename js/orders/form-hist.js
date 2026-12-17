@@ -20,7 +20,8 @@
    Етап 4, крок 4: поле coupon — «Купон» («за друга [ім'я]» / «немає»); у free —
    причини «золотий клієнт», «за семестр», «купон». Сповіщення партнерові про
    купон чи безкоштовний add-on немає (у 5.2 ТЗ його немає).
-   Оновлено: 13.12.2026 · Етап 4, крок 4
+   Етап 5, крок 2: поле formUrl — «Посилання на гугл-опитувальник» (Е5-2).
+   Оновлено: 17.12.2026 · Етап 5, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -36,7 +37,7 @@ window.NG = window.NG || {};
   const PART_KEYS = ['theory', 'empirics'];
   // Поля форми, зміни яких пишуться в історію (вкладені — через крапку, рішення кроку 4)
   const FIELDS = ['kind', 'clientId', 'broughtBy', 'referrerId', 'executor', 'recordDate', 'deadline', 'deadlineTime',
-    'price', 'currency', 'discount', 'discountFor', 'discountWhy', 'discCalc', 'split', 'splitWhy', 'splitCalc', 'partExec', 'addonsBy', 'priceWhy', 'calc', 'presentation', 'grade', 'driveUrl', 'chatUrl', 'rulesAgreed',
+    'price', 'currency', 'discount', 'discountFor', 'discountWhy', 'discCalc', 'split', 'splitWhy', 'splitCalc', 'partExec', 'addonsBy', 'priceWhy', 'calc', 'presentation', 'grade', 'driveUrl', 'chatUrl', 'formUrl', 'rulesAgreed',
     'level', 'pkg', 'topic', 'methods', 'supervisor', 'materialsAt', 'dueBy', 'term', 'addons', 'earlyBonus', 'free', 'coupon', 'problemTerms']
     .concat(...STAGE_KEYS.map((s) => ['mode', 'deadline', 'done', 'doneBy'].map((k) => `stages.${s}.${k}`)))
     .concat(['respondents.goal', 'respondents.got', 'respondents.note'])
@@ -88,6 +89,7 @@ window.NG = window.NG || {};
     grade: { label: 'Оцінка', fmt: (v) => `${part(v.got)} з ${part(v.max)}` },
     driveUrl: { label: 'Папка на Google Диску' },
     chatUrl: { label: 'Чат у Telegram' },
+    formUrl: { label: 'Посилання на гугл-опитувальник' },
     rulesAgreed: { label: 'Згода з правилами', fmt: (v) => `${U.dateShort(v.date)}, версія ${O().ruleLabel(v.version)}` },
     status: { label: 'Статус', fmt: (v) => O().label(O().STATUSES, v) },
     cancelledAfterStart: { label: 'Скасовано', fmt: (v) => (v ? 'після початку роботи' : 'до початку роботи') },

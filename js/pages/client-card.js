@@ -24,7 +24,10 @@
    Етап 4, крок 2: блок «Бонуси й купони» (9.2, 11.4, 11.8 — js/pages/
    referral.js) під рейтингом; біля статусів — «амбасадор» (11.4); у «Звідки
    клієнт» — якщо рекомендацію не зараховано (11.6, правило 6; Е4-22).
-   Оновлено: 12.12.2026 · Етап 4, крок 2
+   Етап 5, крок 2: кнопка «Шаблони» — вікно «Шаблони повідомлень» з шаблонами,
+   де досить імені (1, 10, 17, 18 і свої; js/pages/templates-window.js); в
+   особистих клієнтів Марка її немає (21.2).
+   Оновлено: 17.12.2026 · Етап 5, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -243,6 +246,8 @@ window.NG = window.NG || {};
             c.personal ? h('span', { class: 'tag-personal' }, 'особистий клієнт Марка') : null,
             (c.tags || []).map((t) => h('span', { class: 'tag tag-plain' }, t)))),
         h('div', { class: 'client-head-actions' },
+          // Шаблони повідомлень, де досить імені (1, 10, 17, 18 і свої); особистим клієнтам Марка — ні (21.2)
+          !c.personal ? NG.ui.button({ label: 'Шаблони', icon: 'messageSquare', className: 'btn-tpl-open', onClick: () => NG.tplWindow.open({ client: NG.store.get('clients', id) }) }) : null,
           NG.ui.button({ label: 'Редагувати', icon: 'pencil', onClick: () => NG.clientForm.open(c) }),
           !c.problem ? NG.ui.button({ label: '«Проблемний»', icon: 'alert', className: 'btn-quiet', title: 'Позначити «проблемний»', onClick: () => setProblem(c) }) : null,
           NG.ui.button({ label: 'Видалити', icon: 'trash', className: 'btn-quiet btn-delete', title: 'Видалити в кошик разом із замовленнями', onClick: () => NG.trash.deleteClient(NG.store.get('clients', id)) })));

@@ -38,7 +38,9 @@
    безкоштовно або −10%) і «Безкоштовні add-ons» (add-on — причина: золотий
    клієнт, ранній запис, за семестр, купон); у «Рефералці» в «Використано в
    замовленні» — ще й що дав купон.
-   Оновлено: 14.12.2026 · Етап 4, крок 4
+   Етап 5, крок 2: у «Замовленнях» після «Чат у Telegram» — «Гугл-опитувальник»
+   (посилання formUrl, Е5-2).
+   Оновлено: 17.12.2026 · Етап 5, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -110,6 +112,8 @@ window.NG = window.NG || {};
       ['Оцінка', (o) => { const g = o.grade; const pct = O().gradePct(o); return g && g.got != null && g.max ? `${U.num(g.got)} з ${U.num(g.max)}` + (pct != null ? ` (${U.num(pct, 1)}%)` : '') : ''; }],
       ['Папка на Google Диску', (o) => o.driveUrl || ''],
       ['Чат у Telegram', (o) => o.chatUrl || ''],
+      // Етап 5, крок 2: посилання на гугл-опитувальник (Е5-2) — після інших посилань
+      ['Гугл-опитувальник', (o) => o.formUrl || ''],
       ['Згода з правилами', (o) => (o.rulesAgreed ? `${U.dateShort(o.rulesAgreed.date)}, версія ${O().ruleLabel(o.rulesAgreed.version)}` : '')],
       ['Створив', (o) => { const e = created(o); return e ? `${person(e.by)} ${U.dateShort(U.kyivDay(e.at))}` : ''; }],
       ['У кошику з', (o) => (o.deletedAt ? U.dateShort(U.kyivDay(o.deletedAt)) : '')]

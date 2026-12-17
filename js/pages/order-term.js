@@ -18,7 +18,13 @@
    Етап 4, крок 3: у варіантах строку й у «Змінити строк» — ще й «до сплати зі
    знижкою» (Е4-23): знижка рахується від ціни з прайсу, тож від строку не
    залежить — береться та, що в замовленні (13.15).
-   Оновлено: 12.12.2026 · Етап 4, крок 3
+   Етап 5, крок 2: у «Змінити строк», коли CRM показала нову ціну й дедлайн, —
+   посилання «Повідомлення клієнту — шаблон 15а»: вікно шаблонів одразу на 15а
+   з частиною, новим дедлайном, поточною й новою сумою до сплати (зі знижкою,
+   якщо вона є); першим — «Швидше», якщо новий дедлайн раніший, інакше
+   «Повільніше». Нічого не зберігає: після закриття — знову «Змінити строк»
+   (клієнт має спершу підтвердити).
+   Оновлено: 17.12.2026 · Етап 5, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -150,6 +156,17 @@ window.NG = window.NG || {};
       return bits.join('; ');
     }
 
+    /** Числа обраного варіанта для шаблону 15а: частина, новий дедлайн, нова сума до сплати, швидше чи повільніше. */
+    function termInfo(c) {
+      const keys = Object.keys(next());
+      const part = !two || keys.length > 1 ? 'робота' : keys[0] === 'theory' ? 'теорія' : 'емпірика';
+      const k = two ? (keys.includes('empirics') ? 'empirics' : keys[0]) : '';
+      const due = (dl[k] && dl[k].value) || '';
+      const dsc = discOf(o);
+      const sum = dsc && NG.discount ? NG.discount.payable(c, dsc) : c.total;
+      const was = curDl(o, k);
+      return { part, due, sum, faster: !!(due && was && due < was) };
+    }
     function redraw() {
       parts.forEach((p) => {
         const r = listFor(p);
@@ -177,6 +194,12 @@ window.NG = window.NG || {};
             `До сплати зі знижкою: ${U.money(NG.discount.payable(calc, dsc), calc.cur)} — знижка від ціни з прайсу, від строку не залежить (13.15).`));
         }
         if (o.priceWhy) lines.push(h('div', { class: 'price-calc-warn' }, NG.icon('alert', { size: 'sm' }), h('span', null, `Зараз ціна вписана вручну (${o.priceWhy}). Після зміни строку CRM поставить свою; іншу ціну можна вписати в «Редагувати».`)));
+        // Повідомлення клієнту з новими числами — шаблон 15а (етап 5, крок 2); нічого не зберігає
+        const c0 = O().clientOf(o);
+        if (NG.tplWindow && c0 && !c0.personal) {
+          lines.push(h('button', { type: 'button', class: 'link-btn term-change-tpl', onClick: () => NG.tplWindow.open({ order: o, tpl: 't15a', term: termInfo(calc) }) },
+            NG.icon('messageSquare', { size: 'sm' }), 'Повідомлення клієнту — шаблон 15а'));
+        }
         // Поділ нової ціни (крок 4)
         const sr = splitFor(o, withPrice(o, calc));
         if (sr) {

@@ -29,7 +29,15 @@
    група й «рекомендовано» — ні; видалити їх не можна (до них прив’язані
    кнопки CRM, напр. «Нагадати» — шаблон 5). Свої — змінюються повністю.
    Етап 5, крок 1 (новий файл).
-   Оновлено: 16.12.2026 · Етап 5, крок 1
+   Етап 5, крок 2: дужки в текстах (завдання кроку 2, 3.1 і 3.3) —
+   brackets() (дужки верхнього рівня: «[Ціна … до [дата].]» — одна дужка з
+   вкладеною), bkind() (значення, вибір через « / » чи речення),
+   sameBrackets() (та сама кількість, дужки-значення — ті самі назви без
+   різниці великої літери й виду апострофа; вибір і речення — лише місце),
+   bracketsDiff() (чого бракує й що зайве — для питання під час «Зберегти»)
+   і в all() — позначка brChanged (дужки хоч в одній версії не такі, як у
+   стартовому). CRM заповнює шаблони за місцем дужки — js/texts/fill.js.
+   Оновлено: 17.12.2026 · Етап 5, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -93,6 +101,7 @@ window.NG = window.NG || {};
     Object.values(map).forEach((t) => {
       if (t.own) { t.recId = t.recId === 'nazik' ? 'nazik' : 'marta'; t.rec = WHO[t.recId]; t.group = t.group === 'problem' ? 'problem' : 'main'; }
       t.changed = !t.own && !!t.start && (t.title !== t.start.title || t.parts.some((p, i) => p.marta !== t.start.parts[i].marta || p.nazik !== t.start.parts[i].nazik));
+      t.brChanged = bracketsChanged(t);
     });
     const numOf = (t) => Number(String(t.num).replace(/\D/g, '')) || 0;
     const ownList = Object.values(map).filter((t) => t.own).sort((a, b) => numOf(a) - numOf(b) || String(a.at).localeCompare(String(b.at)));
@@ -131,6 +140,61 @@ window.NG = window.NG || {};
   const hasDash = (s) => DASH.test(String(s || ''));
   /** Довге тире → дефіс; пробіли довкола не чіпаємо (21.5). */
   const fixDash = (s) => String(s || '').replace(/[—–]/g, '-');
+
+  // ---------- Дужки (етап 5, крок 2) ----------
+  /**
+   * Дужки верхнього рівня: [{ raw, inner, start, end }] — від «[» до парної «]». Вкладена дужка —
+   * частина зовнішньої («[Ціна … надішлеш до [дата].]» — одна дужка). Дужка без пари — звичайний текст.
+   */
+  function brackets(text) {
+    const s = String(text == null ? '' : text);
+    const out = [];
+    let depth = 0;
+    let from = -1;
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] === '[') { if (!depth) from = i; depth++; } else if (s[i] === ']' && depth) {
+        depth--;
+        if (!depth) out.push({ raw: s.slice(from, i + 1), inner: s.slice(from + 1, i), start: from, end: i + 1 });
+      }
+    }
+    return out;
+  }
+  /** Назва дужки для порівняння: без різниці великої літери, виду апострофа й зайвих пробілів. */
+  const bname = (inner) => U.norm(inner);
+  /**
+   * Вид дужки (завдання кроку 2, 3.1): sentence — речення (вкладена дужка або крапка, знак питання в кінці);
+   * choice — варіанти через « / » (крім «[бонус / пріоритет у черзі]» — це значення, Е5-3); value — решта.
+   */
+  function bkind(inner) {
+    const s = String(inner || '').trim();
+    if (s.includes('[') || /[.?!]$/.test(s)) return 'sentence';
+    if (s.includes(' / ') && bname(s) !== 'бонус / пріоритет у черзі') return 'choice';
+    return 'value';
+  }
+  /** Дужки тексту — як у стартовому (3.3): та сама кількість, дужки-значення — ті самі назви, вибір і речення — те саме місце. */
+  function sameBrackets(startText, text) {
+    const a = brackets(startText);
+    const b = brackets(text);
+    if (a.length !== b.length) return false;
+    return a.every((x, i) => bkind(x.inner) !== 'value' || bname(x.inner) === bname(b[i].inner));
+  }
+  /** Чим дужки тексту відрізняються від стартових: { missing: ['[сума]'], extra: ['[вартість]'] } (за назвами). */
+  function bracketsDiff(startText, text) {
+    const a = brackets(startText);
+    const b = brackets(text).slice();
+    const missing = [];
+    a.forEach((x) => {
+      const i = b.findIndex((y) => bname(y.inner) === bname(x.inner));
+      if (i >= 0) b.splice(i, 1); else missing.push(x.raw);
+    });
+    const uniq = (l) => Array.from(new Set(l));
+    return { missing: uniq(missing), extra: uniq(b.map((y) => y.raw)) };
+  }
+  /** Шаблон з додатка А, у якому хоч в одній версії дужки не такі, як у стартовому. */
+  function bracketsChanged(t) {
+    if (!t || t.own || !t.start) return false;
+    return t.parts.some((p, i) => t.start.parts[i] && ['marta', 'nazik'].some((w) => !sameBrackets(t.start.parts[i][w], p[w])));
+  }
 
   // ---------- Запис ----------
   const me = () => NG.session.state.person || 'auto';
@@ -183,5 +247,8 @@ window.NG = window.NG || {};
     return true;
   }
 
-  NG.templates = { COL, DOC, WHO, GROUPS, doc, ready, isOwn, all, get, nextNum, historyOf, changesOf, clean, hasDash, fixDash, save, add, remove };
+  NG.templates = {
+    COL, DOC, WHO, GROUPS, doc, ready, isOwn, all, get, nextNum, historyOf, changesOf, clean, hasDash, fixDash, save, add, remove,
+    brackets, bname, bkind, sameBrackets, bracketsDiff, bracketsChanged
+  };
 })(window.NG);

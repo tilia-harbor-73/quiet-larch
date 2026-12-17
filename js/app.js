@@ -50,7 +50,9 @@
    Етап 5, крок 1: шаблони й правила співпраці (js/texts/templates.js,
    js/texts/rules.js, Налаштування → «Шаблони» й «Правила» — js/pages/
    settings-templates.js, settings-rules.js) — у перевірці «сторінка з однієї версії».
-   Оновлено: 16.12.2026 · Етап 5, крок 1
+   Етап 5, крок 2: заповнення дужок шаблонів (js/texts/fill.js) і вікно «Шаблони
+   повідомлень» (js/pages/templates-window.js) — у перевірці «сторінка з однієї версії».
+   Оновлено: 17.12.2026 · Етап 5, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -68,9 +70,9 @@ window.NG = window.NG || {};
   // має збігатися з номером у js/pwa.js, і всі частини CRM мають бути на місці.
   const PARTS = ['utils', 'icon', 'logo', 'ui', 'dict', 'fb', 'session', 'store', 'history', 'form', 'look', 'router',
     'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderPrice', 'orderDiscount', 'orderBonus', 'problemTerms', 'orderSplit', 'orderWorkForm', 'orderHist', 'orderForm', 'waits', 'urgent',
-    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'discount', 'bonus', 'split', 'startContent', 'rates', 'payments', 'wallets', 'expenses', 'kasa', 'receipts', 'rating', 'ratingAuto', 'referral', 'templates', 'rules',
+    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'discount', 'bonus', 'split', 'startContent', 'rates', 'payments', 'wallets', 'expenses', 'kasa', 'receipts', 'rating', 'ratingAuto', 'referral', 'templates', 'rules', 'fill',
     'notify', 'alerts', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
-    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderPay', 'orderRefund', 'orderCard', 'financeForms', 'expenseForm', 'expensesUi', 'kasaUi', 'financeUi', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings', 'cashSettings', 'ratingSettings', 'ratingUi', 'referralUi', 'templatesSettings', 'rulesSettings'];
+    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderPay', 'orderRefund', 'orderCard', 'financeForms', 'expenseForm', 'expensesUi', 'kasaUi', 'financeUi', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings', 'cashSettings', 'ratingSettings', 'ratingUi', 'referralUi', 'templatesSettings', 'rulesSettings', 'tplWindow'];
   const RELOAD_KEY = 'ng.mixedReload';
 
   function mismatch() {

@@ -36,7 +36,11 @@
    передоплатою» (11.8, Е4-10; js/orders/problem-terms.js → cardRow).
    Етап 5, крок 1: у рядку «Згода» версія правил — посилання на її текст
    (Налаштування → «Правила», #/settings/pravyla?v=…), якщо вона є в базі.
-   Оновлено: 16.12.2026 · Етап 5, крок 1
+   Етап 5, крок 2: кнопка «Шаблони» (вікно «Шаблони повідомлень» з даними
+   замовлення, js/pages/templates-window.js) — перед «Редагувати»; в
+   замовленнях особистих клієнтів Марка її немає (21.2). У «Посиланнях» —
+   рядок «Гугл-опитувальник: Відкрити форму», якщо посилання є (Е5-2).
+   Оновлено: 17.12.2026 · Етап 5, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -294,7 +298,8 @@ window.NG = window.NG || {};
         NG.orderWork.sideDates(o))),
       section('Посилання', h('div', { class: 'kv-list' },
         kv('Папка на Диску', o.driveUrl ? h('a', { href: o.driveUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Відкрити папку') : null),
-        kv('Чат у Telegram', o.chatUrl ? (tg ? h('a', { href: tg, target: '_blank', rel: 'noopener noreferrer' }, c && c.personal ? 'Особистий чат' : 'Група в Telegram') : o.chatUrl) : null))),
+        kv('Чат у Telegram', o.chatUrl ? (tg ? h('a', { href: tg, target: '_blank', rel: 'noopener noreferrer' }, c && c.personal ? 'Особистий чат' : 'Група в Telegram') : o.chatUrl) : null),
+        o.formUrl ? kv('Гугл-опитувальник', h('a', { href: o.formUrl, target: '_blank', rel: 'noopener noreferrer', class: 'form-url-link' }, 'Відкрити форму')) : null)),
       c && c.personal ? null : section('Правила співпраці', h('div', { class: 'kv-list' },
         kv('Згода', o.rulesAgreed ? h('span', { class: 'rules-agreed' }, `${U.dateShort(o.rulesAgreed.date)} · версія `,
           NG.rules.version(o.rulesAgreed.version) ? h('a', { class: 'rules-ver-link', href: '#/settings/pravyla?v=' + encodeURIComponent(o.rulesAgreed.version) }, O().ruleLabel(o.rulesAgreed.version))
@@ -339,6 +344,8 @@ window.NG = window.NG || {};
             c && !c.personal && !c.deletedAt ? NG.ratingUi.goldMark(c.id) : null)),
         h('div', { class: 'client-head-actions' },
           statusBtn,
+          // Шаблони повідомлень з даними замовлення (21.2); особистим клієнтам Марка — ні
+          c && !c.personal ? NG.ui.button({ label: 'Шаблони', icon: 'messageSquare', className: 'btn-tpl-open', onClick: () => NG.tplWindow.open({ order: NG.store.get('orders', id) }) }) : null,
           NG.ui.button({ label: 'Редагувати', icon: 'pencil', onClick: () => NG.orderForm.open(NG.store.get('orders', id)) }),
           NG.ui.button({ label: 'Видалити', icon: 'trash', className: 'btn-quiet btn-delete', title: 'Видалити в кошик', onClick: () => NG.trash.deleteOrder(NG.store.get('orders', id)) })));
       // .order-card — «контейнер»: якщо картка вузька (вузьке вікно), колонки стають одна під одною

@@ -13,7 +13,10 @@
    позначка «амбасадор» (11.4; js/pages/referral.js).
    Етап 4, крок 5 (телефон, 2.10): ім’я в рядку — окремим елементом
    (.client-name-t), щоб «…» обрізало ім’я, а позначка «особистий» лишалась видно.
-   Оновлено: 15.12.2026 · Етап 4, крок 5
+   Етап 5, крок 2: з фільтром «Кому скоро курсова» в кожному рядку (крім
+   особистих клієнтів Марка) — кнопка «Шаблон 10»: вікно шаблонів одразу на
+   шаблоні 10 з цим клієнтом (js/pages/templates-window.js).
+   Оновлено: 17.12.2026 · Етап 5, крок 2
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -66,7 +69,7 @@ window.NG = window.NG || {};
     return [C().courseLabel(c.course), c.group, c.specialty].filter(Boolean).join(' · ');
   }
 
-  function row(c, s, X) {
+  function row(c, s, X, soon) {
     return h('a', { class: 'client-row', href: '#/clients/' + c.id, dataset: { id: c.id } },
       clientAvatar(c),
       h('span', { class: 'client-main' },
@@ -77,7 +80,12 @@ window.NG = window.NG || {};
       h('span', { class: 'client-meta' },
         h('span', { class: 'mono' }, U.dateShort(s.lastContact)),
         h('span', { class: 'client-meta-sub' }, `${s.count} ${U.plural(s.count, ['замовлення', 'замовлення', 'замовлень'])}`)),
-      h('span', { class: 'client-by' }, broughtShort(c)));
+      h('span', { class: 'client-by' }, broughtShort(c)),
+      // «Кому скоро курсова» (туди веде нагадування 25 серпня): шаблон 10 з цим клієнтом (етап 5, крок 2)
+      soon && !c.personal ? h('button', {
+        type: 'button', class: 'btn btn-sm btn-tpl10', title: 'Перед новим семестром',
+        onClick: (e) => { e.preventDefault(); e.stopPropagation(); NG.tplWindow.open({ client: NG.store.get('clients', c.id) || c, tpl: 't10' }); }
+      }, 'Шаблон 10') : null);
   }
 
   // ---------- Рівень рейтингу (11.3) ----------
@@ -286,7 +294,7 @@ window.NG = window.NG || {};
             : h('p', { class: 'muted' }, 'Зміни пошук або фільтри.')));
         return;
       }
-      NG.ui.mount(listEl, rows.map((r) => row(r.c, r.s, X)));
+      NG.ui.mount(listEl, rows.map((r) => row(r.c, r.s, X, !!view.f.soon)));
     }
 
     const head = h('header', { class: 'page-head page-head-row' },
