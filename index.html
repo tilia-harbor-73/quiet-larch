@@ -1,8 +1,8 @@
 <!doctype html>
 <!-- index.html — точка входу: каркас сторінки, стилі, скрипти.
      номер версії (data-ng-version) вписує instrumenty/make-sw.js (крок 6, К6-2).
-     Оновлено: 16.12.2026 · Етап 5, крок 1 (шаблони й правила співпраці: js/texts/templates.js, rules.js, Налаштування → «Шаблони» й «Правила», css/texts.css) -->
-<html data-ng-version="2026.12.16-1" lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
+     Оновлено: 17.12.2026 · Етап 5, крок 2 (шаблони з даними замовлення: js/texts/fill.js, js/pages/templates-window.js) -->
+<html data-ng-version="2026.12.17-1" lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -142,9 +142,10 @@
   <script src="js/rating/auto.js"></script>
   <script src="js/rating/referral.js"></script>
 
-  <!-- Шаблони повідомлень і правила співпраці (етап 5, крок 1) -->
+  <!-- Шаблони повідомлень і правила співпраці (етап 5, крок 1); заповнення дужок (крок 2) -->
   <script src="js/texts/templates.js"></script>
   <script src="js/texts/rules.js"></script>
+  <script src="js/texts/fill.js"></script>
 
   <!-- Спільні частини -->
   <script src="js/notify.js"></script>
@@ -173,6 +174,7 @@
   <script src="js/pages/settings-rating.js"></script>
   <script src="js/pages/settings-templates.js"></script>
   <script src="js/pages/settings-rules.js"></script>
+  <script src="js/pages/templates-window.js"></script>
   <script src="js/pages/client-rating.js"></script>
   <script src="js/pages/referral.js"></script>
   <script src="js/pages/settings.js"></script>

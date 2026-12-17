@@ -6,7 +6,12 @@
    сторінка не ширшала), «Нова версія» з переглядом; посилання на версію
    в картці замовлення. Телефон — без прокрутки вбік (2.10).
    Етап 5, крок 1 (новий файл).
-   Оновлено: 16.12.2026 · Етап 5, крок 1
+   Етап 5, крок 2: вікно «Шаблони повідомлень» (список ліворуч, шаблон
+   праворуч; на телефоні — список, потім шаблон і «← Усі шаблони»), поля
+   «Що підставити», текст із підставленим (ледь помітно) і порожніми дужками
+   (помітніше), «Скопіювати»; «Нагадати» на Головній, «Шаблон 10» у списку
+   клієнтів, посилання на шаблон 15а у «Змінити строк»; позначка «дужки змінено».
+   Оновлено: 17.12.2026 · Етап 5, крок 2
    ========================================================================== */
 
 /* ---------- «Шаблони» ---------- */
@@ -67,6 +72,81 @@
 .tpl-part { gap: 12px; }
 .tpl-form textarea { resize: vertical; min-height: 64px; line-height: 1.5; overflow: hidden; }
 
+/* Позначка «дужки змінено» в Налаштуваннях → «Шаблони» (етап 5, крок 2) */
+.tpl-brackets { border-color: var(--hot); color: var(--hot-text); }
+
+/* ---------- Вікно «Шаблони повідомлень» (етап 5, крок 2) ---------- */
+.modal-tw { width: min(1080px, 100%); }
+.tw-sub { margin: -6px 0 14px; font-size: 14px; overflow-wrap: anywhere; }
+.tw-none { margin: 4px 0 0; }
+.tw-cols { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 22px; align-items: start; }
+.tw-list { display: flex; flex-direction: column; gap: 10px; max-height: 64vh; overflow: auto; padding-right: 6px; border-right: 1px solid var(--line); }
+.tw-group { display: flex; flex-direction: column; gap: 2px; }
+.tw-group-title { font-size: 14px; font-weight: 600; margin: 8px 0 2px; }
+.tw-group-note { font-size: 12.5px; margin-bottom: 4px; }
+.tw-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.tw-row:hover { background: var(--surface-2); }
+.tw-row.is-on { background: var(--accent-soft); }
+.tw-row-name { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.tw-row-num { color: var(--text-3); }
+.tw-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; }
+.tw-row-meta .tag { height: 20px; font-size: 11.5px; }
+.tw-pane { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.tw-empty { margin: 8px 0; }
+.tw-back { display: none; align-items: center; gap: 4px; width: fit-content; }
+.tw-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.tw-title { font-size: 17px; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+.tw-rec { font-size: 13px; }
+.tw-who { width: fit-content; max-width: 100%; }
+.tw-sec { display: flex; flex-direction: column; gap: 10px; }
+.tw-sec-title { font-size: 13px; font-weight: 600; color: var(--text-2); margin: 0; text-transform: none; }
+.tw-fields { gap: 12px 16px; }
+.tw-field .input { width: 100%; }
+.tw-money { display: flex; align-items: center; gap: 8px; }
+.tw-money .input { flex: 1; min-width: 0; }
+.tw-cur { font-size: 13px; }
+.tw-parts-row { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.tw-msgs { display: flex; flex-direction: column; gap: 14px; }
+.tw-msg-part { display: flex; flex-direction: column; gap: 8px; }
+.tw-msg-label { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.tw-msg {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  font-size: 14.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tw-fill { border-radius: 3px; background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent-soft); }
+.tw-gap { border-radius: 3px; background: var(--hot-soft); color: var(--hot-text); font-weight: 500; box-shadow: 0 0 0 1px var(--hot-soft); }
+.tw-msg-actions { display: flex; gap: 8px; }
+.tw-edit-link { font-size: 13px; color: var(--accent-text); width: fit-content; }
+.tw-changed { font-size: 13.5px; }
+
+/* «Нагадати» на Головній, «Шаблон 10» у списку клієнтів, шаблон 15а у «Змінити строк» */
+.hwt-remind { flex-shrink: 0; align-self: center; margin-left: auto; }
+.client-row .btn-tpl10 { flex-shrink: 0; align-self: center; justify-self: end; }
+.client-row:has(.btn-tpl10) { grid-template-columns: 40px minmax(0, 2.3fr) minmax(0, 1.7fr) 112px minmax(0, 1.3fr) auto; }
+@media (max-width: 1180px) {
+  .client-row:has(.btn-tpl10) { grid-template-columns: 40px minmax(0, 2fr) minmax(0, 1.6fr) 104px auto; }
+}
+.term-change-tpl { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; }
+
 /* ---------- «Правила» ---------- */
 .rules-url { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .rules-url-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -120,4 +200,18 @@
   .rules-text { font-size: 14px; }
   .rules-area { min-height: 240px; }
   .modal-rules .modal-foot { bottom: -22px; margin: 22px -18px -22px; padding: 12px 18px; }
+  /* Вікно шаблонів на телефоні: спершу список, після вибору — шаблон і «← Усі шаблони» */
+  .tw-cols { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .tw-list { max-height: none; overflow: visible; padding-right: 0; border-right: 0; }
+  .tw-pane { display: none; }
+  .tw.is-picked .tw-list { display: none; }
+  .tw.is-picked .tw-pane { display: flex; }
+  .tw-back { display: inline-flex; min-height: 40px; font-size: 14px; }
+  .tw-row { min-height: 44px; padding: 10px 8px; }
+  .tw-msg { font-size: 14px; }
+  .tw-msg-actions .btn, .hwt-remind, .client-row .btn-tpl10 { min-height: 40px; }
+  .client-row:has(.btn-tpl10) { grid-template-columns: 40px minmax(0, 1fr) auto; grid-template-areas: 'ava main meta' 'ava status status' 'ava tpl tpl'; }
+  .client-row .btn-tpl10 { grid-area: tpl; justify-self: start; margin-top: 4px; }
+  .tw-who { width: 100%; }
+  .tw-who button { flex: 1; }
 }
