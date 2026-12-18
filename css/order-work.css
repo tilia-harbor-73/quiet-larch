@@ -22,7 +22,9 @@
    золотому) — у стилі «Бонусу за ранній запис»; рядок «Купон» у картці.
    Етап 4, крок 5 (сенсорний екран): галочки add-ons купона — смуга 30 px,
    «Взяти знижку CRM» — 36 px.
-   Оновлено: 15.12.2026 · Етап 4, крок 5
+   Етап 5, крок 2а: гугл-опитувальник під ключ — гіпотези в картці з
+   перенесенням рядків, текстове поле «Гіпотези».
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 
 /* ---------- Період запису (13.2, 13.2а) ---------- */
@@ -352,3 +354,10 @@ button.stage-dot:hover { border-color: var(--accent); }
   .bonus-picks .check { padding: 4px 0; margin: -4px 0; }
   .disc-warn .btn-disc-crm { height: 36px; }
 }
+
+/* ---------- Гугл-опитувальник під ключ (етап 5, крок 2а) ---------- */
+.survey-hyp { white-space: pre-wrap; overflow-wrap: anywhere; }
+.survey-form-slot:empty { display: none; }
+.survey-form-slot > .field { margin: 0; }
+.form-sec textarea[name="hypotheses"] { min-height: 84px; resize: vertical; }
+.client-title .client-link { color: inherit; }
