@@ -18,7 +18,9 @@
      скоро курсова», «Змінити строк» (шаблон 15а з числами обраного варіанта).
    Вікно нічого не записує в базу (ні «скопійовано», ні «надіслано»).
    Етап 5, крок 2 (новий файл).
-   Оновлено: 17.12.2026 · Етап 5, крок 2
+   Етап 5, крок 2а: поле «Пакет» шаблону 3 сховане й у гугл-опитувальника під ключ
+   (x.noPkg — наукова або опитувальник).
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -274,7 +276,7 @@ window.NG = window.NG || {};
       }
       function drawFields() {
         Object.keys(controls).forEach((k) => delete controls[k]);
-        const shownFields = L.fields.filter((f) => !(f.drop && x.science) && !(f.parent && !st.vals[f.parent]));
+        const shownFields = L.fields.filter((f) => !(f.drop && x.noPkg) && !(f.parent && !st.vals[f.parent]));
         NG.ui.mount(fieldsBox, shownFields.map(control));
       }
       drawFields();

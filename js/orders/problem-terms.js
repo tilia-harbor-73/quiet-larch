@@ -22,7 +22,10 @@
      (js/orders/form-hist.js); партнерові — сповіщення (тип problem-order).
    Дані замовлення: problemTerms — { mode: 'prepay' | 'agreed', by, at } або null.
    Етап 4, крок 3 (новий файл).
-   Оновлено: 12.12.2026 · Етап 4, крок 3
+   Етап 5, крок 2а: гугл-опитувальник під ключ — передоплати й «за згодою обох»
+   немає (зміна до ТЗ від 17.12.2026, 16.9, 11.8): блоку у формі немає,
+   замовлення зберігається без вибору, problemTerms — null.
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -82,7 +85,8 @@ window.NG = window.NG || {};
     const o = ctx.o || null;
     const stored = o && o.problemTerms && o.problemTerms.mode ? o.problemTerms : null;
     const open = () => !ctx.edit || BEFORE_WORK.includes(o.status);
-    const visible = () => applies(ctx.client()) && open();
+    const survey = () => { const v = ctx.values ? ctx.values() : null; return !!(v && v.kind === 'survey'); };
+    const visible = () => applies(ctx.client()) && open() && !survey();
     let touched = false;
 
     const opts = [{ id: 'prepay', label: 'За передоплатою' }, { id: 'agreed', label: 'За згодою обох' }];
@@ -129,7 +133,7 @@ window.NG = window.NG || {};
 
     /** Що записати: { problemTerms }. */
     function read() {
-      if (!applies(ctx.client())) return { problemTerms: null }; // клієнт уже не проблемний або особистий — вибір прибираємо
+      if (!applies(ctx.client()) || survey()) return { problemTerms: null }; // клієнт уже не проблемний або особистий, гугл-опитувальник — вибір прибираємо
       if (!open()) return { problemTerms: stored || null };     // посеред роботи вибір не змінюється
       const mode = seg.value;
       if (!mode) return { problemTerms: null };
@@ -174,7 +178,7 @@ window.NG = window.NG || {};
   /** Рядок «Проблемний клієнт: за згодою обох — без передоплати (Марко, 12.12.2026; Назік погодився)». */
   function cardRow(o, kv) {
     const t = o.problemTerms;
-    if (!t || !t.mode || o.status === 'cancelled' || o.status === 'failed') return null;
+    if (!t || !t.mode || o.status === 'cancelled' || o.status === 'failed' || o.kind === 'survey') return null;
     if (!applies(O().clientOf(o))) return null;
     const by = `${pname(t.by)}, ${U.dateShort(U.kyivDay(t.at))}`;
     const text = t.mode === 'agreed' ? `за згодою обох — без передоплати (${by}; ${pname(partnerOf(t.by))} погодився)` : `за передоплатою (${by})`;

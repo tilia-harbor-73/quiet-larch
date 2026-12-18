@@ -40,7 +40,13 @@
    замовлення, js/pages/templates-window.js) — перед «Редагувати»; в
    замовленнях особистих клієнтів Марка її немає (21.2). У «Посиланнях» —
    рядок «Гугл-опитувальник: Відкрити форму», якщо посилання є (Е5-2).
-   Оновлено: 17.12.2026 · Етап 5, крок 2
+   Етап 5, крок 2а: гугл-опитувальник під ключ — заголовок «Гугл-опитувальник ·
+   [ПІБ]», під ним «гугл-опитувальник під ключ · записано [дата]»; блок
+   «Опитувальник» (js/pages/order-work.js), посилання на форму — у ньому; знижки,
+   купона, «Бонусів», передоплати, «Проблемний клієнт», етапів, респондентів,
+   «Чекаємо», варіантів строку й «Змінити строк» немає (їхні блоки самі нічого не
+   показують); історія — з підписами опитувальника.
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -299,7 +305,7 @@ window.NG = window.NG || {};
       section('Посилання', h('div', { class: 'kv-list' },
         kv('Папка на Диску', o.driveUrl ? h('a', { href: o.driveUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Відкрити папку') : null),
         kv('Чат у Telegram', o.chatUrl ? (tg ? h('a', { href: tg, target: '_blank', rel: 'noopener noreferrer' }, c && c.personal ? 'Особистий чат' : 'Група в Telegram') : o.chatUrl) : null),
-        o.formUrl ? kv('Гугл-опитувальник', h('a', { href: o.formUrl, target: '_blank', rel: 'noopener noreferrer', class: 'form-url-link' }, 'Відкрити форму')) : null)),
+        o.formUrl && o.kind !== 'survey' ? kv('Гугл-опитувальник', h('a', { href: o.formUrl, target: '_blank', rel: 'noopener noreferrer', class: 'form-url-link' }, 'Відкрити форму')) : null)),
       c && c.personal ? null : section('Правила співпраці', h('div', { class: 'kv-list' },
         kv('Згода', o.rulesAgreed ? h('span', { class: 'rules-agreed' }, `${U.dateShort(o.rulesAgreed.date)} · версія `,
           NG.rules.version(o.rulesAgreed.version) ? h('a', { class: 'rules-ver-link', href: '#/settings/pravyla?v=' + encodeURIComponent(o.rulesAgreed.version) }, O().ruleLabel(o.rulesAgreed.version))
@@ -336,9 +342,12 @@ window.NG = window.NG || {};
       const head = h('header', { class: 'client-head order-head' + (hot.length ? ' is-hot' : '') },
         h('span', { class: 'order-head-exec' }, NG.dict.people[o.executor] ? NG.ui.avatar(o.executor, { size: 'lg', title: 'Виконує ' + NG.dict.people[o.executor].name }) : null),
         h('div', { class: 'client-head-main' },
-          h('h1', { class: 'page-title client-title' }, W().workLabel(o)),
-          h('div', { class: 'client-head-sub' }, c && !c.deletedAt ? h('a', { href: '#/clients/' + c.id, class: 'client-link' }, C().fullName(c)) : 'Клієнт не знайдений',
-            h('span', { class: 'muted' }, ' · ' + O().kindLabel(o.kind).toLowerCase() + ' · записано ' + U.dateShort(o.recordDate))),
+          // Гугл-опитувальник (крок 2а): «Гугл-опитувальник · [ПІБ]», під ним — «гугл-опитувальник під ключ · записано [дата]»
+          o.kind === 'survey' ? h('h1', { class: 'page-title client-title' }, W().workLabel(o) + ' · ',
+            c && !c.deletedAt ? h('a', { href: '#/clients/' + c.id, class: 'client-link' }, C().fullName(c)) : 'Клієнт не знайдений') : h('h1', { class: 'page-title client-title' }, W().workLabel(o)),
+          o.kind === 'survey' ? h('div', { class: 'client-head-sub' }, h('span', { class: 'muted' }, O().kindLabel(o.kind).toLowerCase() + ' · записано ' + U.dateShort(o.recordDate)))
+            : h('div', { class: 'client-head-sub' }, c && !c.deletedAt ? h('a', { href: '#/clients/' + c.id, class: 'client-link' }, C().fullName(c)) : 'Клієнт не знайдений',
+              h('span', { class: 'muted' }, ' · ' + O().kindLabel(o.kind).toLowerCase() + ' · записано ' + U.dateShort(o.recordDate))),
           h('div', { class: 'client-head-tags' }, UI().statusChip(o), UI().hotChips(hot),
             c && c.personal ? h('span', { class: 'tag-personal' }, 'особистий клієнт Марка') : null,
             c && !c.personal && !c.deletedAt ? NG.ratingUi.goldMark(c.id) : null)),
@@ -354,7 +363,7 @@ window.NG = window.NG || {};
           h('div', { class: 'client-col-main' },
             money(o), NG.expensesUi.orderBlock(o), NG.orderTerm.variantsBlock(o), NG.orderWork.work(o), NG.orderWork.stages(o), NG.orderWaits.block(o), NG.orderWork.respondents(o),
             NG.tasksUi.linkedBlock('order', o.id, { orderId: o.id, tag: 'order' }),
-            section('Історія змін', NG.history.block(o, { fields: Object.assign({}, NG.orderForm.HIST_FIELDS, NG.orderPay.HIST_FIELDS), types: HIST_TYPES }), { className: 'csec-history' })),
+            section('Історія змін', NG.history.block(o, { fields: Object.assign({}, NG.orderForm.histFields(o), NG.orderPay.HIST_FIELDS), types: HIST_TYPES }), { className: 'csec-history' })),
           h('div', { class: 'client-col-side' }, side(o, c)))));
     }
 

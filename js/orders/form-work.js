@@ -36,7 +36,14 @@
    values() і read() віддають ще й coupon; setAddon / drawAddons — для блоку
    бонусів; earlySend() — надсилання обрано за ранній запис; el.urgency — поле
    терміновості (під ним — «Бонуси клієнта» наукової).
-   Оновлено: 13.12.2026 · Етап 4, крок 4
+   Етап 5, крок 2а: «Гугл-опитувальник під ключ» (kind = survey, Е5-23) — блок
+   «Опитувальник»: «Тема роботи клієнта» (те саме поле topic, що «Тема» курсової:
+   поле переїжджає в блок), «Гіпотези» (hypotheses, до 4 000 знаків),
+   «Психодіагностичні методики» (те саме поле methods) і місце для «Посилання на
+   гугл-опитувальник» (el.surveyForm — його ставить js/orders/form.js). Рівня,
+   пакета, add-ons, етапів, респондентів, строку, «Здача до», періоду запису й
+   бонусів у нього немає.
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -81,14 +88,38 @@ window.NG = window.NG || {};
     const pkgHint = h('div', { class: 'field-hint' });
     const fPkg = F.field({ label: 'Пакет', control: pkg, wide: true });
     fPkg.el.insertBefore(pkgHint, fPkg.el.querySelector('.field-error'));
-    const topic = F.input({ name: 'topic', value: v.kind === 'course' ? v.topic || '' : '', maxlength: 300, placeholder: 'напр., Самооцінка і тривожність студентів' });
+    const topic = F.input({ name: 'topic', value: v.kind === 'course' || v.kind === 'survey' ? v.topic || '' : '', maxlength: 300, placeholder: 'напр., Самооцінка і тривожність студентів' });
     const methods = F.tags({ value: v.methods || [], placeholder: 'Назва методики — Enter', label: 'Психодіагностичні методики' });
     const supervisor = F.input({ name: 'supervisor', value: v.supervisor || '', maxlength: 150, placeholder: 'ПІБ' });
-    const courseSec = sec('Курсова чи диплом',
-      h('div', { class: 'form-grid' }, fLevel.el, fPkg.el,
-        F.field({ label: 'Тема', control: topic, wide: true }).el,
-        F.field({ label: 'Психодіагностичні методики', control: methods, wide: true, hint: 'Кожна — окремою міткою. На етапі 5 База знань покаже, де методика використовувалась.' }).el,
-        F.field({ label: 'Науковий керівник', control: supervisor }).el));
+    const fTopic = F.field({ label: 'Тема', control: topic, wide: true });
+    const METHODS_HINT = 'Кожна — окремою міткою. На етапі 5 База знань покаже, де методика використовувалась.';
+    const fMethods = F.field({ label: 'Психодіагностичні методики', control: methods, wide: true, hint: METHODS_HINT });
+    const fSupervisor = F.field({ label: 'Науковий керівник', control: supervisor });
+    const courseGrid = h('div', { class: 'form-grid' }, fLevel.el, fPkg.el, fTopic.el, fMethods.el, fSupervisor.el);
+    const courseSec = sec('Курсова чи диплом', courseGrid);
+
+    // ===== Гугл-опитувальник під ключ (крок 2а, Е5-23) =====
+    const hypotheses = F.textarea({ name: 'hypotheses', maxlength: 4000, rows: 4, placeholder: 'напр., Рівень тривожності пов’язаний із самооцінкою' });
+    hypotheses.value = v.kind === 'survey' ? v.hypotheses || '' : '';
+    const fHyp = F.field({ label: 'Гіпотези', control: hypotheses, wide: true, hint: 'Необов’язково, до 4 000 знаків.' });
+    const surveyForm = h('div', { class: 'survey-form-slot field-wide' }); // «Посилання на гугл-опитувальник» — з js/orders/form.js
+    const surveyGrid = h('div', { class: 'form-grid' });
+    const surveySec = sec('Опитувальник', surveyGrid);
+    const setLabelText = (f, text) => { const l = f.el.querySelector('.field-label'); if (l && l.firstChild) l.firstChild.textContent = text; };
+    const setHint = (f, text) => { const x = f.el.querySelector('.field-hint'); if (x) x.textContent = text; };
+    /** Тема й методики — одні й ті самі поля: у курсовій — у блоці «Курсова чи диплом», в опитувальнику — у «Опитувальнику». */
+    function placeShared(k) {
+      if (k === 'survey') {
+        setLabelText(fTopic, 'Тема роботи клієнта');
+        setHint(fMethods, 'Кожна — окремою міткою.');
+        surveyGrid.append(fTopic.el, fHyp.el, fMethods.el, surveyForm);
+      } else {
+        setLabelText(fTopic, 'Тема');
+        setHint(fMethods, METHODS_HINT);
+        courseGrid.insertBefore(fTopic.el, fSupervisor.el);
+        courseGrid.insertBefore(fMethods.el, fSupervisor.el);
+      }
+    }
 
     // --- Дати курсової ---
     const materialsAt = F.input({ type: 'date', name: 'materialsAt', value: v.materialsAt || '' });
@@ -485,6 +516,8 @@ window.NG = window.NG || {};
       kindNow = k;
       const course = k === 'course';
       const science = k === 'science';
+      placeShared(k);
+      surveySec.hidden = k !== 'survey';
       courseSec.hidden = !course;
       courseDates.forEach((el) => { el.hidden = !course; });
       drawPeriod();
@@ -527,6 +560,10 @@ window.NG = window.NG || {};
           earlyBonus: '', free: null, coupon: couponNow()
         };
       }
+      if (kind === 'survey') {
+        const hy = hypotheses.value.replace(/\r\n/g, '\n').split('\n').map((x) => x.replace(/[ \t]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+        return { topic: t(topic), hypotheses: hy, methods: methods.value, presentation: false, earlyBonus: '', free: null, coupon: null };
+      }
       return { presentation: false };
     }
 
@@ -539,6 +576,9 @@ window.NG = window.NG || {};
           if (d.respondents.goal == null || isNaN(d.respondents.goal) || !(d.respondents.goal > 0)) return err(fGoal, 'Ціль — ціле число більше за 0, напр., 60.');
           if (d.respondents.got != null && isNaN(d.respondents.got)) return err(fGot, 'Зібрано — ціле число, напр., 34.');
         }
+      }
+      if (kind === 'survey') {
+        if ((d.hypotheses || '').length > 4000) return err(fHyp, 'Гіпотези — до 4 000 знаків.');
       }
       if (kind === 'science') {
         if (!d.sciType) return err(fSciType, 'Обери тип наукової роботи.');
@@ -566,11 +606,11 @@ window.NG = window.NG || {};
     setKind(kindNow);
 
     return {
-      el: { course: courseSec, courseDates, period: periodEl, early: earlyEl, addons: addonsSec, stages: stagesSec, resp: respSec, science: scienceSec, req: reqSec, output: outputSec, urgency: fUrgency.el },
+      el: { course: courseSec, courseDates, period: periodEl, early: earlyEl, addons: addonsSec, stages: stagesSec, resp: respSec, science: scienceSec, req: reqSec, output: outputSec, urgency: fUrgency.el, survey: surveySec, surveyForm },
       setKind, refreshDue, level: () => level.value, pkg: () => pkg.value, read, validate,
       values, info, termsOf, fillTerms, termNote, optionText, term: () => term.value, stageDeadline, setStageDeadline, lockTerm, setTerm,
       earlyBonus: () => earlyBonus, setEarly, earlySend, setAddon, drawAddons,
-      fields: [fLevel, fPkg, fDue, fTerm, fGoal, fGot, fSciType, fTypeNote, fVolume, fSources, fTask]
+      fields: [fLevel, fPkg, fDue, fTerm, fGoal, fGot, fSciType, fTypeNote, fVolume, fSources, fTask, fHyp]
     };
   }
 

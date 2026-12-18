@@ -21,7 +21,10 @@
    причини «золотий клієнт», «за семестр», «купон». Сповіщення партнерові про
    купон чи безкоштовний add-on немає (у 5.2 ТЗ його немає).
    Етап 5, крок 2: поле formUrl — «Посилання на гугл-опитувальник» (Е5-2).
-   Оновлено: 17.12.2026 · Етап 5, крок 2
+   Етап 5, крок 2а: поле hypotheses — «Гіпотези» (гугл-опитувальник під ключ);
+   fieldsFor(o) — підписи для історії замовлення: в опитувальнику «Тема роботи
+   клієнта» і «Психодіагностичні методики».
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -38,7 +41,7 @@ window.NG = window.NG || {};
   // Поля форми, зміни яких пишуться в історію (вкладені — через крапку, рішення кроку 4)
   const FIELDS = ['kind', 'clientId', 'broughtBy', 'referrerId', 'executor', 'recordDate', 'deadline', 'deadlineTime',
     'price', 'currency', 'discount', 'discountFor', 'discountWhy', 'discCalc', 'split', 'splitWhy', 'splitCalc', 'partExec', 'addonsBy', 'priceWhy', 'calc', 'presentation', 'grade', 'driveUrl', 'chatUrl', 'formUrl', 'rulesAgreed',
-    'level', 'pkg', 'topic', 'methods', 'supervisor', 'materialsAt', 'dueBy', 'term', 'addons', 'earlyBonus', 'free', 'coupon', 'problemTerms']
+    'level', 'pkg', 'topic', 'hypotheses', 'methods', 'supervisor', 'materialsAt', 'dueBy', 'term', 'addons', 'earlyBonus', 'free', 'coupon', 'problemTerms']
     .concat(...STAGE_KEYS.map((s) => ['mode', 'deadline', 'done', 'doneBy'].map((k) => `stages.${s}.${k}`)))
     .concat(['respondents.goal', 'respondents.got', 'respondents.note'])
     .concat(...PART_KEYS.map((p) => ['price', 'discount', 'discountFor', 'split', 'term'].map((k) => `parts.${p}.${k}`)))
@@ -100,6 +103,7 @@ window.NG = window.NG || {};
     level: { label: 'Рівень', fmt: (v) => lab(W().LEVELS, v) },
     pkg: { label: 'Пакет', fmt: (v) => lab(W().PACKAGES, v) },
     topic: { label: 'Тема' },
+    hypotheses: { label: 'Гіпотези' },
     methods: { label: 'Методики', fmt: (v) => v.join(', ') },
     supervisor: { label: 'Науковий керівник' },
     materialsAt: { label: 'Тема й методичка отримані', fmt: U.dateShort },
@@ -261,5 +265,14 @@ window.NG = window.NG || {};
     return out;
   }
 
-  NG.orderHist = { STAGE_KEYS, PART_KEYS, FIELDS, HIST_FIELDS, SILENT, changeLine, splitText, changesFor, notifyPartner, notifyNew };
+  /** Підписи полів історії для замовлення o: у гугл-опитувальника — свої назви теми й методик (крок 2а). */
+  function fieldsFor(o) {
+    if (!o || o.kind !== 'survey') return HIST_FIELDS;
+    return Object.assign({}, HIST_FIELDS, {
+      topic: { label: 'Тема роботи клієнта' },
+      methods: { label: 'Психодіагностичні методики', fmt: HIST_FIELDS.methods.fmt }
+    });
+  }
+
+  NG.orderHist = { STAGE_KEYS, PART_KEYS, FIELDS, HIST_FIELDS, SILENT, fieldsFor, changeLine, splitText, changesFor, notifyPartner, notifyNew };
 })(window.NG);

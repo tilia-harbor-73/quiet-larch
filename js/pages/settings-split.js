@@ -12,7 +12,10 @@
    Поки стартового вмісту немає — кнопка «Завантажити стартовий вміст».
    Розрахунок — js/price/split.js; перегляд — розділ «Прайс».
    Етап 3, крок 4 (новий файл).
-   Оновлено: 07.12.2026 · Етап 3, крок 4
+   Етап 5, крок 2а: рядок «Гугл-опитувальник під ключ» — «Тому, хто робить, %» і
+   «Іншому, %» (settings/split.survey); разом має бути 100; поки чисел немає й
+   їх не вписали — ця сума не перевіряється (решту поділу можна зберігати).
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -54,7 +57,9 @@ window.NG = window.NG || {};
     { f: 'science.roundNazik', kind: 'step', label: 'Наукові — частка Назіка до найближчих, грн' },
     { f: 'science.nazikExec.exec', kind: 'pct', label: 'Наукові, виконує Назік — Назіку' },
     { f: 'science.nazikExec.brought', kind: 'pct', label: 'Наукові, виконує Назік — тому, хто привів (з повторних тощо — у касу)' },
-    { f: 'science.nazikExec.marko', kind: 'pct', label: 'Наукові, виконує Назік — Марку' }
+    { f: 'science.nazikExec.marko', kind: 'pct', label: 'Наукові, виконує Назік — Марку' },
+    { f: 'survey.exec', kind: 'pct', label: 'Гугл-опитувальник під ключ — тому, хто робить' },
+    { f: 'survey.other', kind: 'pct', label: 'Гугл-опитувальник під ключ — іншому' }
   ];
   const field = (f) => FIELDS.find((x) => x.f === f) || { f, kind: 'pct', label: f };
   // Групи, що разом мають давати 100%
@@ -65,7 +70,9 @@ window.NG = window.NG || {};
     { fs: ['addons.did', 'addons.other'], label: 'Add-ons' },
     { fs: ['respondents.marko', 'respondents.nazik'], label: 'Залучення респондентів' },
     { fs: ['science.markoMarko.marko', 'science.markoMarko.nazik'], label: 'Наукові, привів і виконує Марко' },
-    { fs: ['science.nazikExec.exec', 'science.nazikExec.brought', 'science.nazikExec.marko'], label: 'Наукові, виконує Назік' }
+    { fs: ['science.nazikExec.exec', 'science.nazikExec.brought', 'science.nazikExec.marko'], label: 'Наукові, виконує Назік' },
+    // Гугл-опитувальник (крок 2а): поки чисел у базі немає й їх не вписали — не перевіряємо
+    { fs: ['survey.exec', 'survey.other'], label: 'Гугл-опитувальник під ключ', optional: true }
   ];
 
   const show = (kind, v) => (v == null ? '' : String(v).replace('.', ','));
@@ -92,6 +99,7 @@ window.NG = window.NG || {};
   /** Помилки сум 100% для значень m: [текст]. */
   function sumErrors(m) {
     return SUMS.map((g) => {
+      if (g.optional && g.fs.every((f) => P().get(m, f) == null)) return '';
       const s = Math.round(g.fs.reduce((a, f) => a + (Number(P().get(m, f)) || 0), 0) * 100) / 100;
       return s === 100 ? '' : `${g.label}: разом має бути 100%, зараз ${U.num(s)}%.`;
     }).filter(Boolean);
@@ -259,6 +267,8 @@ window.NG = window.NG || {};
             ['science.ratio.very.marko', 'Дуже терміново — Марко'], ['science.ratio.very.nazik', 'Дуже терміново — Назік'], ['science.roundNazik', 'Частка Назіка — до, грн']]),
           h('div', { class: 'split-set-sub' }, 'Виконує Назік'),
           grid([['science.nazikExec.exec', 'Назіку, %'], ['science.nazikExec.brought', 'Тому, хто привів, %'], ['science.nazikExec.marko', 'Марку, %']])), 'science'),
+        row('Гугл-опитувальник під ключ', 'Окрема послуга: «До сплати» — тому, хто робить, і іншому; у касу — нічого. Хто привів клієнта і яке це замовлення за рахунком — не важить; особистий клієнт Марка — те саме (робить Марко). Разом — 100%.',
+          grid([['survey.exec', 'Тому, хто робить, %'], ['survey.other', 'Іншому, %']]), 'survey'),
         barEl,
         row('Як виходить', 'Таблиця 14.2 і поділ наукових за поточним прайсом — з тими відсотками, що в полях.', previewBox, 'preview'),
         row('Історія змін', 'Усі зміни поділу — від найновішої.', historyList(), 'history')

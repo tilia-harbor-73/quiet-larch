@@ -14,7 +14,9 @@
    вмісту етапу 4 ще немає або старе замовлення з ручною знижкою) — тоді, як і досі,
    «за що» обов’язкове; коли рахує — склад знижки пише CRM, а для іншої суми є
    «Чому знижка інша» (Е4-14).
-   Оновлено: 12.12.2026 · Етап 4, крок 3
+   Етап 5, крок 2а: noDiscount(on) — у гугл-опитувальника під ключ знижки немає:
+   поля «Знижка» й «За що знижка» сховані й порожні, «До сплати» = ціна.
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -61,6 +63,8 @@ window.NG = window.NG || {};
     const fSC = F.field({ label: 'Каса', control: sCash });
     // У частинах — свій клас: .split-hint лишається підказкою поділу всього замовлення
     const splitHint = h('div', { class: 'field-hint ' + (o.prefix ? 'split-hint-part' : 'split-hint') });
+    let noDisc = false; // гугл-опитувальник: знижки немає (крок 2а)
+    let forOn = true;
 
     function toPay() {
       const p = O().parseAmount(price.value);
@@ -73,7 +77,7 @@ window.NG = window.NG || {};
       const cur = o.currency();
       const pay = toPay();
       NG.ui.mount(toPayEl, h('span', { class: 'muted' }, 'До сплати: '), h('strong', { class: 'mono' }, pay == null ? '—' : U.money(pay, cur)),
-        h('span', { class: 'muted' }, ' — ціна мінус знижка, вниз до цілого'));
+        h('span', { class: 'muted' }, noDisc ? ' — ціна, вниз до цілого; знижок на цю послугу немає' : ' — ціна мінус знижка, вниз до цілого'));
       const parts = [sMarko, sNazik, sCash].map((x) => parseShare(x.value));
       const any = parts.some((x) => x != null);
       const bad = parts.some((x) => x != null && isNaN(x));
@@ -127,7 +131,19 @@ window.NG = window.NG || {};
     /** «За що знижка» (склад від CRM або порожньо при ручній знижці). */
     function setDiscountFor(t) { discountFor.value = t || ''; }
     /** Чи показувати поле «За що знижка» (лише коли CRM знижку не рахує). */
-    function showFor(on) { fDiscountFor.el.hidden = !on; if (!on) fDiscountFor.setError(''); }
+    function showFor(on) { forOn = !!on; fDiscountFor.el.hidden = !on || noDisc; if (!on || noDisc) fDiscountFor.setError(''); }
+    /** Без знижки (гугл-опитувальник під ключ, крок 2а): поля сховані й порожні; on = false — знову видно. */
+    function noDiscount(on) {
+      const was = noDisc;
+      noDisc = !!on;
+      fDiscount.el.hidden = noDisc;
+      fDiscountFor.el.hidden = noDisc || !forOn;
+      if (noDisc) {
+        fDiscount.setError(''); fDiscountFor.setError('');
+        if (discount.value || discountFor.value) { discount.value = ''; discountFor.value = ''; }
+      }
+      if (was !== noDisc) draw();
+    }
     /** Поставити поділ (CRM): s — { marko, nazik, cash } або null (очистити); без o.onInput. */
     function setSplit(s) {
       sMarko.value = s ? amountIn(s.marko) : '';
@@ -142,7 +158,7 @@ window.NG = window.NG || {};
 
     return {
       fields, toPay, recalc, read, validate, priceInput: price, priceField: fPrice, setPrice,
-      discountInput: discount, discountField: fDiscount, setDiscount, setDiscountFor, showFor,
+      discountInput: discount, discountField: fDiscount, setDiscount, setDiscountFor, showFor, noDiscount,
       splitInputs: { marko: sMarko, nazik: sNazik, cash: sCash }, setSplit, splitNow, splitCalcEl,
       priceGrid: h('div', { class: 'form-grid' }, fPrice.el, o.currencyField || null, fDiscount.el, fDiscountFor.el),
       toPayEl,

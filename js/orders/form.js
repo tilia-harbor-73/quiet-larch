@@ -64,7 +64,14 @@
    пакет, взятий add-on або безкоштовний за бонусом); його бере шаблон 4.
    Порожнє дозволено, інакше — https://…; опитувальник прибрали — поле
    ховається, значення не стирається.
-   Оновлено: 17.12.2026 · Етап 5, крок 2
+   Етап 5, крок 2а: «Тип» — третя кнопка «Гугл-опитувальник під ключ» (Е5-23):
+   блок «Опитувальник» (js/orders/form-work.js), «Посилання на гугл-опитувальник»
+   у ньому видно завжди; валюта — гривні; ціна — з «Прайсу» (js/price/calc.js),
+   поділ «тому, хто робить» / «іншому» (js/price/split.js); знижки, бонусів, «Проблемний клієнт» і
+   оцінки немає; під «Хто привів» — «На поділ цього замовлення не впливає».
+   Поля знижки (discount, discountFor, discountWhy, discCalc, coupon, free,
+   earlyBonus) у новий опитувальник не пишуться.
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -144,6 +151,9 @@ window.NG = window.NG || {};
       refNote.hidden = !text;
     }
     const fBrought = F.field({ label: 'Хто привів', control: brought, required: true, wide: true, hint: 'Підставлено з картки клієнта; можна змінити.' });
+    // Гугл-опитувальник (крок 2а): поділ від «хто привів» не залежить
+    const broughtSurvey = h('div', { class: 'field-hint brought-survey', hidden: true }, 'На поділ цього замовлення не впливає.');
+    fBrought.el.insertBefore(broughtSurvey, fBrought.el.querySelector('.field-error'));
 
     const execSeg = F.segmented({ value: v.executor || '', options: [{ id: 'marko', label: 'Марко' }, { id: 'nazik', label: 'Назік' }], label: 'Хто виконує', onChange: () => split.refresh() });
     const execBox = h('div', { class: 'exec-box' });
@@ -371,7 +381,12 @@ window.NG = window.NG || {};
     // Гугл-опитувальник (Е5-2): видно, коли опитувальник є в замовленні; посилання бере шаблон 4
     const formUrl = F.input({ name: 'formUrl', type: 'url', value: v.formUrl || '', maxlength: 500, placeholder: 'https://docs.google.com/forms/…' });
     const fForm = F.field({ label: 'Посилання на гугл-опитувальник', control: formUrl, wide: true, className: 'field-form-url', hint: 'Форма, яку клієнт копіює собі. Це посилання піде в шаблон 4.' });
-    const hasForm = () => { if (kind.value !== 'course') return false; const wv = work.values(); return W().hasAddon(wv, 'questionnaire') || !!(wv.free || {}).questionnaire; };
+    const hasForm = () => {
+      if (kind.value === 'survey') return true; // гугл-опитувальник під ключ — поле видно завжди (крок 2а)
+      if (kind.value !== 'course') return false;
+      const wv = work.values();
+      return W().hasAddon(wv, 'questionnaire') || !!(wv.free || {}).questionnaire;
+    };
 
     const ra = v.rulesAgreed || null;
     const rulesBox = F.checkbox({ name: 'rulesAgreed', label: 'Клієнт погодився з правилами співпраці', checked: !!ra, hint: 'Написав «Погоджуюсь з правилами співпраці».' });
@@ -398,6 +413,9 @@ window.NG = window.NG || {};
 
     const curClient = () => NG.store.get('clients', client.value);
     const personal = () => { const c = curClient(); return !!(c && c.personal); };
+    // «Оцінка й посилання» — у гугл-опитувальника лише «Посилання» (крок 2а)
+    const linksLegend = h('legend', { class: 'form-legend' }, 'Оцінка й посилання');
+    const linksGrid = h('div', { class: 'form-grid' }, fGrade.el, fDrive.el, fChat.el, fForm.el);
 
     function drawPersonal() {
       if (personal()) {
@@ -430,11 +448,22 @@ window.NG = window.NG || {};
     function layout() {
       const k = kind.value;
       const two = k === 'course' && W().twoPart(work.level(), work.pkg());
+      const survey = k === 'survey';
       priceSingle.hidden = two;
       priceParts.hidden = !two;
       splitSingle.hidden = two;
       splitSec.hidden = !k;
       fForm.el.hidden = !hasForm();
+      // Гугл-опитувальник (крок 2а): посилання — у блоці «Опитувальник»; оцінки, знижки й бонусів немає
+      if (survey && fForm.el.parentNode !== work.el.surveyForm) work.el.surveyForm.appendChild(fForm.el);
+      if (!survey && fForm.el.parentNode !== linksGrid) linksGrid.appendChild(fForm.el);
+      const fh = fForm.el.querySelector('.field-hint');
+      if (fh) fh.textContent = survey ? 'Готова форма, яку клієнт копіює собі. Це посилання піде в шаблон 4.' : 'Форма, яку клієнт копіює собі. Це посилання піде в шаблон 4.';
+      fGrade.el.hidden = survey;
+      linksLegend.textContent = survey ? 'Посилання' : 'Оцінка й посилання';
+      broughtSurvey.hidden = !survey;
+      single.noDiscount(survey);
+      disc.el.calc.hidden = survey;
       (two ? partsCurBox : singleCurBox).appendChild(fCurrency.el);
       setLabel(fDeadline, k === 'science' ? 'Дата здачі' : two ? 'Дедлайн емпірики й усієї роботи' : 'Дедлайн');
       setLabel(fTime, k === 'science' ? 'Година здачі' : 'Час дедлайну');
@@ -457,7 +486,8 @@ window.NG = window.NG || {};
     if (!edit && v.clientId && !v.broughtBy) onClient(v.clientId); else drawPersonal();
     drawRefNote();
 
-    const repeatText = !repeatFrom ? '' : `За зразком замовлення від ${U.dateShort(repeatFrom.recordDate)}: тип${v.kind === 'course' ? ', рівень і пакет' : v.kind === 'science' ? ' і дисципліна' : ''}, хто виконує і хто привів. Дати, ціна, тема й оплата — нові.`;
+    const repeatText = !repeatFrom ? '' : v.kind === 'survey' ? `За зразком замовлення від ${U.dateShort(repeatFrom.recordDate)}: тип, хто виконує і хто привів.`
+      : `За зразком замовлення від ${U.dateShort(repeatFrom.recordDate)}: тип${v.kind === 'course' ? ', рівень і пакет' : v.kind === 'science' ? ' і дисципліна' : ''}, хто виконує і хто привів. Дати, ціна, тема й оплата — нові.`;
     const form = h('form', { class: 'form', novalidate: true },
       repeatFrom ? h('div', { class: 'callout' }, NG.icon('refresh', { size: 'sm' }), h('span', null, repeatText)) : null,
       declinedBox,
@@ -465,16 +495,14 @@ window.NG = window.NG || {};
         h('legend', { class: 'form-legend' }, 'Замовлення'),
         h('div', { class: 'form-grid' }, fKind.el, fClient.el, fBrought.el, fRef.el, refNote, fExec.el)),
       terms.el,
-      work.el.course, work.el.science, work.el.req,
+      work.el.course, work.el.science, work.el.req, work.el.survey,
       h('fieldset', { class: 'form-sec' },
         h('legend', { class: 'form-legend' }, 'Дати'),
         h('div', { class: 'form-grid form-grid-3' }, fRecord.el, fDeadline.el, fTime.el),
         h('div', { class: 'form-grid form-grid-3' }, work.el.courseDates), work.el.period, work.el.early),
       work.el.addons, work.el.output, work.el.stages, work.el.resp,
       priceSec, splitSec,
-      h('fieldset', { class: 'form-sec' },
-        h('legend', { class: 'form-legend' }, 'Оцінка й посилання'),
-        h('div', { class: 'form-grid' }, fGrade.el, fDrive.el, fChat.el, fForm.el)),
+      h('fieldset', { class: 'form-sec form-sec-links' }, linksLegend, linksGrid),
       rulesSec,
       h('button', { type: 'submit', hidden: true, tabIndex: -1 }));
     work.setKind(kind.value);
@@ -505,7 +533,7 @@ window.NG = window.NG || {};
       }, money);
       // Поля іншого типу при зміні типу очищаються
       const empty = {
-        level: '', pkg: '', topic: '', methods: [], supervisor: '', materialsAt: '', dueBy: '', term: '', addons: {}, stages: {}, respondents: null, earlyBonus: '', free: null, coupon: null,
+        level: '', pkg: '', topic: '', hypotheses: '', methods: [], supervisor: '', materialsAt: '', dueBy: '', term: '', addons: {}, stages: {}, respondents: null, earlyBonus: '', free: null, coupon: null,
         sciType: '', sciTypeNote: '', urgency: '', discipline: '', teacher: '', volume: null, reqFormat: '', reqLang: '', reqSources: null, taskUrl: '', output: null
       };
       Object.assign(d, empty, work.read(k));
@@ -517,6 +545,7 @@ window.NG = window.NG || {};
       Object.assign(d, disc.read()); // discCalc — знімок знижки CRM, discountWhy — чому знижка інша (етап 4, крок 3)
       Object.assign(d, split.read()); // splitCalc — знімок поділу CRM, splitWhy, partExec, addonsBy (крок 4)
       Object.assign(d, terms.read()); // problemTerms — нове замовлення проблемного клієнта (11.8, Е4-10)
+      if (k === 'survey') Object.assign(d, { discount: null, discountFor: '', discountWhy: '', discCalc: null, coupon: null, free: null, earlyBonus: '', presentation: false, grade: null });
       return d;
     }
 
@@ -599,6 +628,11 @@ window.NG = window.NG || {};
       if (!edit) {
         const now = new Date().toISOString();
         if (d.parts) PART_KEYS.forEach((id) => { d.parts[id].payStatus = 'unpaid'; });
+        // Гугл-опитувальник (крок 2а): поля знижки й бонусів не пишуться; полів курсової й наукової теж немає
+        if (d.kind === 'survey') {
+          ['discount', 'discountFor', 'discountWhy', 'discCalc', 'coupon', 'free', 'earlyBonus', 'presentation', 'grade', 'level', 'pkg', 'supervisor', 'materialsAt', 'dueBy', 'term', 'addons', 'stages', 'respondents',
+            'sciType', 'sciTypeNote', 'urgency', 'discipline', 'teacher', 'volume', 'reqFormat', 'reqLang', 'reqSources', 'taskUrl', 'output', 'partExec', 'addonsBy', 'problemTerms'].forEach((f) => { delete d[f]; });
+        }
         const data = Object.assign(d, {
           status: failed ? 'failed' : 'new', statusAt: now, cancelledAfterStart: false, failReason: failed ? failed.value : null, failNote: failed ? failed.note : '',
           payStatus: 'unpaid', payments: [], repeatOf: v.repeatOf || null
@@ -647,5 +681,5 @@ window.NG = window.NG || {};
 
   // Для картки, «Чекаємо від клієнта» й «Змінити строк» — те саме, що й раніше (js/orders/form-hist.js)
   const H = NG.orderHist;
-  NG.orderForm = { open, FIELDS: H.FIELDS, HIST_FIELDS: H.HIST_FIELDS, changeLine: H.changeLine, splitText: H.splitText, changesFor: H.changesFor };
+  NG.orderForm = { open, FIELDS: H.FIELDS, HIST_FIELDS: H.HIST_FIELDS, histFields: H.fieldsFor, changeLine: H.changeLine, splitText: H.splitText, changesFor: H.changesFor };
 })(window.NG);

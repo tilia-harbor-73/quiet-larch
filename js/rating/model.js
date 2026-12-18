@@ -51,7 +51,12 @@
      autumn } ('ММ-ДД', «записи з»; рішення «з» — Б). У стартовому вмісті їх
      немає: поки їх не змінили в Налаштуваннях, діють значення за
      замовчуванням із FIELDS (def: 1 лютого й 1 липня, Е4-5) — valueOf().
-   Оновлено: 14.12.2026 · Етап 4, крок 4
+   Етап 5, крок 2а: гугл-опитувальник під ключ (kind = survey) рейтингу не змінює —
+   жодної автоматичної події (закрите й оплачене, вчасна оплата, затримка, «не
+   оплатив» і «проблемний», скасування, оцінка); у рекомендації (referral) він
+   теж не рахується: не «перше оплачене замовлення друга» (зміна до ТЗ від
+   17.12.2026, Е5-19). Ручні події — як завжди.
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -266,7 +271,7 @@ window.NG = window.NG || {};
     const r = x.byId.get(f.referrerId);
     if (!r || r.deletedAt) return { ok: false };
     const set = (f.history || []).filter((e) => (e.changes || []).some((c) => c.f === 'referrerId' && c.to === f.referrerId)).map((e) => e.at).sort().pop() || f.createdAt || '';
-    const orders = (x.byClient.get(f.id) || []).filter((o) => o.status !== 'failed');
+    const orders = (x.byClient.get(f.id) || []).filter((o) => o.status !== 'failed' && o.kind !== 'survey'); // опитувальник рефералка не рахує (крок 2а)
     const before = orders.some((o) => (o.payments || []).some((p) => p && Number(p.amount) > 0 && (p.at ? String(p.at) < String(set) : String(p.date || '') < kd(set))));
     const paid = orders.map((o) => (O().payStatusOf(o) === 'paid' ? paidDayOf(o, '') : '')).filter(Boolean).sort();
     return { ok: !!set && !before, referrerId: f.referrerId, setAt: set, paidDay: paid[0] || '' };
@@ -348,7 +353,8 @@ window.NG = window.NG || {};
   function rawEvents(c, X) {
     if (!c || c.personal || !X.rating || !X.rating.base) return null;
     const out = [];
-    (X.byClient.get(c.id) || []).forEach((o) => { if (o.status !== 'failed') orderEvents(o, X, out); });
+    // Гугл-опитувальник під ключ (крок 2а): жодної автоматичної події — ні в плюс, ні в мінус
+    (X.byClient.get(c.id) || []).forEach((o) => { if (o.status !== 'failed' && o.kind !== 'survey') orderEvents(o, X, out); });
     (X.friends.get(c.id) || []).forEach((f) => {
       const r = referral(f, X);
       if (r.ok && r.paidDay && r.paidDay <= X.today) out.push({ type: 'friend', date: r.paidDay, delta: ev(X, r.paidDay, 'friendPaid'), friendId: f.id });

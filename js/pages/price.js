@@ -11,7 +11,11 @@
    Етап 3, крок 1 (новий файл). Крок 2: посилання на Налаштування → «Націнки».
    Крок 4: посилання на Налаштування → «Поділ»; у правилах поділу — повторне
    (26.6), спільне виконання й передача (14.6), знижки на наукові з каси, 0,01 (26.1).
-   Оновлено: 07.12.2026 · Етап 3, крок 4
+   Етап 5, крок 2а: після «Наукові роботи, грн» — секція «Гугл-опитувальник під
+   ключ, грн» (ціна й примітка, що знижки, купони, бонуси, рейтинг і націнки не
+   діють); у «Поділі доходу» — підзаголовок «Гугл-опитувальник під ключ» і
+   правило поділу; у перегляді файлу стартового вмісту — і ця ціна.
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -103,6 +107,24 @@ window.NG = window.NG || {};
       sp ? repeat : null];
   }
 
+  // ---------- Гугл-опитувальник під ключ (зміна до ТЗ 12, крок 2а) ----------
+  /** Секція «Гугл-опитувальник під ключ, грн»: ціна й примітка; без ціни — де її взяти. */
+  function surveyBlock(base) {
+    const price = Number(P().get(base, 'survey'));
+    return [
+      table(['Послуга', 'Ціна'], [{ attrs: { dataset: { survey: 'price' } }, cells: ['Ціна', price > 0 ? n(price) : '—'] }], 'ptable-survey'),
+      price > 0 ? null : note(NG.pricing ? NG.pricing.whyText({ ok: false, why: 'survey' }) : ''),
+      note('Знижки, купони, бонуси, рейтинг і націнки на цю послугу не діють.')
+    ];
+  }
+  /** Поділ гугл-опитувальника для блоку «Поділ доходу». */
+  function surveySplitBlock(sp) {
+    const s = P().surveySplit(sp);
+    return [h('h3', { class: 'price-h3' }, 'Гугл-опитувальник під ключ'),
+      s ? rules([`${pct(s.exec)} тому, хто робить, ${pct(s.other)} іншому; у касу — нічого. Хто привів клієнта і яке це замовлення за рахунком — не важить.`])
+        : rules([NG.split ? NG.split.whyText({ ok: false, why: 'survey' }) : 'Поділу для цієї послуги ще немає.'])];
+  }
+
   // ---------- Націнки (13) ----------
   function markupsBlock(m) {
     if (!m || !m.works) return [];
@@ -155,7 +177,7 @@ window.NG = window.NG || {};
         `Повторні, за рекомендацією або клієнт прийшов сам, виконує Марко — ${pct(s.kasaRepeat)} у касу, решта — у тій самій пропорції.`,
         `Виконує Назік — Назік ${pct(s.nazikExec.exec)}, ${pct(s.nazikExec.brought)} тому, хто привів клієнта (з повторних, за рекомендацією й «прийшов сам» — у касу), Марко ${pct(s.nazikExec.marko)}.`,
         'Презентація ділиться як add-on; знижки на наукові — зі спільної каси.'
-      ])];
+      ])].concat(surveySplitBlock(sp));
   }
 
   // ---------- Каса й передоплата (15, 16.9) — поки лише у вікні стартового вмісту ----------
@@ -181,7 +203,7 @@ window.NG = window.NG || {};
 
   /** Значення розділу стартового вмісту (вікно «Завантажити стартовий вміст»). */
   function preview(id, d) {
-    if (id === 'price') return h('div', { class: 'price-preview' }, coursesTable(d.base), addonsTable(d.base), scienceTables(d.base, null));
+    if (id === 'price') return h('div', { class: 'price-preview' }, coursesTable(d.base), addonsTable(d.base), scienceTables(d.base, null), d.base && d.base.survey != null ? table(['Гугл-опитувальник під ключ', 'Ціна, грн'], [['Ціна', n(d.base.survey)]], 'ptable-survey') : null);
     if (id === 'markups') return h('div', { class: 'price-preview' }, markupsBlock(d));
     if (id === 'split') return h('div', { class: 'price-preview' }, splitBlock(d));
     if (id === 'cash') return h('div', { class: 'price-preview' }, cashBlock(d));
@@ -250,6 +272,8 @@ window.NG = window.NG || {};
         includesBlock(d.texts)),
       sec('Add-ons, USD', null, addonsTable(base), note(presentationRule(base))),
       sec('Наукові роботи, грн', 'Реферати, практичні, доповіді, ІНДЗ.', scienceTables(base, split), d.texts && d.texts.scienceNote ? note(d.texts.scienceNote) : null),
+      h('section', { class: 'price-sec price-sec-survey', dataset: { block: 'survey' } }, h('h2', { class: 'price-h' }, 'Гугл-опитувальник під ключ, грн'),
+        h('p', { class: 'price-sub muted' }, 'Окрема послуга, не пов\'язана з написанням робіт.'), surveyBlock(base)),
       m ? sec('Націнки за запис і строк', h('span', null, 'Лише курсові й дипломи. Змінюються в Налаштуваннях → ', h('a', { href: '#/settings/natsinky', class: 'link-markups' }, '«Націнки»'), '.'), markupsBlock(m)) : null,
       split ? sec('Поділ доходу', h('span', null, 'Змінюється в Налаштуваннях → ', h('a', { href: '#/settings/podil', class: 'link-split' }, '«Поділ»'), '.'), splitBlock(split)) : null,
       sec('Історія змін цін', null, historyList(8)));
@@ -264,6 +288,6 @@ window.NG = window.NG || {};
     return () => off();
   }
 
-  NG.priceUi = { table, coursesTable, includesBlock, addonsTable, scienceTables, markupsBlock, splitBlock, cashBlock, prepayBlock, preview, historyList, emptyState, presentationRule, dot };
+  NG.priceUi = { table, coursesTable, includesBlock, addonsTable, scienceTables, surveyBlock, surveySplitBlock, markupsBlock, splitBlock, cashBlock, prepayBlock, preview, historyList, emptyState, presentationRule, dot };
   NG.router.register('price', { render });
 })(window.NG);

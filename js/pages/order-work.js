@@ -17,7 +17,10 @@
    Етап 4, крок 3: у «Add-ons» — позначка «безкоштовно — ранній запис» (поле free, 11.5).
    Етап 4, крок 4: і « · безкоштовно — золотий клієнт / за семестр / купон» (11.3, 11.4),
    зокрема біля презентації.
-   Оновлено: 13.12.2026 · Етап 4, крок 4
+   Етап 5, крок 2а: гугл-опитувальник під ключ — блок «Опитувальник»: «Тема роботи
+   клієнта», «Гіпотези» (з перенесенням рядків), «Методики», «Дедлайн»,
+   «Гугл-опитувальник: Відкрити форму»; оцінки немає.
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -95,7 +98,20 @@ window.NG = window.NG || {};
     ];
   }
 
+  /** Гугл-опитувальник під ключ (крок 2а): тема, гіпотези, методики, дедлайн, форма; без оцінки. */
+  function surveyWork(o) {
+    const hyp = String(o.hypotheses || '').trim();
+    return [
+      kv('Тема роботи клієнта', o.topic || null, 'не вказано'),
+      kv('Гіпотези', hyp ? h('div', { class: 'survey-hyp' }, hyp) : null, 'не вказано'),
+      kv('Методики', o.methods && o.methods.length ? h('span', { class: 'tag-list' }, o.methods.map((m) => h('span', { class: 'tag' }, m))) : null, 'не вказано'),
+      kv('Дедлайн', NG.ordersUi ? NG.ordersUi.deadlineText(o) : (o.deadline ? U.dateShort(o.deadline) : null), 'не вказано'),
+      o.formUrl ? kv('Гугл-опитувальник', h('a', { href: o.formUrl, target: '_blank', rel: 'noopener noreferrer', class: 'form-url-link' }, 'Відкрити форму')) : null
+    ];
+  }
+
   function work(o) {
+    if (o.kind === 'survey') return section('Опитувальник', h('div', { class: 'kv-list' }, surveyWork(o)), { className: 'csec-survey' });
     const rows = o.kind === 'course' ? courseWork(o) : o.kind === 'science' ? scienceWork(o) : [];
     const action = NG.orderTerm.can(o) ? NG.ui.button({ label: 'Змінити строк', icon: 'clock', size: 'sm', className: 'btn-term-change', onClick: () => NG.orderTerm.open(NG.store.get('orders', o.id) || o) }) : null;
     return section(o.kind === 'science' ? 'Наукова робота' : 'Робота', h('div', { class: 'kv-list' }, rows, grade(o)), { action });

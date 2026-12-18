@@ -25,7 +25,15 @@
    нікнейм, посилання й нові версії правил файл не чіпає: у розділ, що вже
    є, додаються лише нові поля.
    Етап 3, крок 1 (новий файл).
-   Оновлено: 16.12.2026 · Етап 5, крок 1
+   Етап 5, крок 2а: «Гугл-опитувальник під ключ» — у файлі етапу 3 ще ціна послуги
+   (price → base → survey, грн) і поділ (split → survey { exec, other }). Обидва
+   необов’язкові (старий файл теж приймається); якщо є — перевіряються, поділ —
+   разом 100%. У розділах етапу 3, що вже є, CRM додає й нові вкладені поля
+   (price → base → survey), а не лише нові поля верхнього рівня; ціна, задана
+   в Налаштуваннях (зміни прайсу), вважається наявною. У вікні — словами:
+   «гугл-опитувальник під ключ: [ціна] грн», «… [exec]% / [other]%» (числа — з файлу). surveyMissing() —
+   у базі є прайс чи поділ без цієї послуги (підказка в «Копіях»).
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -52,6 +60,7 @@ window.NG = window.NG || {};
   const MD0 = 'md?';
   const STR = 'str';
   const LIST = 'list';
+  const NUM0 = 'num?'; // необов’язкове число (поля, що з’явилися пізніше: ціна гугл-опитувальника, крок 2а)
   const MONTH = 'month';
   const map = (ids, v) => Object.fromEntries(ids.map((i) => [i, v]));
   const PREMIUM_KEYS = ['closed1', 'closed2', 'closed3', 'closed4', 'closed5', 'noLate', 'grades', 'regulars', 'referrals', 'brought', 'executed'];
@@ -63,7 +72,7 @@ window.NG = window.NG || {};
     const pair = { marko: NUM, nazik: NUM };
     return {
       price: {
-        base: { course: map(LV, map(PK, NUM)), addons: map(P().ADDONS.map((a) => a.id), NUM), science: map(UR, NUM), sciencePresentation: map(UR, NUM) },
+        base: { course: map(LV, map(PK, NUM)), addons: map(P().ADDONS.map((a) => a.id), NUM), science: map(UR, NUM), sciencePresentation: map(UR, NUM), survey: NUM0 },
         texts: { coursesNote: STR, scienceNote: STR, packages: 'packages' }
       },
       markups: {
@@ -75,7 +84,8 @@ window.NG = window.NG || {};
       split: {
         course: { first: { exec: NUM, brought: NUM, other: NUM }, repeat: { exec: NUM, other: NUM, kasa: NUM } },
         science: { markoMarko: pair, kasaNazikMarko: NUM, kasaRepeat: NUM, ratio: map(UR, pair), roundNazik: NUM, nazikExec: { exec: NUM, brought: NUM, marko: NUM } },
-        personal: pair, addons: { did: NUM, other: NUM }, respondents: pair, paidEdits: { did: NUM }
+        personal: pair, addons: { did: NUM, other: NUM }, respondents: pair, paidEdits: { did: NUM },
+        survey: { optional: true, shape: { exec: NUM, other: NUM } }
       },
       cash: { reserveStart: NUM, reserveMonths: NUM, normal: { marko: NUM, nazik: NUM, blackDay: NUM }, economy: { marko: NUM, nazik: NUM, blackDay: NUM } },
       prepay: { science: { delays: NUM, unpaid: NUM }, course23: { delays: NUM, unpaid: NUM }, thesis: { delays: NUM, unpaid: NUM }, roundTo: NUM },
@@ -137,7 +147,7 @@ window.NG = window.NG || {};
   function checkStrList(v, where, errs) { if (!Array.isArray(v) || !v.length || v.some((x) => !okStr(x))) errs.push(where); }
   // Відсотки, які разом мають давати 100
   const SUM100 = {
-    split: ['course.first', 'course.repeat', 'science.markoMarko', 'science.nazikExec', 'personal', 'addons', 'respondents', 'paidEdits']
+    split: ['course.first', 'course.repeat', 'science.markoMarko', 'science.nazikExec', 'personal', 'addons', 'respondents', 'paidEdits', 'survey']
   };
 
   const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -154,6 +164,8 @@ window.NG = window.NG || {};
     if (typeof shape === 'function') { shape(v, where, errs); return; }
     if (shape === MONTH) { if (!Number.isInteger(v) || v < 1 || v > 12) errs.push(where); return; }
     if (shape === NUM) { if (typeof v !== 'number' || !isFinite(v) || v < 0) errs.push(where); return; }
+    if (shape === NUM0) { if (v !== undefined && (typeof v !== 'number' || !isFinite(v) || v <= 0)) errs.push(where); return; }
+    if (isObj(shape) && shape.optional === true && isObj(shape.shape)) { if (v !== undefined) check(v, shape.shape, path, errs); return; }
     if (shape === MD) { if (!okMd(v)) errs.push(where); return; }
     if (shape === MD0) { if (v !== null && !okMd(v)) errs.push(where); return; }
     if (shape === STR) { if (!okStr(v)) errs.push(where); return; }
@@ -198,7 +210,29 @@ window.NG = window.NG || {};
 
   // ---------- Що додасть ----------
   const META = ['id', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy', 'deletedAt', 'history', 'loaded'];
-  /** [{ id, action: add | extend | same, keys }] — у порядку розділів етапу. */
+  /**
+   * Нові вкладені поля розділу етапу 3 (крок 2а): шляхи 'base.survey', яких у базі ще немає.
+   * Ціна, задана в Налаштуваннях (зміни прайсу з таким полем), — уже є.
+   */
+  function deepNew(id, cur, data) {
+    const out = [];
+    const changed = id === 'price' ? new Set((cur.changes || []).map((c) => c && c.f).filter(Boolean)) : new Set();
+    const walk = (c, d, path) => {
+      Object.keys(d).forEach((k) => {
+        const p = path.concat(k);
+        const cv = isObj(c) ? c[k] : undefined;
+        if (cv === undefined) {
+          if (!(id === 'price' && p[0] === 'base' && changed.has(p.slice(1).join('.')))) out.push(p.join('.'));
+          return;
+        }
+        if (isObj(d[k]) && isObj(cv)) walk(cv, d[k], p);
+      });
+    };
+    Object.keys(data).forEach((k) => { if (!META.includes(k) && isObj(data[k]) && isObj(cur[k])) walk(cur[k], data[k], [k]); });
+    return out;
+  }
+
+  /** [{ id, action: add | extend | same, keys, deep }] — у порядку розділів етапу. */
   function plan(file) {
     const order = ALL().concat(Object.keys(file.settings).filter((id) => !ALL().includes(id)));
     return order.filter((id) => file.settings[id]).map((id) => {
@@ -206,8 +240,27 @@ window.NG = window.NG || {};
       const data = file.settings[id];
       if (!cur) return { id, action: 'add', data };
       const keys = Object.keys(data).filter((k) => !META.includes(k) && cur[k] === undefined);
-      return keys.length ? { id, action: 'extend', keys, data } : { id, action: 'same', data };
+      // У розділах етапу 3 — ще й нові вкладені поля (ціна гугл-опитувальника, крок 2а)
+      const deep = P().DOCS.includes(id) ? deepNew(id, cur, data) : [];
+      return keys.length || deep.length ? { id, action: 'extend', keys, deep, data } : { id, action: 'same', data };
     });
+  }
+
+  /** Що саме доповнить: слова для поля (гугл-опитувальник — «[ціна] грн», «[exec]% / [other]%» з файлу) або шлях. */
+  function extendText(id, k, data) {
+    if (id === 'price' && k === 'base.survey') return `гугл-опитувальник під ключ: ${U.money(data.base.survey, 'UAH')}`;
+    if (id === 'split' && k === 'survey' && isObj(data.survey)) return `гугл-опитувальник під ключ: ${U.num(data.survey.exec)}% / ${U.num(data.survey.other)}%`;
+    return k;
+  }
+
+  /** У базі є прайс чи поділ, а гугл-опитувальника під ключ у них ще немає (крок 2а). */
+  function surveyMissing() {
+    const pr = NG.store.get(P().COL, 'price');
+    const sp = NG.store.get(P().COL, 'split');
+    if (!pr && !sp) return false;
+    const noPrice = pr && !pr.deletedAt && !(Number(((pr.base || {}).survey)) > 0) && !(pr.changes || []).some((c) => c && c.f === 'survey');
+    const noSplit = sp && !sp.deletedAt && !P().surveySplit(sp);
+    return !!(noPrice || noSplit);
   }
 
   /** Короткий опис розділу для вікна підтвердження. */
@@ -215,12 +268,13 @@ window.NG = window.NG || {};
     const leaves = (o) => (isObj(o) ? Object.values(o).reduce((s, x) => s + leaves(x), 0) : typeof o === 'number' ? 1 : 0);
     if (id === 'price') {
       const b = d.base;
-      return `курсові й дипломи — ${leaves(b.course)} цін, add-ons — ${leaves(b.addons)}, наукові роботи — ${leaves(b.science)}, презентації до наукових — ${leaves(b.sciencePresentation)}; що входить у пакети`;
+      return `курсові й дипломи — ${leaves(b.course)} цін, add-ons — ${leaves(b.addons)}, наукові роботи — ${leaves(b.science)}, презентації до наукових — ${leaves(b.sciencePresentation)}` +
+        (b.survey > 0 ? `, гугл-опитувальник під ключ — ${U.money(b.survey, 'UAH')}` : '') + '; що входить у пакети';
     }
     if (id === 'markups') {
       return `періоди запису для ${Object.keys(d.works).length} робіт, ${Object.keys(d.terms).length} варіанти строку, ранній тариф (${d.earlyDays} днів на тему й методичку), мінімальний строк ${P().daysText(d.minDays)}, округлення до ${d.roundUsd} USD`;
     }
-    if (id === 'split') return 'курсові й дипломи, наукові роботи, add-ons, залучення респондентів, платні правки, особисті клієнти Марка';
+    if (id === 'split') return 'курсові й дипломи, наукові роботи, add-ons, залучення респондентів, платні правки, особисті клієнти Марка' + (isObj(d.survey) ? `, гугл-опитувальник під ключ (${U.num(d.survey.exec)}% / ${U.num(d.survey.other)}%)` : '');
     if (id === 'cash') return `стартовий ліміт резерву ${U.money(d.reserveStart, 'UAH')}, звичайний і економний розподіл`;
     if (id === 'prepay') return 'передоплата для проблемних клієнтів: наукові, курсові 2–3 курсу, бакалаврські й магістерські';
     if (id === 'rating') {
@@ -260,7 +314,7 @@ window.NG = window.NG || {};
       return h('li', { class: 'start-item is-same', dataset: { doc: a.id, action: a.action } },
         h('div', { class: 'start-item-head' }, NG.icon('check', { size: 'sm' }), h('strong', null, title), h('span', { class: 'muted' }, '— уже є, не змінюю')));
     }
-    const what = a.action === 'add' ? 'додам' : 'доповню: ' + a.keys.join(', ');
+    const what = a.action === 'add' ? 'додам' : 'доповню: ' + a.keys.concat(a.deep || []).map((k) => extendText(a.id, k, a.data)).join('; ');
     let details = null;
     if (a.action === 'add' && P().DOCS.includes(a.id) && NG.priceUi && NG.priceUi.preview) {
       const box = h('div', { class: 'start-preview' });
@@ -281,7 +335,9 @@ window.NG = window.NG || {};
     steps.filter((a) => a.action === 'extend').forEach((a) => {
       const ch = {};
       a.keys.forEach((k) => { ch[k] = JSON.parse(JSON.stringify(a.data[k])); });
-      NG.store.update(P().COL, a.id, ch, NG.store.entry('load', null, { file: name, version: file.version, keys: a.keys }));
+      // Вкладені поля — шляхом через крапку: решта розділу не змінюється (крок 2а)
+      (a.deep || []).forEach((k) => { ch[k] = JSON.parse(JSON.stringify(NG.store.getPath(a.data, k))); });
+      NG.store.update(P().COL, a.id, ch, NG.store.entry('load', null, { file: name, version: file.version, keys: a.keys.concat(a.deep || []) }));
     });
   }
 
@@ -352,8 +408,8 @@ window.NG = window.NG || {};
     });
   }
 
-  /** Чи завантажено все (етапи 3, 4 і 5). */
-  const complete = () => ALL().every((id) => { const d = NG.store.get(P().COL, id); return !!d && !d.deletedAt; });
+  /** Чи завантажено все (етапи 3, 4 і 5; з кроку 2а етапу 5 — і ціна й поділ гугл-опитувальника). */
+  const complete = () => ALL().every((id) => { const d = NG.store.get(P().COL, id); return !!d && !d.deletedAt; }) && !surveyMissing();
 
-  NG.startContent = { FILE, FILE4, FILE5, TEXT_DOCS, TEXT_TITLES, run, parse, plan, apply, status, summary, complete, get busy() { return busy; } };
+  NG.startContent = { FILE, FILE4, FILE5, TEXT_DOCS, TEXT_TITLES, run, parse, plan, apply, status, summary, complete, surveyMissing, get busy() { return busy; } };
 })(window.NG);

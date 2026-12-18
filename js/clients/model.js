@@ -30,7 +30,10 @@
    courseYearNow() — навчальний рік курсу з урахуванням цього дня.
    Етап 4, крок 1: фільтр «рівень рейтингу» (9.7, 11.3) — level у фільтрі;
    рівень клієнта (s.level) рахує js/rating/model.js, список кладе його в s.
-   Оновлено: 12.12.2026 · Етап 4, крок 1
+   Етап 5, крок 2а: гугл-опитувальник під ключ рахується в обох шкалах статусів
+   (9.3, Е5-24 — А); фільтр «Що замовляє» — ще й «Опитувальники» (kind = survey);
+   у «Кому скоро курсова» його немає (це про курсові).
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -130,7 +133,8 @@ window.NG = window.NG || {};
     else activity = today < U.addMonths(lastContact, 3) ? 'between' : 'sleeping';
     const kinds = {
       course: orders.some((o) => counted(o) && o.kind === 'course'),
-      science: orders.some((o) => counted(o) && o.kind === 'science')
+      science: orders.some((o) => counted(o) && o.kind === 'science'),
+      survey: orders.some((o) => counted(o) && o.kind === 'survey')
     };
     return { count, orderScale, activity, lastContact, inWork, problem: !!c.problem, kinds, paid: paidOf(orders) };
   }
@@ -250,6 +254,7 @@ window.NG = window.NG || {};
     if (f.broughtBy.length && !f.broughtBy.includes(c.broughtBy)) return false;
     if (f.kind === 'course' && !s.kinds.course) return false;
     if (f.kind === 'science' && !s.kinds.science) return false;
+    if (f.kind === 'survey' && !s.kinds.survey) return false;
     if (f.tags.length && !(c.tags || []).some((t) => f.tags.includes(t))) return false;
     // Рівень рейтингу (9.7, 11.3): s.level кладе список (js/rating/model.js); особисті клієнти Марка — без рівня
     if (f.level && f.level.length && !f.level.includes(s.level || '')) return false;

@@ -36,7 +36,12 @@
    • prepay — science / course23 / thesis { delays, unpaid } (%), roundTo
      (16.9–16.10). Крок 5.
    Етап 3, крок 1 (новий файл).
-   Оновлено: 06.12.2026 · Етап 3, крок 1
+   Етап 5, крок 2а: «Гугл-опитувальник під ключ» (зміна до ТЗ від 16.12.2026,
+   розділ 12) — у price.base ще й survey (ціна послуги, грн; зміни — як у всіх
+   цін, поле 'survey'); у split — survey { exec, other } (% тому, хто робить, і
+   іншому; каса — 0). Обидва числа — з файлу стартового вмісту етапу 3; поки їх
+   немає, ціну й поділ вписують вручну (або задають у Налаштуваннях).
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -97,6 +102,7 @@ window.NG = window.NG || {};
     ADDONS.forEach((a) => out.push({ f: `addons.${a.id}`, group: 'addons', cur: 'USD', label: a.short }));
     URGENCY.forEach((u) => out.push({ f: `science.${u.id}`, group: 'science', cur: 'UAH', label: `Наукова, ${u.label}` }));
     URGENCY.forEach((u) => out.push({ f: `sciencePresentation.${u.id}`, group: 'sciencePresentation', cur: 'UAH', label: `Презентація до наукової, ${u.label}` }));
+    out.push({ f: 'survey', group: 'survey', cur: 'UAH', label: 'Гугл-опитувальник під ключ' });
     return out;
   }
   const field = (f) => fields().find((x) => x.f === f) || { f, label: f, cur: '' };
@@ -118,6 +124,17 @@ window.NG = window.NG || {};
     return v;
   }
   const current = () => at(U.today());
+  /** Ціна гугл-опитувальника під ключ на дату запису (грн) або null — у прайсі її ще немає (крок 2а). */
+  function surveyAt(day) {
+    const v = at(day);
+    const x = v ? Number(v.survey) : NaN;
+    return x > 0 ? x : null;
+  }
+  /** Поділ гугл-опитувальника: { exec, other } (%) або null — у базі ще немає (крок 2а). */
+  function surveySplit(splitDoc) {
+    const s = (splitDoc || doc('split') || {}).survey;
+    return s && typeof s === 'object' && Number(s.exec) + Number(s.other) === 100 ? { exec: Number(s.exec), other: Number(s.other) } : null;
+  }
   /** Остання дата, з якої щось змінилося (або '' — ціни як у стартовому вмісті). */
   function lastChange() {
     const list = changes().filter((c) => c.from <= U.today());
@@ -238,7 +255,7 @@ window.NG = window.NG || {};
 
   NG.price = {
     COL, DOCS, DOC_TITLES, ADDONS, URGENCY, PERIODS, WORKS, TERMS,
-    doc, has, ready, complete, fields, field, changes, at, current, lastChange, parseMoney, setPrices,
+    doc, has, ready, complete, fields, field, changes, at, current, surveyAt, surveySplit, lastChange, parseMoney, setPrices,
     mdLong, mdShort, periodRange, dueText, periodValue, pctText, daysText, monthsText,
     scienceMarko, courseTable, cashRest, get
   };

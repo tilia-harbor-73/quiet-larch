@@ -27,7 +27,11 @@
    вибір — номер варіанта (0, 1…) або null; речення — true / false; parts —
    { theory, empirics }. Нічого не записує в базу.
    Етап 5, крок 2 (новий файл).
-   Оновлено: 17.12.2026 · Етап 5, крок 2
+   Етап 5, крок 2а: гугл-опитувальник під ключ — [тип роботи] і [робота] —
+   «гугл-опитувальник під ключ»; у шаблоні 3 «, пакет [пакет]» прибирається, як
+   у наукової (x.noPkg); шаблон 4 — посилання з formUrl (опитувальник є завжди);
+   шаблон 13 — підказка, що передоплата не потрібна; шаблон 16 — як у наукової.
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -113,6 +117,7 @@ window.NG = window.NG || {};
       if (m) return { nom: m[0], acc: m[1] };
       if (o.sciType === 'other') { const s = String(o.sciTypeNote || '').trim(); return { nom: s || 'робота', acc: s || 'роботу' }; }
     }
+    if (o.kind === 'survey') return { nom: 'гугл-опитувальник під ключ', acc: 'гугл-опитувальник під ключ' };
     return null;
   }
 
@@ -127,10 +132,12 @@ window.NG = window.NG || {};
     const today = U.today();
     const memo = {};
     const once = (k, fn) => (k in memo ? memo[k] : (memo[k] = fn()));
-    const x = { o, c, today, wait: opts.wait || '', term: opts.term || null, cur: (o && o.currency) || (o && o.kind === 'science' ? 'UAH' : 'USD') };
+    const x = { o, c, today, wait: opts.wait || '', term: opts.term || null, cur: (o && o.currency) || (o && (o.kind === 'science' || o.kind === 'survey') ? 'UAH' : 'USD') };
     const two = !!o && W().isTwoPart(o);
     x.two = two;
     x.science = !!o && o.kind === 'science';
+    x.survey = !!o && o.kind === 'survey';
+    x.noPkg = x.science || x.survey; // шаблон 3: «, пакет [пакет]» прибирається (Е5-18; опитувальник — крок 2а)
     x.thesis = !!o && o.kind === 'course' && (o.level === 'bachelor' || o.level === 'master');
     x.rd = (o && o.recordDate) || today;
 
@@ -161,7 +168,7 @@ window.NG = window.NG || {};
     x.rulesId = () => (o && o.rulesAgreed && o.rulesAgreed.version) || (RL() ? RL().currentId() || RL().idOn(today) : '');
     x.rulesVer = () => (RL() ? RL().version(x.rulesId()) : null);
     x.rulesUrl = () => { const v = x.rulesVer(); return v && v.url ? String(v.url) : ''; };
-    x.hasForm = () => !!o && o.kind === 'course' && (W().hasAddon(o, 'questionnaire') || !!(o.free || {}).questionnaire);
+    x.hasForm = () => !!o && (o.kind === 'survey' || (o.kind === 'course' && (W().hasAddon(o, 'questionnaire') || !!(o.free || {}).questionnaire)));
     x.formUrl = () => (o && o.formUrl ? String(o.formUrl) : '');
 
     // Знижка замовлення для «до сплати зі знижкою» (Е4-23) — як у блоці «Варіанти строку з цінами»
@@ -353,7 +360,8 @@ window.NG = window.NG || {};
     price: 'Посилання на прайс ще немає: Налаштування → «Правила».',
     form: 'Посилання ще немає: «Редагувати» замовлення → «Посилання на гугл-опитувальник».',
     noForm: 'У цьому замовленні немає гугл-опитувальника.',
-    prepay: 'Клієнт не проблемний або замовлення — «за згодою обох»: передоплата не потрібна.'
+    prepay: 'Клієнт не проблемний або замовлення — «за згодою обох»: передоплата не потрібна.',
+    prepaySurvey: 'Для гугл-опитувальника під ключ передоплата не потрібна.'
   };
   const rulesHint = (x) => {
     const v = x.rulesVer();
@@ -417,7 +425,7 @@ window.NG = window.NG || {};
     t3: (x) => [[
       V('typeNom', 'Тип роботи', 'text', (y) => y.typeNom()),
       TOPIC,
-      V('pkg', 'Пакет', 'text', (y) => y.pkg(), { drop: x.science ? ', пакет ' : '' }),
+      V('pkg', 'Пакет', 'text', (y) => y.pkg(), { drop: x.noPkg ? ', пакет ' : '' }),
       V('dl3', 'Дедлайн', 'text', (y) => {
         const o = y.o;
         if (!o) return '';
@@ -461,7 +469,7 @@ window.NG = window.NG || {};
       NAME,
       V('typeAcc', 'Тип роботи', 'text', (y) => y.typeAcc()),
       V('prepay', 'Передоплата', 'money', (y) => { const p = y.prepay(); return p && p.amount != null ? p.amount : null; },
-        { hint: (y) => (y.o && !y.prepay() ? HINT.prepay : '') })
+        { hint: (y) => (y.o && !y.prepay() ? (y.survey ? HINT.prepaySurvey : HINT.prepay) : '') })
     ]],
     t14: () => [[NAME, WAIT, WAIT_DUE, WAIT_DL, EMPTY_DATE('newDue', 'Нова дата здачі'), EMPTY_DATE('ifBy', 'Якщо надішлеш до')]],
     t15: () => [[V('what15', 'Що саме змінити', 'text', () => ''), V('extra15', 'Доплата', 'money', () => null), EMPTY_DATE('newDue', 'Нова дата здачі')]],
@@ -478,9 +486,9 @@ window.NG = window.NG || {};
       ]
     ],
     t16: (x) => [[
-      x.science || !x.o ? V('done16t', 'Зроблено', 'text', () => '')
+      x.noPkg || !x.o ? V('done16t', 'Зроблено', 'text', () => '')
         : Object.assign({ key: 'done16', kind: 'parts', label: 'Зроблено', get: (y) => { const g = PM().doneGuess(y.o); const out = {}; y.cancelParts().forEach((p) => { out[p] = !!g[p]; }); return out; } }),
-      V('sum16', 'Оплата за зроблене', 'money', (y, v) => (y.science || !y.o ? null : y.cancelSum(Object.assign({ theory: false, empirics: false }, v.done16 || {}))), { deps: ['done16'] })
+      V('sum16', 'Оплата за зроблене', 'money', (y, v) => (y.noPkg || !y.o ? null : y.cancelSum(Object.assign({ theory: false, empirics: false }, v.done16 || {}))), { deps: ['done16'] })
     ]],
     t17: () => [[NAME]],
     t18: () => [[NAME]],

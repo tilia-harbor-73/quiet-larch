@@ -8,7 +8,10 @@
    Поки стартового вмісту немає — кнопка «Завантажити стартовий вміст».
    Розрахунки — js/price/model.js, таблиці перегляду — js/pages/price.js.
    Етап 3, крок 1 (новий файл).
-   Оновлено: 06.12.2026 · Етап 3, крок 1
+   Етап 5, крок 2а: рядок «Гугл-опитувальник під ключ» — ціна послуги в гривнях
+   (поле survey); зберігається разом з іншими цінами («Змінити ціни?», діє від
+   сьогодні); якщо ціни ще не було — у підтвердженні «—».
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -90,7 +93,7 @@ window.NG = window.NG || {};
         title: 'Змінити ціни?',
         text: `Нові ціни діятимуть для замовлень із датою запису від ${U.dateShort(day)}. Замовлення з ранішою датою запису лишаться за старими цінами.`,
         body: h('ul', { class: 'price-confirm' }, p.list.map((x) => h('li', { dataset: { f: x.f } },
-          `${P().field(x.f).label}: ${U.money(x.was, P().field(x.f).cur)} → ${U.money(x.to, P().field(x.f).cur)}`))),
+          `${P().field(x.f).label}: ${x.was == null ? '—' : U.money(x.was, P().field(x.f).cur)} → ${U.money(x.to, P().field(x.f).cur)}`))),
         confirmText: 'Змінити ціни', cancelText: 'Не зараз'
       });
       if (!ok) return;
@@ -118,12 +121,14 @@ window.NG = window.NG || {};
       const addons = grid(P().ADDONS.map((a) => ({ label: a.id === 'presentation' ? 'Презентація — базова ціна' : a.short, input: money('addons.' + a.id, a.short + ', USD') })));
       const sci = grid(P().URGENCY.map((u) => ({ label: U.cap(u.label), input: money('science.' + u.id, `Наукова, ${u.label}, грн`) })));
       const pres = grid(P().URGENCY.map((u) => ({ label: U.cap(u.label), input: money('sciencePresentation.' + u.id, `Презентація до наукової, ${u.label}, грн`) })));
+      const survey = grid([{ label: 'Гугл-опитувальник під ключ', input: money('survey', 'Гугл-опитувальник під ключ, грн') }]);
       return [
         h('p', { class: 'rem-intro' }, 'Прайс спільний для вас обох. Нова ціна діє для замовлень із датою запису від дня зміни; старі замовлення лишаються за старими цінами, а в історії видно, хто, що й коли змінив.'),
         row('Курсові й дипломи', 'Ціни пакетів, USD. Націнки за запис і строк CRM додає до них сама.', courses, 'courses'),
         row('Add-ons', 'USD, без націнок. Презентація до курсової чи диплома дорожчає разом із роботою від цієї базової ціни.', addons, 'addons'),
         row('Наукові роботи', 'Ціна за терміновістю, грн.', sci, 'science'),
         row('Презентації до наукових', 'Ціна за терміновістю, грн.', pres, 'sciencePresentation'),
+        row('Гугл-опитувальник під ключ', 'Окрема послуга, грн. Знижки, купони, бонуси, рейтинг і націнки на неї не діють.', survey, 'survey'),
         barEl,
         row('Історія змін', 'Усі зміни цін — від найновішої.', NG.priceUi.historyList(), 'history')
       ];

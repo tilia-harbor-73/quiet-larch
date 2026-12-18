@@ -49,7 +49,9 @@
      choice, only } | null, coupon { id, kind, pct, sum, list, addons [id] } | null,
      room (етап 4, крок 4) }. Старі знімки без coupon і room читаються, як раніше.
    Етап 4, крок 3 (новий файл).
-   Оновлено: 13.12.2026 · Етап 4, крок 4
+   Етап 5, крок 2а: на гугл-опитувальник під ключ знижки не діють (calc → kind);
+   перше замовлення (знижка другу) — без опитувальників.
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -83,7 +85,8 @@ window.NG = window.NG || {};
   /** Чи це перше замовлення клієнта (рішення «ґ»): v — значення форми чи замовлення (id — у наявного). */
   function isFirst(v) {
     if (!v || !v.clientId) return false;
-    const others = NG.store.list('orders').filter((o) => o.clientId === v.clientId && o.id !== v.id && counted(o));
+    // Гугл-опитувальник під ключ (крок 2а) першим замовленням не рахується: −5% друга чекає на першу роботу
+    const others = NG.store.list('orders').filter((o) => o.clientId === v.clientId && o.id !== v.id && counted(o) && o.kind !== 'survey');
     if (!v.id) return !others.length;
     const me = NG.store.get('orders', v.id) || v;
     const rd = v.recordDate || '';

@@ -39,7 +39,11 @@
      presentation, total, parts { theory, empirics } | null, urgency (наукова),
      free { id: { why, list, ref } } (етап 4, кроки 3–4) }.
    Етап 3, крок 3 (новий файл).
-   Оновлено: 13.12.2026 · Етап 4, крок 4
+   Етап 5, крок 2а: «Гугл-опитувальник під ключ» (kind = survey) — одна ціна з
+   прайсу на дату запису, у гривнях; без націнок, add-ons і знижок. Знімок:
+   { ok, v: 1, kind: 'survey', cur: 'UAH', at, list, total, parts: null }. Поки
+   ціни в прайсі немає — { ok: false, why: 'survey' } (ціна вручну, без пояснення).
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -193,11 +197,20 @@ window.NG = window.NG || {};
     return { ok: true, v: 1, kind: 'science', cur: 'UAH', at: v.recordDate || U.today(), urgency: v.urgency, list: price, presentation: pres, total: r2(price + pres), parts: null };
   }
 
+  /** Ціна гугл-опитувальника під ключ з прайсу на дату запису (зміна до ТЗ 12, крок 2а). */
+  function survey(v) {
+    const at = v.recordDate || U.today();
+    const price = P().surveyAt(at);
+    if (!(price > 0)) return { ok: false, why: 'survey' };
+    return { ok: true, v: 1, kind: 'survey', cur: 'UAH', at, list: price, total: r2(price), parts: null };
+  }
+
   /** Ціна замовлення будь-якого типу. */
   function calc(v, o) {
     if (!v) return { ok: false, why: 'kind' };
     if (v.kind === 'course') return course(v, o);
     if (v.kind === 'science') return science(v);
+    if (v.kind === 'survey') return survey(v);
     return { ok: false, why: 'kind' };
   }
 
@@ -269,6 +282,10 @@ window.NG = window.NG || {};
   function explain(c) {
     if (!c || !c.ok) return [];
     const out = [];
+    if (c.kind === 'survey') {
+      out.push({ k: 'work', text: `Гугл-опитувальник під ключ — з прайсу на ${U.dateShort(c.at)}: ${U.money(c.list, 'UAH')}.` });
+      return out;
+    }
     if (c.kind === 'science') {
       out.push({ k: 'work', text: `${U.money(c.list, 'UAH')} з прайсу (${(W().URGENCY.find((x) => x.id === c.urgency) || {}).label || ''})` });
       if (c.presentation) out.push({ k: 'pres', text: `+ презентація ${U.money(c.presentation, 'UAH')}` });
@@ -314,7 +331,8 @@ window.NG = window.NG || {};
       term: r.part === 'theory' ? 'Обери строк теорії — CRM порахує ціну.' : r.part === 'empirics' ? 'Обери строк емпірики — CRM порахує ціну.' : 'Обери строк — CRM порахує ціну.',
       type: 'Ціну CRM порахує, коли буде обрано тип наукової.',
       other: '«Інше» — ціна вписується вручну (8.5).',
-      urgency: 'Обери терміновість — CRM візьме ціну з прайсу.'
+      urgency: 'Обери терміновість — CRM візьме ціну з прайсу.',
+      survey: `Ціни цієї послуги в «Прайсі» ще немає: Налаштування → Копії → «Завантажити стартовий вміст» (файл «${NG.startContent ? NG.startContent.FILE : 'startovyi-vmist-etap-3.json'}») або Налаштування → «Прайс».`
     }[r.why] || '';
   }
 

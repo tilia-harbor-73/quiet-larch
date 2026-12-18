@@ -36,7 +36,9 @@
    • Бонуси не обмінюються на гроші й не передаються (правило 5): у CRM для
      цього немає жодної дії.
    Етап 4, крок 2 (новий файл).
-   Оновлено: 12.12.2026 · Етап 4, крок 2
+   Етап 5, крок 2а: сума оплат друга («на яку суму») — без гугл-опитувальника під
+   ключ (зміна до ТЗ від 17.12.2026).
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -104,7 +106,7 @@ window.NG = window.NG || {};
   /** Оплати клієнта за всі замовлення: { UAH, USD } (Е4-16). */
   function paidOf(fid, X) {
     const sum = { UAH: 0, USD: 0 };
-    (X.byClient.get(fid) || []).forEach((o) => (o.payments || []).forEach((p) => {
+    (X.byClient.get(fid) || []).filter((o) => o.kind !== 'survey').forEach((o) => (o.payments || []).forEach((p) => {
       if (p && sum[p.currency] != null) sum[p.currency] = Math.round((sum[p.currency] + (Number(p.amount) || 0)) * 100) / 100;
     }));
     return sum;

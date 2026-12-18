@@ -44,7 +44,15 @@
    Етап 4, крок 4: так само — add-ons і презентація, подаровані золотому клієнтові,
    за семестр чи купоном (у знімку calc їх немає серед add-ons; без знімка — за
    полем free).
-   Оновлено: 13.12.2026 · Етап 4, крок 4
+   Етап 5, крок 2а: «Гугл-опитувальник під ключ» (kind = survey; зміна до ТЗ
+   від 16.12.2026, Е5-19, Е5-20) — «До сплати» ділиться: тому, хто робить, —
+   його відсоток (settings/split.survey.exec), іншому — other, каса — 0; від «хто
+   привів», рекомендації, повторності й рівня не залежить; особистий клієнт
+   Марка — те саме правило (робить Марко). Відсотки — settings/split.survey;
+   поки їх немає — { ok: false, why: 'survey' } (поділ вручну). Оплачений
+   опитувальник не робить наступні замовлення клієнта повторними (26.6).
+   Знімок: { …, kind: 'survey', rule: 'survey', pct { exec, other }, blocks }.
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -75,11 +83,14 @@ window.NG = window.NG || {};
     if (o.statusAt) return U.kyivDay(o.statusAt);
     return o.recordDate || '';
   }
-  /** Повторне: на дату запису в клієнта вже є оплачене замовлення (26.6, Е3-9). */
+  /**
+   * Повторне: на дату запису в клієнта вже є оплачене замовлення (26.6, Е3-9). Оплачений гугл-опитувальник
+   * під ключ не рахується (зміна до ТЗ від 17.12.2026, крок 2а), і сам опитувальник повторним не буває.
+   */
   function isRepeat(v) {
-    if (!v || !v.clientId) return false;
+    if (!v || !v.clientId || v.kind === 'survey') return false;
     const day = v.recordDate || U.today();
-    return NG.store.list('orders').some((o) => o.id !== v.id && o.clientId === v.clientId && o.status !== 'failed' && (() => { const d = paidDay(o); return !!d && d <= day; })());
+    return NG.store.list('orders').some((o) => o.id !== v.id && o.clientId === v.clientId && o.status !== 'failed' && o.kind !== 'survey' && (() => { const d = paidDay(o); return !!d && d <= day; })());
   }
 
   // ---------- Частки ----------
@@ -275,6 +286,7 @@ window.NG = window.NG || {};
     const opts = o || {};
     const sp = doc();
     if (!v || !v.kind) return { ok: false, why: 'kind' };
+    if (v.kind === 'survey') return surveyCalc(v);
     if (!ready()) return { ok: false, why: 'start' };
     const client = v.clientId ? NG.store.get('clients', v.clientId) : null;
     const personal = !!(client && client.personal);
@@ -337,6 +349,27 @@ window.NG = window.NG || {};
   }
   function priceNum(x) { return x && x.price != null && x.price !== '' && !isNaN(Number(x.price)) ? Number(x.price) : null; }
 
+  /** Гугл-опитувальник під ключ (крок 2а): тому, хто робить, — exec%, іншому — other%, каса — 0. */
+  function surveyCalc(v) {
+    const pct = P().surveySplit(doc());
+    if (!pct) return { ok: false, why: 'survey' };
+    const client = v.clientId ? NG.store.get('clients', v.clientId) : null;
+    const personal = !!(client && client.personal);
+    const base = O().toPayOne(v);
+    if (base == null) return { ok: false, why: 'price' };
+    const exec = personal ? 'marko' : v.executor;
+    if (exec !== 'marko' && exec !== 'nazik') return { ok: false, why: 'exec' };
+    const p = zero();
+    p[exec] = pct.exec;
+    p[other(exec)] = pct.other;
+    const it = item('work', base, exec, p, exec);
+    return {
+      ok: true, v: 1, kind: 'survey', cur: v.currency, personal, repeat: false, two: false, brought: v.broughtBy || '', exec,
+      rule: 'survey', pct, blocks: { '': { base, price: priceNum(v), items: [it], split: it.split } }
+    };
+  }
+  const surveyReady = () => !!P().surveySplit(doc());
+
   /** Поділ блоку ('' — усе замовлення, theory / empirics — частина) або null. */
   function splitOf(r, k) {
     const b = r && r.ok && r.blocks ? r.blocks[k || ''] : null;
@@ -388,6 +421,13 @@ window.NG = window.NG || {};
     if (!b) return [];
     const out = [];
     const cur = r.cur;
+    if (r.rule === 'survey') {
+      const p = r.pct || {};
+      out.push({ k: 'head', text: `Ділиться «До сплати» ${money(b.base, cur)}` });
+      out.push({ k: 'survey', text: `Гугл-опитувальник під ключ: ${U.num(p.exec)}% тому, хто робить (${NAMES[r.exec]}), ${U.num(p.other)}% іншому (${NAMES[other(r.exec)]}); у касу — нічого.` });
+      out.push({ k: 'total', text: `Разом: ${splitText(b.split, cur)}` });
+      return out;
+    }
     const disc = b.price != null && r2(b.price) !== r2(b.base);
     const what = r.kind === 'science' && disc && r.rule !== 'personal'
       ? `Ділиться ціна ${money(b.price, cur)}; до сплати ${money(b.base, cur)} — знижку оплачує каса (11.1, 14.6)`
@@ -408,9 +448,10 @@ window.NG = window.NG || {};
       price: 'Поділ CRM порахує, коли буде ціна.',
       exec: 'Поділ CRM порахує, коли буде обрано, хто виконує.',
       brought: 'Поділ CRM порахує, коли буде обрано, хто привів клієнта.',
-      urgency: 'Поділ наукової CRM порахує, коли буде обрано терміновість.'
+      urgency: 'Поділ наукової CRM порахує, коли буде обрано терміновість.',
+      survey: `Поділу для цієї послуги ще немає: Налаштування → Копії → «Завантажити стартовий вміст» (файл «${NG.startContent ? NG.startContent.FILE : 'startovyi-vmist-etap-3.json'}») або Налаштування → «Поділ».`
     }[r.why] || '';
   }
 
-  NG.split = { KEYS, NAMES, ITEM_NAMES, doc, ready, paidDay, isRepeat, share, coursePct, addonPct, components, hasPieces, jointOf, carveIds, calc, splitOf, equal, explain, whyText, splitText, money, ruleText };
+  NG.split = { KEYS, NAMES, ITEM_NAMES, doc, ready, surveyReady, paidDay, isRepeat, share, coursePct, addonPct, components, hasPieces, jointOf, carveIds, calc, splitOf, equal, explain, whyText, splitText, money, ruleText };
 })(window.NG);

@@ -21,7 +21,9 @@
    як і будь-який інший. Порожні поля, які людина не чіпала, CRM заповнює, як і раніше.
    Етап 4, крок 4: подарована презентація (купон чи семестр амбасадору) — теж без
    «хто зробив»; поділ перераховується, коли змінюються безкоштовні add-ons.
-   Оновлено: 13.12.2026 · Етап 4, крок 4
+   Етап 5, крок 2а: гугл-опитувальник під ключ — «Виконують удвох» і «хто зробив»
+   add-ons немає; правило поділу (тому, хто робить, і іншому; каса — 0) видно в «як поділено».
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -65,6 +67,7 @@ window.NG = window.NG || {};
     function doerIds() {
       if (ctx.personal()) return [];
       const v = ctx.values();
+      if (v.kind === 'survey') return [];
       if (v.kind === 'science') return v.presentation ? ['presentation'] : [];
       if (v.kind !== 'course' || !v.pkg) return [];
       const inc = W().included(v.level, v.pkg);
@@ -93,7 +96,7 @@ window.NG = window.NG || {};
       const sh = JSON.stringify([v.kind, ctx.personal(), pieces(), joint, ids, ids.map(doerOf), partExecNow(), ctx.two(), resp, ctx.executor()]);
       if (sh === shape) return;
       shape = sh;
-      if (!v.kind) { NG.ui.mount(whoBox); return; }
+      if (!v.kind || v.kind === 'survey') { NG.ui.mount(whoBox); return; }
       if (ctx.personal()) {
         NG.ui.mount(whoBox, h('div', { class: 'split-personal muted' }, 'Особистий клієнт Марка: усе замовлення, разом з add-ons, — Марко 90%, Назік 10% (1.9, 14.6).'));
         return;

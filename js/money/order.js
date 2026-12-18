@@ -43,7 +43,10 @@
    Правка за переглядом (2026.12.12-9, уточнення 1а): gotPrepay — сума лише оплат із
    позначкою «передоплата» (у валюті замовлення) для рядка «за згодою обох»; got —
    як і раніше, усі гроші замовлення (Е3-28).
-   Оновлено: 12.12.2026 · Етап 4, крок 3 (правка за переглядом)
+   Етап 5, крок 2а: гугл-опитувальник під ключ — передоплати немає (зміна до ТЗ
+   від 17.12.2026, 16.9); скасування після початку роботи — як у наукової: частин
+   і пакетів немає, CRM ставить 0, суму «за зроблене» вписують вручну.
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -315,6 +318,7 @@ window.NG = window.NG || {};
    */
   const BEFORE_WORK = ['new', 'agreed'];
   function prepay(o) {
+    if (o && o.kind === 'survey') return null; // гугл-опитувальник — без передоплати (крок 2а)
     const c = O().clientOf(o);
     if (!c || c.deletedAt || !c.problem || c.personal) return null;
     const why = c.problem.kind === 'delays' || c.problem.kind === 'unpaid' ? c.problem.kind : '';
@@ -376,6 +380,7 @@ window.NG = window.NG || {};
   function cancelCalc(o, done) {
     const d = done || doneGuess(o);
     if (o.kind === 'science') return { ok: true, science: true, sum: 0, items: [], parts: null };
+    if (o.kind === 'survey') return { ok: true, science: true, survey: true, sum: 0, items: [], parts: null };
     if (o.kind !== 'course' || !o.pkg) return { ok: false, why: 'pkg', sum: 0, items: [], parts: null };
     const two = W().isTwoPart(o);
     const items = [];

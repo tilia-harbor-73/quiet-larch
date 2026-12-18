@@ -16,7 +16,9 @@
    Етап 5, крок 2: з фільтром «Кому скоро курсова» в кожному рядку (крім
    особистих клієнтів Марка) — кнопка «Шаблон 10»: вікно шаблонів одразу на
    шаблоні 10 з цим клієнтом (js/pages/templates-window.js).
-   Оновлено: 17.12.2026 · Етап 5, крок 2
+   Етап 5, крок 2а: фільтр «Що замовляє» — «Усе», «Курсові й дипломи», «Наукові»,
+   «Опитувальники»; мітка — «Замовляє опитувальники».
+   Оновлено: 17.12.2026 · Етап 5, крок 2а
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -152,7 +154,7 @@ window.NG = window.NG || {};
       groups.length ? filterGroup('Група', toggles(opts(groups), f.group, set('group'))) : null,
       specs.length ? filterGroup('Спеціальність', toggles(opts(specs), f.specialty, set('specialty'))) : null,
       filterGroup('Хто привів', toggles(C().BROUGHT, f.broughtBy, set('broughtBy'))),
-      filterGroup('Що замовляє', NG.form.segmented({ value: f.kind, options: [{ id: '', label: 'Усе' }, { id: 'course', label: 'Курсові й дипломи' }, { id: 'science', label: 'Наукові' }], onChange: set('kind') })),
+      filterGroup('Що замовляє', NG.form.segmented({ value: f.kind, options: [{ id: '', label: 'Усе' }, { id: 'course', label: 'Курсові й дипломи' }, { id: 'science', label: 'Наукові' }, { id: 'survey', label: 'Опитувальники' }], onChange: set('kind') })),
       tags.length ? filterGroup('Ручні мітки', toggles(opts(tags), f.tags, set('tags'))) : null,
       filterGroup('Рівень рейтингу', X ? toggles(NG.rating.LEVELS, f.level || [], set('level')) : h('div', { class: 'muted' }, 'З’явиться, коли в CRM завантажать стартовий вміст етапу 4 (Налаштування → Копії).'),
         X ? 'Особисті клієнти Марка — без рейтингу.' : null));
@@ -177,7 +179,7 @@ window.NG = window.NG || {};
     many('group', null, 'Група');
     many('specialty', null, 'Спеціальність');
     many('broughtBy', C().BROUGHT, 'Привів');
-    if (f.kind) out.push({ key: 'kind', text: f.kind === 'course' ? 'Замовляє курсові й дипломи' : 'Замовляє наукові' });
+    if (f.kind) out.push({ key: 'kind', text: f.kind === 'course' ? 'Замовляє курсові й дипломи' : f.kind === 'survey' ? 'Замовляє опитувальники' : 'Замовляє наукові' });
     many('tags', null, 'Мітки');
     if (f.level && f.level.length) many('level', NG.rating.LEVELS, 'Рівень');
     return out;
