@@ -16,7 +16,11 @@
    із трьох файлів.
    Етап 5, крок 2а: поки в базі немає ціни чи поділу гугл-опитувальника під ключ —
    підказка завантажити файл етапу 3 ще раз (кнопка виділена).
-   Оновлено: 17.12.2026 · Етап 5, крок 2а
+   Етап 5, крок 3: у кошику — ще й записи Бази знань (зміна до ТЗ 24.6 від
+   18.12.2026, Е5-30 — Б): «Сторінка Бази знань · …», «Методика · …»,
+   «Методичка · …»; підказка під стартовим вмістом — цитати змінюються в
+   «Цитатах».
+   Оновлено: 18.12.2026 · Етап 5, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -134,6 +138,15 @@ window.NG = window.NG || {};
     const list = items.length
       ? h('div', { class: 'trash-list', role: 'list' }, items.map((it) => {
         const r = it.rec;
+        if (it.kind === 'kb') {
+          // Запис Бази знань (Е5-30 — Б): «Сторінка Бази знань · назва»
+          return h('div', { class: 'trash-item', role: 'listitem', dataset: { kind: it.kind, id: r.id, kb: r.kind } },
+            h('span', { class: 'trash-ico' }, NG.icon(r.kind === 'page' ? 'book' : r.kind === 'method' ? 'listChecks' : 'fileText', { size: 'sm' })),
+            h('div', { class: 'trash-main' },
+              h('div', { class: 'trash-title' }, NG.knowledge.kindLabel(r.kind) + ' · ' + r.title),
+              h('div', { class: 'trash-sub muted' }, NG.trash.note(r))),
+            NG.ui.button({ label: 'Відновити', icon: 'undo', size: 'sm', className: 'btn-untrash', onClick: () => NG.trash.restore('kb', r.id) }));
+        }
         const title = it.kind === 'client' ? NG.clients.fullName(r) : it.kind === 'task' ? r.title : NG.orders.title(r);
         const what = it.kind === 'client'
           ? 'клієнт' + (it.orders.length ? ` · разом з ${it.orders.length} ${U.plural(it.orders.length, ['замовленням', 'замовленнями', 'замовленнями'])}` : '')
@@ -147,7 +160,7 @@ window.NG = window.NG || {};
       }))
       : h('p', { class: 'muted trash-empty' }, 'Кошик порожній.');
     return row('Кошик',
-      `Видалені клієнти, замовлення й задачі лежать тут ${NG.trash.DAYS} днів, потім видаляються назавжди. Клієнт повертається разом зі своїми замовленнями.`,
+      `Видалені клієнти, замовлення, задачі й записи Бази знань лежать тут ${NG.trash.DAYS} днів, потім видаляються назавжди. Клієнт повертається разом зі своїми замовленнями.`,
       list, 'trash');
   }
 
@@ -164,7 +177,7 @@ window.NG = window.NG || {};
         // Гугл-опитувальник під ключ (крок 2а): ціни чи поділу ще немає — файл етапу 3 ще раз
         loaded && NG.startContent.surveyMissing() ? h('p', { class: 'copy-hint start-survey-hint text-hot' }, `У «Прайсі» й «Поділі» ще немає гугл-опитувальника під ключ: завантаж файл «${NG.startContent.FILE}» ще раз.`) : null,
         h('div', { class: 'copy-actions' }, NG.ui.button({ label: 'Завантажити стартовий вміст', icon: 'fileUp', size: 'sm', variant: NG.startContent.complete() ? null : 'primary', className: 'btn-start-content', onClick: () => NG.startContent.run() })),
-        h('p', { class: 'copy-hint muted' }, 'Ціни потім змінюються в Налаштуваннях → «Прайс», числа рейтингу й бонусів — у «Рейтингу», тексти шаблонів — у «Шаблонах», правила — у «Правилах»; цитати й премії — з наступних кроків етапу 5.')), 'start');
+        h('p', { class: 'copy-hint muted' }, 'Ціни потім змінюються в Налаштуваннях → «Прайс», числа рейтингу й бонусів — у «Рейтингу», тексти шаблонів — у «Шаблонах», правила — у «Правилах», цитати — у «Цитатах»; премії — з наступного кроку етапу 5.')), 'start');
   }
 
   /** Вміст вкладки (settings.js). Перемальовується сам — від змін копій, кошика й налаштувань. */

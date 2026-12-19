@@ -20,7 +20,9 @@
    Етап 5, крок 2а: гугл-опитувальник під ключ — блок «Опитувальник»: «Тема роботи
    клієнта», «Гіпотези» (з перенесенням рядків), «Методики», «Дедлайн»,
    «Гугл-опитувальник: Відкрити форму»; оцінки немає.
-   Оновлено: 17.12.2026 · Етап 5, крок 2а
+   Етап 5, крок 3 (19.1): у «Робота» й «Опитувальник» методика, для якої є картка
+   в Базі знань (не в кошику), — посилання на картку; без картки — звичайна мітка.
+   Оновлено: 18.12.2026 · Етап 5, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -68,13 +70,24 @@ window.NG = window.NG || {};
     return h('span', { class: 'muted' }, ` · теорія — за попереднім строком «${W().termLabel(o.level, o.pkg, c.shares[0].term)}»`);
   }
 
+  /** Методики замовлення: є картка в Базі знань — мітка-посилання на неї (19.1), немає — звичайна мітка. */
+  function methodTags(o) {
+    if (!o.methods || !o.methods.length) return null;
+    return h('span', { class: 'tag-list' }, o.methods.map((m) => {
+      const card = NG.knowledge ? NG.knowledge.methodByName(m) : null;
+      return card
+        ? h('a', { class: 'tag tag-method', href: '#/knowledge/metodyky?m=' + encodeURIComponent(card.id), title: 'Картка методики в Базі знань', dataset: { method: card.id } }, m)
+        : h('span', { class: 'tag' }, m);
+    }));
+  }
+
   function courseWork(o) {
     const note = W().pkgNote(o.level, o.pkg);
     const two = W().isTwoPart(o);
     return [
       kv('Рівень і пакет', o.level ? h('span', null, W().workLabel(o), note ? h('span', { class: 'muted' }, ' · ' + note) : null, o.level && !o.pkg ? h('span', { class: 'muted' }, ' · пакет ще не обрано') : null) : null, 'рівень не вказано'),
       kv('Тема', o.topic || null, 'ще немає'),
-      kv('Методики', o.methods && o.methods.length ? h('span', { class: 'tag-list' }, o.methods.map((m) => h('span', { class: 'tag' }, m))) : null),
+      kv('Методики', methodTags(o)),
       kv('Науковий керівник', o.supervisor || null),
       two ? null : kv('Строк', o.term ? h('span', null, W().termLabel(o.level, o.pkg, o.term), mixedNote(o)) : null, 'не вказано'),
       kv('Add-ons', addonsList(o), 'немає')
@@ -104,7 +117,7 @@ window.NG = window.NG || {};
     return [
       kv('Тема роботи клієнта', o.topic || null, 'не вказано'),
       kv('Гіпотези', hyp ? h('div', { class: 'survey-hyp' }, hyp) : null, 'не вказано'),
-      kv('Методики', o.methods && o.methods.length ? h('span', { class: 'tag-list' }, o.methods.map((m) => h('span', { class: 'tag' }, m))) : null, 'не вказано'),
+      kv('Методики', methodTags(o), 'не вказано'),
       kv('Дедлайн', NG.ordersUi ? NG.ordersUi.deadlineText(o) : (o.deadline ? U.dateShort(o.deadline) : null), 'не вказано'),
       o.formUrl ? kv('Гугл-опитувальник', h('a', { href: o.formUrl, target: '_blank', rel: 'noopener noreferrer', class: 'form-url-link' }, 'Відкрити форму')) : null
     ];

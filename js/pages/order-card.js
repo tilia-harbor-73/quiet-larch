@@ -46,7 +46,9 @@
    купона, «Бонусів», передоплати, «Проблемний клієнт», етапів, респондентів,
    «Чекаємо», варіантів строку й «Змінити строк» немає (їхні блоки самі нічого не
    показують); історія — з підписами опитувальника.
-   Оновлено: 17.12.2026 · Етап 5, крок 2а
+   Етап 5, крок 3: картка перемальовується й від змін Бази знань (методика з
+   карткою — посилання, js/pages/order-work.js).
+   Оновлено: 18.12.2026 · Етап 5, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -373,8 +375,9 @@ window.NG = window.NG || {};
     const offT = NG.store.on('tasks', draw);
     const offS = NG.store.on('settings', draw); // націнки (період запису, етап 3)
     const offE = NG.store.on('expenses', draw); // витрати по замовленню (етап 3, крок 6)
+    const offK = NG.store.on('knowledge', draw); // картки методик (етап 5, крок 3)
     const timer = setInterval(draw, 5 * 60 * 1000);
-    return () => { off(); offC(); offT(); offS(); offE(); clearInterval(timer); NG.orderWork.flush(); };
+    return () => { off(); offC(); offT(); offS(); offE(); offK(); clearInterval(timer); NG.orderWork.flush(); };
   }
 
   NG.orderCard = { render, setStatus, openPayment };

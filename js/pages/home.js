@@ -3,7 +3,7 @@
    dyzain-golovna-kompiuter.png і dyzain-golovna-telefon.png). CRM
    відкривається на Головній.
    • Угорі завжди привітання з підсумком дня (4.1) і кнопка «Налаштувати
-     Головну» (4.11). Цитата дня — з етапу 5 (рішення Е2-7).
+     Головну» (4.11).
    • Блоки — у порядку, який обрав кожен для себе (js/home/model.js):
      – Цифри дня (4.2): замовлення в роботі (у Марка й Назіка — їхніми
        кольорами, 2.7), дедлайни за 7 днів і скільки горять, чекаємо від
@@ -40,7 +40,12 @@
    з цим замовленням і цим очікуванням (js/pages/templates-window.js). У рядках
    «тема й методичка» й у замовлень особистих клієнтів кнопки немає; клік поза
    кнопкою, як і раніше, відкриває замовлення.
-   Оновлено: 17.12.2026 · Етап 5, крок 2
+   Етап 5, крок 3 (4.1, 4.9, 22.1): у шапці — цитата дня (NG.quotes.forDay(день)):
+   на комп'ютері праворуч від привітання, на рівні підсумку; у вузькому вікні
+   й на телефоні — під «Налаштувати Головну». Довга — меншим шрифтом; без
+   автора — лише «цитата дня»; цитат немає — блоку немає. Змінюється опівночі
+   за Києвом (ng:daychange).
+   Оновлено: 18.12.2026 · Етап 5, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -458,6 +463,19 @@ window.NG = window.NG || {};
 
   const RENDER = { figures: figuresBlock, week: weekBlock, season: seasonBlock, tasks: tasksBlock, waits: waitsBlock, money: moneyBlock };
 
+  // ---------- Цитата дня (22.1, 4.9) ----------
+  /** Цитата дня або null (цитат у базі немає). Не кнопка й не посилання; у «Налаштувати Головну» її немає (4.11). */
+  function quoteEl(day) {
+    const q = NG.quotes ? NG.quotes.forDay(day) : null;
+    if (!q) return null;
+    const author = String(q.author || '').trim();
+    return h('figure', { class: 'home-quote' + (NG.quotes.isLong(q) ? ' is-long' : ''), dataset: { q: q.id, n: String(q.n) } },
+      h('blockquote', { class: 'hq-text' }, NG.quotes.lines(q.text).map((l) => h('span', { class: 'hq-line' }, l))),
+      h('figcaption', { class: 'hq-src' + (author ? '' : ' is-anon') },
+        author ? h('span', { class: 'hq-author' }, author) : null,
+        h('span', { class: 'hq-label' }, author ? ' · цитата дня' : 'цитата дня')));
+  }
+
   // ---------- Сторінка ----------
   function summaryEl(f) {
     return HM().summary(f).map((x) => (x.strong ? h('b', null, x.t) : x.hot ? h('span', { class: 'text-hot home-hot' }, x.t) : x.t));
@@ -479,7 +497,9 @@ window.NG = window.NG || {};
         h('p', { class: 'home-date' }, U.dateHeading(today)),
         h('h1', { class: 'home-hello' }, `${HM().greeting(now)}, ${NG.dict.people[p].name}`),
         h('p', { class: 'home-summary' }, f ? summaryEl(f) : 'Завантажую…'),
-        h('button', { type: 'button', class: 'btn home-tune', dataset: { key: 'tune' }, onClick: () => NG.homeSettings.open() }, NG.icon('sliders', { size: 'sm' }), h('span', null, 'Налаштувати Головну')));
+        h('button', { type: 'button', class: 'btn home-tune', dataset: { key: 'tune' }, onClick: () => NG.homeSettings.open() }, NG.icon('sliders', { size: 'sm' }), h('span', null, 'Налаштувати Головну')),
+        quoteEl(today));
+      head.classList.toggle('has-quote', !!head.querySelector('.home-quote'));
       if (!f) {
         NG.ui.mount(blocks, h('div', { class: 'empty-small' }, NG.icon('loader', { size: 'lg', className: 'spin' }), h('div', null, 'Завантажую Головну…')));
         return;

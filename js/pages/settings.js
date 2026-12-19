@@ -20,7 +20,9 @@
    і «Правила» (25, 23, 26.5 — js/pages/settings-rules.js) — після «Рейтингу»,
    перед «Нагадуваннями» («Вирішив будівник» а); вкладка отримує адресу
    (#/settings/pravyla?v=… відкриває текст версії правил).
-   Оновлено: 16.12.2026 · Етап 5, крок 1
+   Етап 5, крок 3: вкладка «Цитати» (25, 22.2 — js/pages/settings-quotes.js) —
+   після «Правил», перед «Нагадуваннями»; адреса #/settings/tsytaty.
+   Оновлено: 18.12.2026 · Етап 5, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -40,6 +42,7 @@ window.NG = window.NG || {};
     { id: 'reitynh', label: 'Рейтинг', render: () => NG.ratingSettings.render() },
     { id: 'shablony', label: 'Шаблони', render: () => NG.templatesSettings.render() },
     { id: 'pravyla', label: 'Правила', render: (route) => NG.rulesSettings.render(route) },
+    { id: 'tsytaty', label: 'Цитати', render: () => NG.quotesSettings.render() },
     { id: 'nahaduvannia', label: 'Нагадування', render: () => NG.remindersPage.render() },
     { id: 'kopii', label: 'Копії', render: () => NG.copiesPage.render() }
   ];
