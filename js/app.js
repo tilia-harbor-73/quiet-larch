@@ -52,7 +52,11 @@
    settings-templates.js, settings-rules.js) — у перевірці «сторінка з однієї версії».
    Етап 5, крок 2: заповнення дужок шаблонів (js/texts/fill.js) і вікно «Шаблони
    повідомлень» (js/pages/templates-window.js) — у перевірці «сторінка з однієї версії».
-   Оновлено: 17.12.2026 · Етап 5, крок 2
+   Етап 5, крок 3: цитати й премії як дані (js/texts/quotes.js, premiums.js), База знань
+   (js/knowledge/model.js, files.js, js/pages/knowledge*.js) і Налаштування → «Цитати»
+   (js/pages/settings-quotes.js) — у перевірці «сторінка з однієї версії»; спільні дані —
+   ще й колекція knowledge (записи Бази знань).
+   Оновлено: 18.12.2026 · Етап 5, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -70,9 +74,9 @@ window.NG = window.NG || {};
   // має збігатися з номером у js/pwa.js, і всі частини CRM мають бути на місці.
   const PARTS = ['utils', 'icon', 'logo', 'ui', 'dict', 'fb', 'session', 'store', 'history', 'form', 'look', 'router',
     'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderPrice', 'orderDiscount', 'orderBonus', 'problemTerms', 'orderSplit', 'orderWorkForm', 'orderHist', 'orderForm', 'waits', 'urgent',
-    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'discount', 'bonus', 'split', 'startContent', 'rates', 'payments', 'wallets', 'expenses', 'kasa', 'receipts', 'rating', 'ratingAuto', 'referral', 'templates', 'rules', 'fill',
+    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'discount', 'bonus', 'split', 'startContent', 'rates', 'payments', 'wallets', 'expenses', 'kasa', 'receipts', 'rating', 'ratingAuto', 'referral', 'templates', 'rules', 'fill', 'quotes', 'premiums', 'knowledge', 'kbFiles',
     'notify', 'alerts', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
-    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderPay', 'orderRefund', 'orderCard', 'financeForms', 'expenseForm', 'expensesUi', 'kasaUi', 'financeUi', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings', 'cashSettings', 'ratingSettings', 'ratingUi', 'referralUi', 'templatesSettings', 'rulesSettings', 'tplWindow'];
+    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderPay', 'orderRefund', 'orderCard', 'financeForms', 'expenseForm', 'expensesUi', 'kasaUi', 'financeUi', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings', 'cashSettings', 'ratingSettings', 'ratingUi', 'referralUi', 'templatesSettings', 'rulesSettings', 'tplWindow', 'quotesSettings', 'kb', 'kbUi', 'kbTexts', 'kbPages', 'kbMethods', 'kbManuals'];
   const RELOAD_KEY = 'ng.mixedReload';
 
   function mismatch() {
@@ -128,7 +132,7 @@ window.NG = window.NG || {};
   function startData() {
     if (dataOn) return;
     dataOn = true;
-    ['clients', 'orders', 'tasks', 'notifications', 'settings', 'money', 'expenses'].forEach((name) => NG.store.open(name).catch((e) => console.error(name, e)));
+    ['clients', 'orders', 'tasks', 'notifications', 'settings', 'money', 'expenses', 'knowledge'].forEach((name) => NG.store.open(name).catch((e) => console.error(name, e)));
     NG.trash.init();
     NG.backup.start();
     NG.receipts.start();

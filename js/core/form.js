@@ -2,7 +2,10 @@
    js/core/form.js — поля форм: підпис, поле, підказка, помилка;
    перемикач-сегменти, галочка, мітки (теги), вибір запису зі списку
    з пошуком. Використовують форми клієнтів і замовлень, далі — задач.
-   Оновлено: 05.11.2026 · Етап 1, крок 3
+   Етап 5, крок 3: у мітках — найбільша довжина параметром (max; за
+   замовчуванням 40, як і було) — назва методики в замовленні до 120 знаків
+   («Вирішив будівник» і).
+   Оновлено: 18.12.2026 · Етап 5, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -80,9 +83,10 @@ window.NG = window.NG || {};
     return el;
   }
 
-  /** Мітки: tags({ value: [], suggestions: [] }) → el з .value (масив). Enter або кома — додати. */
+  /** Мітки: tags({ value: [], suggestions: [], max: 40 }) → el з .value (масив). Enter або кома — додати. */
   function tags(o) {
     let list = (o.value || []).slice();
+    const max = o.max || 40;
     const listId = nextId();
     const chips = h('span', { class: 'tags-chips' });
     const inp = h('input', { class: 'tags-input', type: 'text', list: listId, placeholder: o.placeholder || 'Нова мітка — Enter', 'aria-label': o.label || 'Мітки', autocomplete: 'off' });
@@ -90,7 +94,7 @@ window.NG = window.NG || {};
     const el = h('div', { class: 'input tags' }, chips, inp, dl);
     function add(raw) {
       String(raw || '').split(',').map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean).forEach((t) => {
-        if (!list.some((x) => U.norm(x) === U.norm(t))) list.push(t.slice(0, 40));
+        if (!list.some((x) => U.norm(x) === U.norm(t))) list.push(t.slice(0, max));
       });
       inp.value = '';
       draw();

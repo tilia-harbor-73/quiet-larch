@@ -15,7 +15,12 @@
    • Етап 2, крок 1: задачі — теж у кошик (24.6). Задача видаляється й
      відновлюється сама по собі: разом із клієнтом чи замовленням, до якого
      прив’язана, вона в кошик не йде (прив’язка лише показує, що їх видалено).
-   Оновлено: 05.12.2026 · Етап 2, крок 1
+   • Етап 5, крок 3 (зміна до ТЗ 24.6 від 18.12.2026, Е5-30 — Б): записи Бази
+     знань — сторінка, картка методики, методичка (колекція knowledge) — теж у
+     кошик на 30 днів і повертаються одним кліком. Файл методички на Google
+     Диску CRM не чіпає ні під час видалення, ні через 30 днів. Цитати,
+     шаблони, правила й довідка «Марта і ролі» в кошик не йдуть.
+   Оновлено: 18.12.2026 · Етап 5, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -27,8 +32,9 @@ window.NG = window.NG || {};
   const O = () => NG.orders;
   const DAYS = 30;
   const DAY_MS = 86400000;
-  // Колекції з кошиком
-  const COLLECTIONS = ['clients', 'orders', 'tasks'];
+  // Колекції з кошиком (knowledge — База знань, етап 5, крок 3)
+  const COLLECTIONS = ['clients', 'orders', 'tasks', 'knowledge'];
+  const KB = () => NG.knowledge;
 
   const me = () => NG.session.state.person;
   const ageMs = (r) => Date.now() - (Date.parse(r.deletedAt) || Date.now());
@@ -39,7 +45,7 @@ window.NG = window.NG || {};
   const daysText = (n) => `${n} ${U.plural(n, ['день', 'дні', 'днів'])}`;
   const personName = (p) => (NG.dict.people[p] || {}).name || '';
 
-  /** Що лежить у кошику: клієнти (з замовленнями, видаленими разом із ними), окремо видалені замовлення й задачі. */
+  /** Що лежить у кошику: клієнти (з замовленнями, видаленими разом із ними), окремо видалені замовлення, задачі й записи Бази знань. */
   function items() {
     const clients = NG.store.list('clients', { deleted: true }).filter((c) => c.deletedAt && !expired(c));
     const inTrash = new Set(clients.map((c) => c.id));
@@ -47,6 +53,7 @@ window.NG = window.NG || {};
     const out = clients.map((c) => ({ kind: 'client', rec: c, orders: orders.filter((o) => o.deletedWith === c.id) }));
     orders.forEach((o) => { if (!(o.deletedWith && inTrash.has(o.deletedWith))) out.push({ kind: 'order', rec: o }); });
     NG.store.list('tasks', { deleted: true }).filter((t) => t.deletedAt && !expired(t)).forEach((t) => out.push({ kind: 'task', rec: t }));
+    NG.store.list('knowledge', { deleted: true }).filter((r) => r.deletedAt && !expired(r)).forEach((r) => out.push({ kind: 'kb', rec: r }));
     return out.sort((a, b) => String(b.rec.deletedAt).localeCompare(String(a.rec.deletedAt)));
   }
   const count = () => items().length;
@@ -106,6 +113,21 @@ window.NG = window.NG || {};
     return true;
   }
 
+  /** Запис Бази знань (сторінка, методика, методичка) — у кошик (Е5-30 — Б); файл методички на Диску лишається. */
+  async function deleteKb(r) {
+    const what = { page: 'сторінку', method: 'методику', manual: 'методичку' }[r.kind] || 'запис';
+    const ok = await NG.ui.confirm({
+      title: `Видалити ${what}?`,
+      text: `${r.title}. Запис лежатиме в кошику ${DAYS} днів — його можна повернути одним кліком.` +
+        (r.kind === 'manual' ? ' Сам файл лишиться на Google Диску — якщо він не потрібен, видали його там.' : ''),
+      confirmText: 'Видалити', danger: true
+    });
+    if (!ok) return false;
+    mark('knowledge', r);
+    NG.ui.toast(`${U.cap(what)} видалено в кошик на ${DAYS} днів`, { action: { label: 'Відновити', onClick: () => restore('kb', r.id) } });
+    return true;
+  }
+
   // ---------- Відновити ----------
   /** Клієнт — разом із замовленнями, видаленими разом із ним (П7). */
   function restoreClient(c) {
@@ -113,8 +135,16 @@ window.NG = window.NG || {};
     if (c.deletedAt) unmark('clients', c);
   }
 
-  /** Відновити з кошика одним кліком (24.6). kind — client | order | task. */
+  /** Відновити з кошика одним кліком (24.6). kind — client | order | task | kb (запис Бази знань). */
   function restore(kind, id) {
+    if (kind === 'kb') {
+      const r = NG.store.get('knowledge', id);
+      if (!r || !r.deletedAt) return false;
+      unmark('knowledge', r);
+      const what = { page: 'Сторінку', method: 'Методику', manual: 'Методичку' }[r.kind] || 'Запис';
+      NG.ui.toast(`${what} відновлено`, { type: 'success', action: { label: 'Відкрити', onClick: () => { location.hash = KB().href(r); } } });
+      return true;
+    }
     if (kind === 'task') {
       const t = NG.store.get('tasks', id);
       if (!t || !t.deletedAt) return false;
@@ -156,7 +186,7 @@ window.NG = window.NG || {};
     purgedDay = day;
     let n = 0;
     try {
-      for (const name of ['tasks', 'orders', 'clients']) {
+      for (const name of ['tasks', 'orders', 'clients', 'knowledge']) {
         const ids = NG.store.list(name, { deleted: true }).filter(expired).map((r) => r.id);
         if (ids.length) { await NG.store.removeHard(name, ids); n += ids.length; }
       }
@@ -173,5 +203,5 @@ window.NG = window.NG || {};
     document.addEventListener('ng:daychange', schedule);
   }
 
-  NG.trash = { DAYS, COLLECTIONS, expired, daysLeft, daysText, items, count, note, deleteClient, deleteOrder, deleteTask, restore, purgeExpired, init };
+  NG.trash = { DAYS, COLLECTIONS, expired, daysLeft, daysText, items, count, note, deleteClient, deleteOrder, deleteTask, deleteKb, restore, purgeExpired, init };
 })(window.NG);

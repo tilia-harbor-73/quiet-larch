@@ -43,7 +43,10 @@
    гугл-опитувальник» (el.surveyForm — його ставить js/orders/form.js). Рівня,
    пакета, add-ons, етапів, респондентів, строку, «Здача до», періоду запису й
    бонусів у нього немає.
-   Оновлено: 17.12.2026 · Етап 5, крок 2а
+   Етап 5, крок 3 (зміна до ТЗ 8.3 від 18.12.2026, Е5-31 — В): поле
+   «Психодіагностичні методики» підказує назви карток з Бази знань (крім тих, що
+   в кошику); мітка — до 120 знаків («Вирішив будівник» і); нова підказка під полем.
+   Оновлено: 18.12.2026 · Етап 5, крок 3
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -89,10 +92,10 @@ window.NG = window.NG || {};
     const fPkg = F.field({ label: 'Пакет', control: pkg, wide: true });
     fPkg.el.insertBefore(pkgHint, fPkg.el.querySelector('.field-error'));
     const topic = F.input({ name: 'topic', value: v.kind === 'course' || v.kind === 'survey' ? v.topic || '' : '', maxlength: 300, placeholder: 'напр., Самооцінка і тривожність студентів' });
-    const methods = F.tags({ value: v.methods || [], placeholder: 'Назва методики — Enter', label: 'Психодіагностичні методики' });
+    const methods = F.tags({ value: v.methods || [], placeholder: 'Назва методики — Enter', label: 'Психодіагностичні методики', max: 120, suggestions: NG.knowledge ? NG.knowledge.methodNames() : [] });
     const supervisor = F.input({ name: 'supervisor', value: v.supervisor || '', maxlength: 150, placeholder: 'ПІБ' });
     const fTopic = F.field({ label: 'Тема', control: topic, wide: true });
-    const METHODS_HINT = 'Кожна — окремою міткою. На етапі 5 База знань покаже, де методика використовувалась.';
+    const METHODS_HINT = 'Кожна — окремою міткою. Назви з Бази знань CRM підказує — обери з підказки, і замовлення з\'явиться в картці методики.';
     const fMethods = F.field({ label: 'Психодіагностичні методики', control: methods, wide: true, hint: METHODS_HINT });
     const fSupervisor = F.field({ label: 'Науковий керівник', control: supervisor });
     const courseGrid = h('div', { class: 'form-grid' }, fLevel.el, fPkg.el, fTopic.el, fMethods.el, fSupervisor.el);
