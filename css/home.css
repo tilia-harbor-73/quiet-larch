@@ -16,7 +16,11 @@
    розрахунки з «Передав», каса з резервом і режимом розподілу, дохід за
    6 місяців стовпчиками; вужче — одна під одною.
    Етап 4, крок 5: «золотий» у рядку «Тижня» на телефоні не стискається.
-   Оновлено: 15.12.2026 · Етап 4, крок 5
+   Етап 5, крок 3: цитата дня (22.1, 2.1) — на комп’ютері праворуч від привітання,
+   на рівні підсумку дня, з вертикальною лінією кольором інтерфейсу; IBM Plex Serif
+   курсивом; довга — меншим шрифтом. Вузька Головна й телефон — під «Налаштувати
+   Головну», на всю ширину; на телефоні під текстом лише автор і джерело.
+   Оновлено: 18.12.2026 · Етап 5, крок 3
    ========================================================================== */
 
 .home { container: home / inline-size; }
@@ -31,6 +35,30 @@
 .home-tune { gap: 9px; margin-top: 4px; border-style: dashed; color: var(--text-2); font-size: 14px; }
 .home-tune:hover:not(:disabled) { color: var(--text); }
 .home-tune .icon { color: var(--text-3); }
+
+/* ---------- Цитата дня (22.1, етап 5, крок 3) ---------- */
+.home-head.has-quote {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 400px);
+  grid-template-rows: auto auto 1fr; /* висока цитата не розсуває підсумок і кнопку — запас іде під кнопку */
+  column-gap: 56px;
+  row-gap: 12px;
+  align-items: start;
+  justify-items: start;
+  max-width: none;
+}
+.home-head.has-quote > * { grid-column: 1; }
+/* На рівні підсумку дня: рядки — привітання (1), підсумок (2), «Налаштувати Головну» (3); дата на комп’ютері схована */
+.home-head.has-quote > .home-quote { grid-column: 2; grid-row: 2 / 4; }
+.home-quote { margin: 0; padding: 2px 0 2px 22px; border-left: 2px solid var(--accent); min-width: 0; }
+.hq-text { margin: 0; color: var(--text); font-family: var(--font-serif); font-style: italic; font-weight: 400; font-size: 21px; line-height: 1.45; overflow-wrap: anywhere; }
+.hq-line { display: block; }
+.home-quote.is-long .hq-text { font-size: 17px; line-height: 1.5; }
+.hq-src { margin-top: 10px; color: var(--text-3); font-size: 13px; line-height: 1.45; }
+@container home (max-width: 820px) {
+  .home-head.has-quote { display: flex; flex-direction: column; align-items: flex-start; }
+  .home-head.has-quote > .home-quote { align-self: stretch; margin-top: 10px; }
+}
 
 /* ---------- Ряди блоків ---------- */
 .home-blocks { display: flex; flex-direction: column; gap: 34px; }
@@ -311,6 +339,12 @@
 /* ---------- Телефон (2.10) ---------- */
 @media (max-width: 899px) {
   .home-head { gap: 10px; margin-bottom: 24px; }
+  .hq-text { font-size: 19px; }
+  .home-quote.is-long .hq-text { font-size: 16px; }
+  .hq-label { display: none; }
+  .hq-src.is-anon { display: none; }
+  .home-head.has-quote { display: flex; flex-direction: column; align-items: flex-start; }
+  .home-head.has-quote > .home-quote { align-self: stretch; margin-top: 10px; }
   .home-date { display: block; }
   .home-hello { font-size: 30px; }
   .home-summary { font-size: 16px; }

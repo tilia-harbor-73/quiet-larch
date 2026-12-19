@@ -1,0 +1,172 @@
+/* ==========================================================================
+   css/knowledge.css — «База знань» (ТЗ 19, 1.10) і Налаштування → «Цитати»
+   (22.2): смуга вкладок, як у Налаштуваннях; сторінки «Концепції й правил»
+   (список ліворуч, сторінка праворуч; на телефоні — список, потім сторінка
+   й «← Усі сторінки»); картки методик і вікно картки; методички з тегами,
+   фільтрами й «є новіша»; шаблони з «Скопіювати»; правила співпраці;
+   таблиці премій (у .table-scroll — на телефоні сторінка не ширшає);
+   «Марта і ролі»; список цитат. Телефон — без прокрутки вбік (2.10).
+   Етап 5, крок 3 (новий файл).
+   Оновлено: 18.12.2026 · Етап 5, крок 3
+   ========================================================================== */
+
+/* ---------- Каркас ---------- */
+.kb-body { max-width: 1040px; padding-top: 6px; }
+.kb-intro { max-width: 760px; margin: 10px 0 14px; }
+.kb-intro .rem-intro { margin-bottom: 6px; }
+.kb-to-settings { display: inline-block; font-size: 13.5px; color: var(--accent-text); }
+.kb-sub { font-size: 16.5px; font-weight: 600; margin: 26px 0 8px; }
+.kb-note { margin: 8px 0 0; font-size: 13.5px; max-width: 760px; }
+.kb-none { padding: 18px 0; font-size: 14px; }
+.kb-meta { margin: 6px 0 0; font-size: 12.5px; }
+.kb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.kb-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 4px 0 12px; }
+.kb-search { flex: 1 1 260px; max-width: 420px; }
+.kb-rows { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.kb-card { padding: 18px 20px 20px; border: 1px solid var(--line-strong); border-radius: var(--r-xl); background: color-mix(in srgb, var(--surface) 80%, transparent); }
+.kb-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.kb-card-title { font-size: 17px; font-weight: 600; margin: 0 0 8px; overflow-wrap: anywhere; }
+.kb-kv { display: grid; grid-template-columns: minmax(140px, 200px) minmax(0, 1fr); gap: 4px 18px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.kb-kv:last-of-type { border-bottom: 0; }
+.kb-kv-label { color: var(--text-2); font-size: 13.5px; }
+.kb-kv-value { min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.kb-link-actions { display: inline-flex; flex-wrap: wrap; gap: 6px 8px; }
+.kb-no-link { font-size: 13.5px; }
+.kb-empty { margin-top: 14px; }
+
+/* ---------- «Концепція й правила» ---------- */
+.kb-pages { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.kb-page-list { display: flex; flex-direction: column; gap: 12px; position: sticky; top: calc(var(--topbar-h) + 12px); }
+.kb-page-links { display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+.kb-page-link { padding: 8px 12px; margin-left: -1px; border-left: 2px solid transparent; color: var(--text-2); font-size: 14px; overflow-wrap: anywhere; }
+.kb-page-link:hover { color: var(--text); text-decoration: none; }
+.kb-page-link.is-active { border-left-color: var(--accent); color: var(--text); font-weight: 500; }
+.kb-page-list .btn { align-self: flex-start; }
+.kb-page { min-width: 0; }
+.kb-back { display: none; margin: 0 0 10px; }
+.kb-page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 12px; }
+.kb-page-title { font-size: 22px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.kb-page .rules-text { max-width: 820px; }
+.modal-kb-page { width: min(880px, 100%); }
+.kb-page-area { min-height: 200px; resize: vertical; line-height: 1.5; font-family: var(--font-mono); font-size: 13.5px; }
+
+/* ---------- «Методики» ---------- */
+.kb-missing { margin-bottom: 18px; padding: 14px 16px 6px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg); }
+.kb-missing .kb-sub { margin: 0 0 8px; font-size: 15px; }
+.kb-missing .kb-rows { border-top: 0; }
+.kb-missing-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.kb-missing-name { min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.kb-method-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.kb-method-row { display: flex; align-items: center; gap: 8px 18px; padding: 12px 6px; border-bottom: 1px solid var(--line); cursor: pointer; border-radius: var(--r-sm); }
+.kb-method-row:hover { background: var(--surface-2); }
+.kb-method-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.kb-method-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.kb-method-title { font-weight: 500; font-size: 14.5px; overflow-wrap: anywhere; }
+.kb-method-what { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kb-method-links { display: flex; gap: 14px; font-size: 13px; }
+.kb-method-links a { color: var(--accent-text); }
+.kb-method-count { flex-shrink: 0; font-size: 13px; text-align: right; }
+.modal-kb-method { width: min(720px, 100%); }
+.kb-what { white-space: pre-wrap; }
+.kb-kv-orders { grid-template-columns: 1fr; }
+.kb-orders { display: flex; flex-direction: column; border-top: 1px solid var(--line); margin-top: 4px; }
+.kb-order-row { display: flex; flex-direction: column; gap: 2px; padding: 8px 6px; border-bottom: 1px solid var(--line); color: var(--text); }
+.kb-order-row:hover { background: var(--surface-2); text-decoration: none; }
+.kb-order-title { font-size: 14px; overflow-wrap: anywhere; }
+.kb-order-sub { font-size: 12.5px; }
+.kb-no-orders { font-size: 13.5px; margin: 4px 0 0; }
+.tag-method { text-decoration: none; color: var(--accent-text); }
+.tag-method:hover { text-decoration: underline; }
+
+/* ---------- «Методички й вимоги» ---------- */
+.kb-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin: 0 0 14px; }
+.kb-filter { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 0 1 190px; }
+.kb-filter-label { font-size: 12.5px; color: var(--text-2); }
+.kb-filter .select { width: 100%; }
+.kb-manual-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.kb-manual-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 18px; padding: 14px 4px; border-bottom: 1px solid var(--line); }
+.kb-manual-main { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.kb-manual-title { font-weight: 500; font-size: 14.5px; overflow-wrap: anywhere; }
+.kb-manual-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.kb-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kb-newer { height: 24px; padding: 0 10px; font-size: 12.5px; background: var(--hot-soft); color: var(--hot-text); border: 1px solid transparent; }
+.kb-manual-src { font-size: 13px; overflow-wrap: anywhere; }
+.kb-manual-actions { margin-top: 0; }
+.modal-kb-manual { width: min(780px, 100%); }
+.kb-src, .kb-cur-src { display: flex; flex-direction: column; gap: 12px; margin-top: 4px; }
+.kb-cur-src { gap: 8px; align-items: flex-start; }
+.kb-cur-line { font-size: 14px; overflow-wrap: anywhere; }
+.kb-file-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.kb-file-name { font-size: 13.5px; overflow-wrap: anywhere; min-width: 0; }
+.kb-upload-error { margin-top: 12px; }
+
+/* ---------- «Шаблони» ---------- */
+.kb-templates .tpl-body { padding-left: 21px; }
+.kb-tpl-text { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 12px; padding: 6px 0; }
+.kb-tpl-who { flex: 0 0 100%; font-size: 12.5px; color: var(--text-3); }
+.kb-tpl-text .tpl-t { flex: 1 1 320px; font-size: 14px; line-height: 1.5; }
+.kb-tpl-text .btn { flex-shrink: 0; }
+
+/* ---------- «Правила співпраці» ---------- */
+.kb-rules-current .kb-actions { margin: 10px 0 16px; }
+.kb-rules-current .rules-text { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+.kb-ver-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+
+/* ---------- «Премії» ---------- */
+.kb-table { border-collapse: collapse; font-size: 14px; min-width: 100%; }
+.kb-table th, .kb-table td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.kb-table th { color: var(--text-2); font-weight: 500; font-size: 13px; white-space: nowrap; }
+.kb-table .num { text-align: right; white-space: nowrap; }
+.kb-table td.mono { white-space: nowrap; }
+
+/* ---------- «Марта і ролі» ---------- */
+.kb-roles-list { margin: 6px 0 0; padding-left: 20px; font-size: 14.5px; line-height: 1.55; }
+.kb-roles-list li { margin: 6px 0; overflow-wrap: anywhere; }
+.modal-roles { width: min(780px, 100%); }
+.modal-roles textarea { line-height: 1.5; resize: vertical; }
+
+/* ---------- Налаштування → «Цитати» ---------- */
+.quotes-intro { max-width: 760px; }
+.quote-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 10px 0 8px; }
+.quote-count { font-size: 14px; color: var(--text-2); white-space: nowrap; }
+.quote-search { flex: 1 1 240px; max-width: 420px; }
+.quote-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.quote-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 6px 16px; align-items: start; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+.quote-num { padding-top: 2px; color: var(--text-3); font-size: 13px; white-space: nowrap; }
+.quote-main { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.quote-text { font-family: var(--font-serif); font-style: italic; font-size: 15.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.quote-line { display: block; }
+.quote-author { font-size: 13px; overflow-wrap: anywhere; }
+.quote-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.quote-tags .tag { height: 22px; font-size: 12px; }
+.quote-today { border-color: var(--accent-line); color: var(--accent-text); }
+.quote-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.quote-none { padding: 18px 0; font-size: 14px; }
+.quote-hist-box { margin-top: 18px; }
+.quote-hist-what { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.modal-quote { width: min(640px, 100%); }
+.modal-quote textarea { line-height: 1.5; resize: vertical; overflow: hidden; }
+
+/* ---------- Телефон (2.10) ---------- */
+@media (max-width: 899px) {
+  .kb-pages { grid-template-columns: 1fr; gap: 14px; }
+  .kb-page-list { position: static; }
+  .kb-pages:not(.is-picked) .kb-page { display: none; }
+  .kb-pages.is-picked .kb-page-list { display: none; }
+  .kb-back { display: inline-block; }
+  .kb-page-link { padding: 12px; }
+  .kb-kv { grid-template-columns: 1fr; gap: 6px; }
+  .kb-method-row { flex-wrap: wrap; }
+  .kb-method-count { flex: 1 0 100%; text-align: left; }
+  .kb-filter { flex: 1 1 calc(50% - 6px); }
+  .kb-manual-actions { flex: 1 0 100%; }
+  .kb-search, .quote-search { max-width: none; }
+  .quote-row { grid-template-columns: minmax(0, 1fr); }
+  .quote-actions { justify-content: flex-start; }
+  .kb-card { padding: 14px; }
+}
+@media (pointer: coarse) {
+  .kb-page-link { min-height: 44px; }
+  .kb-method-links a, .kb-to-settings { padding: 8px 0; }
+  .tag-method { min-height: 32px; }
+}
