@@ -60,7 +60,9 @@
    (js/pages/home-bonus.js), База знань → «Премії» (js/pages/knowledge-premiums.js),
    Налаштування → «Премії» (js/pages/settings-premiums.js) — у перевірці
    «сторінка з однієї версії».
-   Оновлено: 19.12.2026 · Етап 5, крок 4
+   Етап 5, крок 5: «Аналітика» (js/analytics/model.js — NG.analytics; екрани —
+   js/pages/analytics*.js) — у перевірці «сторінка з однієї версії».
+   Оновлено: 21.12.2026 · Етап 5, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -80,7 +82,8 @@ window.NG = window.NG || {};
     'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderPrice', 'orderDiscount', 'orderBonus', 'problemTerms', 'orderSplit', 'orderWorkForm', 'orderHist', 'orderForm', 'waits', 'urgent',
     'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'discount', 'bonus', 'split', 'startContent', 'rates', 'payments', 'wallets', 'expenses', 'kasa', 'receipts', 'rating', 'ratingAuto', 'referral', 'templates', 'rules', 'fill', 'quotes', 'premiums', 'prem', 'knowledge', 'kbFiles',
     'notify', 'alerts', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
-    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderPay', 'orderRefund', 'orderCard', 'financeForms', 'expenseForm', 'expensesUi', 'kasaUi', 'financeUi', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings', 'cashSettings', 'ratingSettings', 'ratingUi', 'referralUi', 'templatesSettings', 'rulesSettings', 'tplWindow', 'quotesSettings', 'kb', 'kbUi', 'kbTexts', 'kbPages', 'kbMethods', 'kbManuals', 'kbPremiums', 'homeBonus', 'premiumsSettings'];
+    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderPay', 'orderRefund', 'orderCard', 'financeForms', 'expenseForm', 'expensesUi', 'kasaUi', 'financeUi', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings', 'cashSettings', 'ratingSettings', 'ratingUi', 'referralUi', 'templatesSettings', 'rulesSettings', 'tplWindow', 'quotesSettings', 'kb', 'kbUi', 'kbTexts', 'kbPages', 'kbMethods', 'kbManuals', 'kbPremiums', 'homeBonus', 'premiumsSettings',
+    'analytics', 'an', 'analyticsUi', 'anIncome', 'anWorks', 'anClients', 'anMoney', 'anReport'];
   const RELOAD_KEY = 'ng.mixedReload';
 
   function mismatch() {

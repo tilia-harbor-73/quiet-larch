@@ -32,7 +32,11 @@
    у гривнях за курсом НБУ на останній день місяця, для поточного — на
    сьогодні), баланс розрахунків між Марком і Назіком на кінець місяця.
    Етап 3, крок 6 (новий файл).
-   Оновлено: 08.12.2026 · Етап 3, крок 6
+   Етап 5, крок 5: звіт і дохід — ще й за будь-який проміжок дат (reportRange,
+   incomeRange, profitRange) для «Аналітики» → «Звіт» за місяць, семестр чи рік
+   (17.3, Е5-8); помісячні report, income, profit лишились (Головна) і рахують
+   те саме.
+   Оновлено: 21.12.2026 · Етап 5, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -111,11 +115,11 @@ window.NG = window.NG || {};
   const add = (s, cur, v) => { s[cur] = r2((s[cur] || 0) + (Number(v) || 0)); };
 
   /**
-   * Витрати місяця (17.3): { list, byCat { cat: { UAH, USD } }, byPayer { marko, nazik, kasa }, personal { marko, nazik },
-   * biz { UAH, USD } — усе, крім особистих, total — усе, noPhoto — скільки без чека }.
+   * Витрати за проміжок дат from…to (включно; 17.3): { list, byCat { cat: { UAH, USD } }, byPayer { marko, nazik, kasa },
+   * personal { marko, nazik }, biz { UAH, USD } — усе, крім особистих, total — усе, noPhoto — скільки без чека }.
    */
-  function report(m, list) {
-    const items = inMonth(m, list);
+  function reportRange(from, to, list) {
+    const items = all(list).filter((e) => String(e.date || '') >= from && String(e.date || '') <= to).sort(byDate);
     const byCat = {};
     CATS.forEach((c) => { byCat[c.id] = zero(); });
     const byPayer = { marko: zero(), nazik: zero(), kasa: zero() };
@@ -129,33 +133,46 @@ window.NG = window.NG || {};
       add(total, e.currency, e.amount);
       if (e.cat === 'personal') { if (personal[e.payer]) add(personal[e.payer], e.currency, e.amount); } else add(biz, e.currency, e.amount);
     });
-    return { month: m, list: items, byCat, byPayer, personal, biz, total, noPhoto: items.filter((e) => !e.photo).length };
+    return { from, to, list: items, byCat, byPayer, personal, biz, total, noPhoto: items.filter((e) => !e.photo).length };
+  }
+  /** Витрати місяця (17.3) — те саме за місяць m. */
+  function report(m, list) {
+    return Object.assign(reportRange(m + '-01', monthEnd(m), list), { month: m });
   }
 
-  /** Дохід місяця (Е3-33, як Е3-16): усі оплати клієнтів за місяць мінус повернення — у валютах, у яких гроші прийшли. */
-  function income(m, ordersIn) {
+  /** Дохід за проміжок дат (Е3-33, як Е3-16): усі оплати клієнтів мінус повернення — у валютах, у яких гроші прийшли. */
+  function incomeRange(from, to, ordersIn) {
     const got = zero();
     const back = zero();
+    const inR = (d) => String(d || '') >= from && String(d || '') <= to;
     (ordersIn || NG.store.list('orders')).filter((o) => o && !o.deletedAt).forEach((o) => {
-      (o.payments || []).forEach((p) => { if (p && monthOf(p.date) === m && CURS.includes(p.currency)) add(got, p.currency, p.amount); });
-      (o.refunds || []).forEach((r) => { if (r && monthOf(r.date) === m && CURS.includes(r.currency)) add(back, r.currency, r.amount); });
+      (o.payments || []).forEach((p) => { if (p && inR(p.date) && CURS.includes(p.currency)) add(got, p.currency, p.amount); });
+      (o.refunds || []).forEach((r) => { if (r && inR(r.date) && CURS.includes(r.currency)) add(back, r.currency, r.amount); });
     });
     const net = zero();
     CURS.forEach((c) => { net[c] = r2(got[c] - back[c]); });
     return { got, back, net };
   }
+  /** Дохід місяця (Е3-33, як Е3-16). */
+  const income = (m, ordersIn) => incomeRange(m + '-01', monthEnd(m), ordersIn);
 
+  /** День, на який рахуємо (курс НБУ, баланс) для проміжку: його останній день, а для поточного — сьогодні. */
+  const rangeDay = (to) => (to < U.today() ? to : U.today());
   /**
-   * Чистий прибуток місяця (17.3, Е3-33): { income, spent (без особистих), net { UAH, USD },
+   * Чистий прибуток за проміжок (17.3, Е3-33): { income, spent (без особистих), net { UAH, USD },
    * day — на який день курс, inUah(rate) → разом у гривнях }.
    */
-  function profit(m, data) {
+  function profitRange(from, to, data) {
     const d = data || {};
-    const inc = income(m, d.orders);
-    const rep = report(m, d.expenses);
+    const inc = incomeRange(from, to, d.orders);
+    const rep = reportRange(from, to, d.expenses);
     const net = zero();
     CURS.forEach((c) => { net[c] = r2(inc.net[c] - rep.biz[c]); });
-    return { month: m, income: inc, spent: rep.biz, net, day: reportDay(m), inUah: (rate) => (rate > 0 ? r2(net.UAH + net.USD * rate) : null) };
+    return { from, to, income: inc, spent: rep.biz, net, day: rangeDay(to), inUah: (rate) => (rate > 0 ? r2(net.UAH + net.USD * rate) : null) };
+  }
+  /** Чистий прибуток місяця (17.3, Е3-33). */
+  function profit(m, data) {
+    return Object.assign(profitRange(m + '-01', monthEnd(m), data), { month: m, day: reportDay(m) });
   }
 
   // ---------- Записи ----------
@@ -196,6 +213,7 @@ window.NG = window.NG || {};
     COL, CURS, CATS, SRC, PAYERS, cat, catLabel, srcOf, payerName,
     all, ofOrder, directOf, blockOf, eqOf, deltas,
     monthOf, thisMonth, shiftMonth, monthEnd, reportDay, monthName, inMonth, report, income, profit,
+    reportRange, incomeRange, rangeDay, profitRange,
     create, update, remove
   };
 })(window.NG);
