@@ -1,9 +1,10 @@
 <!doctype html>
 <!-- index.html — точка входу: каркас сторінки, стилі, скрипти.
      номер версії (data-ng-version) вписує instrumenty/make-sw.js (крок 6, К6-2).
-     Оновлено: 19.12.2026 · Етап 5, крок 4 (milestones і премії: нові js/money/premiums.js, js/pages/home-bonus.js,
-     knowledge-premiums.js, settings-premiums.js, css/premiums.css) -->
-<html data-ng-version="2026.12.21-1" lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
+     Оновлено: 21.12.2026 · Етап 5, крок 5 («Аналітика»: нові js/analytics/model.js, js/pages/analytics.js,
+     analytics-income.js, analytics-works.js, analytics-clients.js, analytics-money.js, analytics-report.js,
+     css/analytics.css) -->
+<html data-ng-version="2026.12.21-3" lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -71,6 +72,7 @@
   <link rel="stylesheet" href="css/texts.css">
   <link rel="stylesheet" href="css/knowledge.css">
   <link rel="stylesheet" href="css/premiums.css">
+  <link rel="stylesheet" href="css/analytics.css">
 </head>
 <body>
   <div id="app"></div>
@@ -156,6 +158,8 @@
   <script src="js/money/premiums.js"></script>
   <script src="js/knowledge/model.js"></script>
   <script src="js/knowledge/files.js"></script>
+  <!-- Аналітика (етап 5, крок 5) -->
+  <script src="js/analytics/model.js"></script>
 
   <!-- Спільні частини -->
   <script src="js/notify.js"></script>
@@ -218,6 +222,13 @@
   <script src="js/pages/knowledge-methods.js"></script>
   <script src="js/pages/knowledge-manuals.js"></script>
   <script src="js/pages/knowledge-premiums.js"></script>
+  <!-- Аналітика (етап 5, крок 5) -->
+  <script src="js/pages/analytics.js"></script>
+  <script src="js/pages/analytics-income.js"></script>
+  <script src="js/pages/analytics-works.js"></script>
+  <script src="js/pages/analytics-clients.js"></script>
+  <script src="js/pages/analytics-money.js"></script>
+  <script src="js/pages/analytics-report.js"></script>
 
   <!-- Запуск (завжди останній) -->
   <script src="js/app.js"></script>
