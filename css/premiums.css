@@ -1,0 +1,123 @@
+/* ==========================================================================
+   css/premiums.css — премії (ТЗ 4.10, 2.3, 2.5, 19.1, 20, 25): блок Головної
+   «До наступної премії» за макетами (картка, велике число, клітинки, рядки,
+   три картки рівнів сильного місяця; колір прогресу й найвищого досягнутого
+   рівня — акцентний, 2.3, Е5-40), База знань → «Премії», Налаштування → «Премії», рядки
+   премій у картці закриття місяця («Фінанси» → «Каса»).
+   Телефон (до 599 px): у блоці Головної — коротші підписи, без карток рівнів;
+   таблиці — у .table-scroll, сторінка вбік не гортається.
+   Етап 5, крок 4 (новий файл). Правка Е5-40: акцентним виділено лише
+   найвищий досягнутий рівень (.is-top), нижчі досягнуті — як звичайні.
+   Оновлено: 21.12.2026 · Етап 5, крок 4 (Е5-40)
+   ========================================================================== */
+
+/* ---------- Головна: «До наступної премії» ---------- */
+.hbn-m { display: none; }
+.hbn-each { color: var(--text-3); font-size: 14px; white-space: nowrap; }
+.hbn-each b { color: var(--text-2); font-weight: 500; }
+.hbn { display: flex; flex-direction: column; gap: 0; }
+.hbn-near { display: grid; gap: 12px; padding-bottom: 16px; }
+.hbn-num-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.hbn-num { font-size: 48px; font-weight: 400; line-height: 1; letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+.hbn-of { margin-left: -8px; color: var(--text-3); font-size: 24px; }
+.hbn-cap { color: var(--text-2); font-size: 15px; }
+.hbn-cells { display: grid; grid-template-columns: repeat(var(--cells, 25), minmax(0, 1fr)); gap: 4px; }
+.hbn-cell { height: 18px; border-radius: 3px; background: var(--surface-3); }
+.hbn-cell.is-on { background: var(--accent); }
+.hbn-line { height: 10px; border-radius: 5px; background: var(--surface-3); overflow: hidden; }
+.hbn-line > span { display: block; height: 100%; border-radius: 5px; background: var(--accent); }
+.hbn-all { margin: 0 0 14px; }
+.hbn-rows { display: grid; gap: 4px; padding-top: 12px; border-top: 1px dashed var(--line-strong); }
+.hbn-row { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; min-height: 30px; color: var(--text-3); font-size: 14.5px; }
+.hbn-row-label { min-width: 0; }
+.hbn-row-val { color: var(--text-2); text-align: right; }
+.hbn-row-val b { color: var(--text); font-weight: 600; }
+a.hbn-row { color: var(--text-3); text-decoration: none; border-radius: var(--r-sm); }
+a.hbn-row:hover .hbn-row-label { color: var(--accent-text); }
+a.hbn-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hbn-none { color: var(--text-3); }
+.hbn-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.hbn-lvl { position: relative; display: grid; gap: 3px; min-width: 0; padding: 12px 14px 14px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); color: var(--text-3); font-size: 13.5px; }
+.hbn-lvl-name { color: var(--text); font-size: 15px; font-weight: 600; }
+.hbn-lvl.is-top { border-color: var(--accent-line); background: var(--accent-soft); }
+.hbn-lvl.is-top .hbn-lvl-name { color: var(--accent-text); }
+.hbn-lvl-bar { display: block; height: 3px; margin-top: 8px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
+.hbn-lvl-bar > span { display: block; height: 100%; background: var(--text-2); }
+.hbn-lvl.is-next .hbn-lvl-bar > span { background: var(--accent); }
+
+@media (max-width: 599px) {
+  .hbn-d { display: none; }
+  .hbn-m { display: inline; }
+  .hbn-levels { display: none; }
+  .hbn-num { font-size: 38px; }
+  .hbn-of { font-size: 20px; }
+  .hbn-cells { gap: 3px; }
+  .hbn-cell { height: 14px; }
+  .hbn-row { font-size: 14px; min-height: 28px; }
+}
+
+/* ---------- База знань → «Премії» ---------- */
+.kb-milestones tr.is-off td { color: var(--text-3); }
+.kb-milestones tr.is-off .kbp-now { font-style: italic; }
+.kbp-now { min-width: 150px; }
+.kb-strong.is-off td { color: var(--text-3); }
+.kbp-month { color: var(--text-2); }
+.kbp-wait-head { margin: 6px 0 8px; font-size: 14.5px; }
+.kbp-part { font-size: 12.5px; }
+.kbp-when { white-space: nowrap; }
+.kbp-paid { margin-top: 16px; }
+.kbp-paid > summary { cursor: pointer; color: var(--text-2); font-weight: 500; }
+.kbp-paid-group { margin-top: 12px; }
+.kbp-paid-head { margin: 0 0 6px; font-size: 14px; }
+.kbp-settings { margin-top: 22px; }
+.kbp-link { color: var(--accent-text); }
+
+/* ---------- Налаштування → «Премії» ---------- */
+.prs-ms, .prs-strong { display: grid; gap: 6px; }
+.prs-ms-row, .prs-lv-row {
+  display: grid;
+  grid-template-columns: 74px minmax(170px, 1fr) 110px 140px 120px;
+  align-items: start;
+  gap: 6px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.prs-lv-row { grid-template-columns: minmax(120px, 1fr) 150px 170px; }
+.prs-ms-row .check { padding-top: 8px; }
+.prs-ms-name { padding-top: 9px; font-size: 14.5px; }
+.prs-ms-whom { padding-top: 9px; font-size: 13.5px; }
+.prs-ms-row.is-off .prs-ms-name, .prs-ms-row.is-off .prs-ms-whom { color: var(--text-3); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-3) 60%, transparent); }
+.prs-strong.is-off .prs-lv-row { opacity: .55; }
+.prs-cell { display: grid; gap: 3px; min-width: 0; }
+.prs-cell-label { color: var(--text-3); font-size: 12px; }
+.prs-field { display: grid; gap: 3px; }
+.prs-input { width: 100%; }
+.prs-err { font-size: 12.5px; line-height: 1.35; }
+.prs-err:empty { display: none; }
+.prs-pct, .prs-avg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; }
+.prs-pct .prs-field, .prs-avg .prs-field { width: 90px; }
+.prs-unit { color: var(--text-2); font-size: 14px; }
+.prs-month { max-width: 240px; }
+.prs-save { position: static; display: flex; }
+.prs-hist > summary { cursor: pointer; color: var(--text-2); font-weight: 500; }
+.prs-hist[open] > summary { margin-bottom: 8px; }
+.prs-empty { margin-top: 8px; }
+
+@media (max-width: 899px) {
+  .prs-ms-row { grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr); }
+  .prs-ms-row > .check { grid-row: 1 / span 3; }
+  .prs-ms-row .prs-ms-name, .prs-ms-row .prs-ms-whom { grid-column: 2 / -1; }
+  .prs-ms-row .prs-ms-whom { padding-top: 0; }
+  .prs-lv-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .prs-lv-row .prs-ms-name { grid-column: 1 / -1; }
+}
+
+/* ---------- «Фінанси» → «Каса»: премії в закритті (20.1) ---------- */
+.kasa-prem-wait { margin: 0 0 4px; font-size: 14px; }
+.kasa-prem-wait a { color: var(--accent-text); }
+.kasa-prem-line { margin: 0; font-size: 14px; line-height: 1.5; }
+.kasa-prem-line a { color: var(--accent-text); }
+.kasa-prem-list > summary { cursor: pointer; color: var(--accent-text); font-size: 13.5px; }
+.kasa-prem-list .kb-table { margin-top: 6px; }
+.kasa-prem-list .is-wait td { color: var(--text-3); }
+.kasa-prem, .kasa-prem-list { min-width: 0; }

@@ -1,10 +1,9 @@
 <!doctype html>
 <!-- index.html — точка входу: каркас сторінки, стилі, скрипти.
      номер версії (data-ng-version) вписує instrumenty/make-sw.js (крок 6, К6-2).
-     Оновлено: 18.12.2026 · Етап 5, крок 3 (цитата дня, «Цитати», База знань: нові js/texts/quotes.js, premiums.js,
-     js/knowledge/model.js, files.js, js/pages/settings-quotes.js, knowledge.js, knowledge-texts.js, knowledge-pages.js,
-     knowledge-methods.js, knowledge-manuals.js, css/knowledge.css) -->
-<html data-ng-version="2026.12.18-1" lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
+     Оновлено: 19.12.2026 · Етап 5, крок 4 (milestones і премії: нові js/money/premiums.js, js/pages/home-bonus.js,
+     knowledge-premiums.js, settings-premiums.js, css/premiums.css) -->
+<html data-ng-version="2026.12.21-1" lang="uk" data-theme="dark" data-accent="amber" data-hot="coral">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -71,6 +70,7 @@
   <link rel="stylesheet" href="css/referral.css">
   <link rel="stylesheet" href="css/texts.css">
   <link rel="stylesheet" href="css/knowledge.css">
+  <link rel="stylesheet" href="css/premiums.css">
 </head>
 <body>
   <div id="app"></div>
@@ -152,6 +152,8 @@
   <!-- Цитати й премії як дані; База знань — записи й файли методичок (етап 5, крок 3) -->
   <script src="js/texts/quotes.js"></script>
   <script src="js/texts/premiums.js"></script>
+  <!-- Премії: перевірка умов, нарахування, виплата (етап 5, крок 4) -->
+  <script src="js/money/premiums.js"></script>
   <script src="js/knowledge/model.js"></script>
   <script src="js/knowledge/files.js"></script>
 
@@ -183,6 +185,7 @@
   <script src="js/pages/settings-templates.js"></script>
   <script src="js/pages/settings-rules.js"></script>
   <script src="js/pages/settings-quotes.js"></script>
+  <script src="js/pages/settings-premiums.js"></script>
   <script src="js/pages/templates-window.js"></script>
   <script src="js/pages/client-rating.js"></script>
   <script src="js/pages/referral.js"></script>
@@ -206,6 +209,7 @@
   <script src="js/pages/task-card.js"></script>
   <script src="js/pages/calendar.js"></script>
   <script src="js/pages/home-settings.js"></script>
+  <script src="js/pages/home-bonus.js"></script>
   <script src="js/pages/home.js"></script>
   <!-- База знань (етап 5, крок 3) -->
   <script src="js/pages/knowledge.js"></script>
@@ -213,6 +217,7 @@
   <script src="js/pages/knowledge-pages.js"></script>
   <script src="js/pages/knowledge-methods.js"></script>
   <script src="js/pages/knowledge-manuals.js"></script>
+  <script src="js/pages/knowledge-premiums.js"></script>
 
   <!-- Запуск (завжди останній) -->
   <script src="js/app.js"></script>
