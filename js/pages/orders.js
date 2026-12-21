@@ -17,7 +17,9 @@
    Етап 4, крок 5 (телефон, 2.10): ім’я клієнта — окремим елементом
    (.order-client-name): «…» обрізає ім’я, а позначки «особистий» і «золотий»
    лишаються видно.
-   Оновлено: 15.12.2026 · Етап 4, крок 5
+   Етап 5, крок 5: параметр tab в адресі обирає вкладку (#/orders?tab=failed —
+   «Список запитів, що не відбулись →» з «Аналітики»); без параметра — як раніше.
+   Оновлено: 21.12.2026 · Етап 5, крок 5
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -123,6 +125,8 @@ window.NG = window.NG || {};
     const rp = (route && route.params) || {};
     let remind = rp.remind && NG.reminders.byId(rp.remind) && /^\d{4}-\d\d-\d\d$/.test(rp.due || '') ? { id: rp.remind, due: rp.due } : null;
     if (remind) tab = 'failed';
+    // Вкладка з адреси (#/orders?tab=failed — посилання з «Аналітики», етап 5, крок 5); без параметра — як раніше
+    else if (TABS.some((t) => t.id === rp.tab)) tab = rp.tab;
     const clearRemind = () => { remind = null; history.replaceState(null, '', '#/orders'); };
     const subEl = h('p', { class: 'page-sub' });
     const tabsEl = h('div', { class: 'tabs order-tabs', role: 'tablist', 'aria-label': 'Списки замовлень' });
