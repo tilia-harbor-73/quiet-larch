@@ -1,8 +1,9 @@
 /* ==========================================================================
    js/texts/premiums.js — числа премій як дані (ТЗ 20.1–20.4, 19.1).
-   Лише дані й тексти умов, без екранів: екран — База знань → «Премії»
-   (js/pages/knowledge-texts.js); перевірка умов, нарахування,
-   Налаштування → «Премії» — крок 4 етапу 5.
+   Лише дані й тексти умов, без екранів: екрани — База знань → «Премії»
+   (js/pages/knowledge-premiums.js), Налаштування → «Премії»
+   (js/pages/settings-premiums.js), блок Головної (js/pages/home-bonus.js);
+   перевірка умов і нарахування — js/money/premiums.js.
 
    Числа в коді сайту не лежать (ТЗ 3.6): вони приходять у документ
    settings/premiums із файлу стартового вмісту етапу 5:
@@ -14,7 +15,12 @@
      was, to, by, at }. Чинне = base + усі зміни по черзі за at — current()
      (одне місце, яке крок 4 розширить).
    Етап 5, крок 3 (новий файл).
-   Оновлено: 18.12.2026 · Етап 5, крок 3
+   Етап 5, крок 4: вимкнення (milestones.<id>.off, strong.off), назви рівнів і
+   місяців (родовий, називний, прикметник «червневої»), save() — правки
+   Налаштувань → «Премії» записуються змінами через arrayUnion (одночасні
+   правки Марка й Назіка в різних полях не затирають одна одну). Перевірка
+   умов і нарахування — js/money/premiums.js (NG.prem).
+   Оновлено: 20.12.2026 · Етап 5, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -26,9 +32,11 @@ window.NG = window.NG || {};
   const COL = 'settings';
   const DOC = 'premiums';
   const MONTHS_GEN = ['січня', 'лютого', 'березня', 'квітня', 'травня', 'червня', 'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'];
+  const MONTHS_NOM = ['січень', 'лютий', 'березень', 'квітень', 'травень', 'червень', 'липень', 'серпень', 'вересень', 'жовтень', 'листопад', 'грудень'];
+  const MONTHS_ADJ = ['січневої', 'лютневої', 'березневої', 'квітневої', 'травневої', 'червневої', 'липневої', 'серпневої', 'вересневої', 'жовтневої', 'листопадової', 'грудневої'];
   // Порядок рядків — як у таблиці 20.2
   const MILESTONES = ['closed1', 'closed2', 'closed3', 'closed4', 'closed5', 'noLate', 'grades', 'regulars', 'referrals', 'brought', 'executed'];
-  const LEVELS = [{ id: 'bronze', label: 'бронзовий' }, { id: 'silver', label: 'срібний' }, { id: 'gold', label: 'золотий' }];
+  const LEVELS = [{ id: 'bronze', label: 'бронзовий', gen: 'бронзового' }, { id: 'silver', label: 'срібний', gen: 'срібного' }, { id: 'gold', label: 'золотий', gen: 'золотого' }];
   const clone = (v) => JSON.parse(JSON.stringify(v));
 
   const doc = () => S().get(COL, DOC);
@@ -66,6 +74,28 @@ window.NG = window.NG || {};
   const whom = (id) => (id === 'brought' ? 'тому, хто привів' : id === 'executed' ? 'виконавцю' : 'кожному');
   /** Місяць виплати в родовому відмінку: 6 → «червня». */
   const monthGen = (m) => MONTHS_GEN[(Number(m) || 6) - 1] || '';
+  /** 6 → «червень». */
+  const monthNom = (m) => MONTHS_NOM[(Number(m) || 6) - 1] || '';
+  /** 6 → «червневої» («Нараховано до червневої виплати»). */
+  const monthAdj = (m) => MONTHS_ADJ[(Number(m) || 6) - 1] || '';
+  const levelLabel = (id) => (LEVELS.find((l) => l.id === id) || {}).label || '';
+  const levelGen = (id) => (LEVELS.find((l) => l.id === id) || {}).gen || '';
+  /** Milestone діє (не вимкнено в Налаштуваннях). */
+  const isOn = (c, id) => !!(c && c.milestones && c.milestones[id] && !c.milestones[id].off);
+  const strongOn = (c) => !!(c && c.strong && !c.strong.off);
 
-  NG.premiums = { COL, DOC, MILESTONES, LEVELS, doc, ready, current, milestoneLabel, whom, monthGen };
+  /**
+   * Записати правки Налаштувань → «Премії» (25): list — [{ f ('milestones.closed2.sum'), was, to }].
+   * Кожна — окремий запис у changes (arrayUnion) і в історії; base не змінюється.
+   */
+  function save(list) {
+    const d = doc();
+    if (!d || !list.length) return Promise.resolve(0);
+    const me = NG.session.state.person || '';
+    const at = new Date().toISOString();
+    const items = list.map((x) => ({ id: U.uid(), f: x.f, was: x.was == null ? null : x.was, to: x.to, by: me, at }));
+    return S().update(COL, DOC, {}, S().entry('premiums', list.map((x) => ({ f: x.f, from: x.was == null ? null : x.was, to: x.to }))), { union: { changes: items } }).then(() => items.length);
+  }
+
+  NG.premiums = { COL, DOC, MILESTONES, LEVELS, MONTHS_NOM, doc, ready, current, milestoneLabel, whom, monthGen, monthNom, monthAdj, levelLabel, levelGen, isOn, strongOn, save };
 })(window.NG);

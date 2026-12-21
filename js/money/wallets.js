@@ -27,7 +27,10 @@
    Марка й Назіка — їхні гроші, поки їх не взяли, каса винна їм («Передав»,
    16.7); обмін валют (type exchange) — у гаманці каси.
    Етап 3, крок 5 (новий файл); крок 6 — витрати, moves(…, until); крок 7 — каса.
-   Оновлено: 10.12.2026 · Етап 3, крок 7
+   Етап 5, крок 4: премії, взяті закриттям місяця (поле premiums закриття,
+   js/money/kasa.js), — теж гроші Марка й Назіка в касі: каса винна їм частку
+   разом із преміями, «Передав» закриває борг (20.1, 16.7).
+   Оновлено: 19.12.2026 · Етап 5, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -127,8 +130,9 @@ window.NG = window.NG || {};
     // їх не взяли з каси, каса винна їм («Передав» закриває борг). Резерв і чорний день — у касі.
     money.filter((x) => x.type === 'close' && /^\d{4}-\d{2}$/.test(x.month || '')).forEach((cl) => {
       const deltas = [];
+      const prem = cl.premiums || {};
       CURS.forEach((cur) => PEOPLE.forEach((p) => {
-        const v = r2(n0(((cl.cur || {})[cur] || {})[p]));
+        const v = r2(n0(((cl.cur || {})[cur] || {})[p]) + (cur === 'UAH' ? n0(prem[p]) : 0));
         if (v) deltas.push({ holder: p, owner: 'kasa', cur, amount: -v }, { holder: p, owner: p, cur, amount: v });
       }));
       out.push({ id: 'c-' + cl.month, kind: 'close', date: cl.date || U.kyivDay(cl.createdAt), at: cl.createdAt || '', by: cl.createdBy || '', month: cl.month, doc: cl, deltas });

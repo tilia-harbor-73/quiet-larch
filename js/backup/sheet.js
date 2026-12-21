@@ -42,7 +42,10 @@
    (посилання formUrl, Е5-2).
    Етап 5, крок 2а: у «Замовленнях» — колонка «Гіпотези» після «Теми»; гугл-
    опитувальник під ключ — «Тип» і «Робота» — «Гугл-опитувальник».
-   Оновлено: 17.12.2026 · Етап 5, крок 2а
+   Етап 5, крок 4: у вкладці «Каса» — рядки «Премію нараховано: …» (чекає
+   виплати, виплачено: закриття …, знято), у закритті — «премії …» в примітці й
+   частка разом із преміями, перед підсумком — «Зараз: премії чекають виплати».
+   Оновлено: 19.12.2026 · Етап 5, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -257,12 +260,13 @@ window.NG = window.NG || {};
     const client = (id) => { const o = orders.get(id); const c = o ? clients.get(o.clientId) : null; return c ? C().fullName(c) : ''; };
     K.closings(data.money).slice().reverse().forEach((cl) => ['UAH', 'USD'].forEach((c) => {
       const x = (cl.cur || {})[c] || {};
-      if (!['income', 'expense', 'marko', 'nazik', 'blackDay', 'reserve', 'fromBD', 'over'].some((k) => Math.round(Number(x[k] || 0) * 100))) return;
+      if (!['income', 'expense', 'marko', 'nazik', 'blackDay', 'reserve', 'fromBD', 'over'].some((k) => Math.round(Number(x[k] || 0) * 100)) && !(c === 'UAH' && K.premiumsOf(cl).total)) return;
+      const pr = c === 'UAH' ? K.premiumsOf(cl) : { marko: 0, nazik: 0, total: 0 };
       rows.push({
         date: U.dateShort(cl.date), kind: 'Закриття місяця', month: K.monthWord(cl.month, true), mode: K.modeLabel(cl.mode), cur: c,
-        income: nz(x.income), expense: nz(x.expense), marko: nz(x.marko), nazik: nz(x.nazik),
+        income: nz(x.income), expense: nz(x.expense), marko: nz(r2((x.marko || 0) + pr.marko)), nazik: nz(r2((x.nazik || 0) + pr.nazik)),
         blackDay: nz(r2((x.blackDay || 0) + (x.over || 0) - (x.fromBD || 0))), reserve: nz(r2((x.reserve || 0) - (x.over || 0))), rate: cl.rate || null,
-        note: [`ліміт ${U.num((cl.limit || {}).value || 0)} грн`, x.over ? `понад ліміт → у чорний день ${U.num(x.over)}` : '', x.fromBD ? `з чорного дня ${U.num(x.fromBD)}` : '',
+        note: [pr.total ? `премії ${U.num(pr.total)}` : '', `ліміт ${U.num((cl.limit || {}).value || 0)} грн`, x.over ? `понад ліміт → у чорний день ${U.num(x.over)}` : '', x.fromBD ? `з чорного дня ${U.num(x.fromBD)}` : '',
           x.short ? `не вистачило ${U.num(x.short)}` : '', cl.late ? `разом із записами за попередні місяці: ${cl.late}` : ''].filter(Boolean).join(' · ')
       });
     }));
@@ -276,9 +280,24 @@ window.NG = window.NG || {};
       note: [x.orderId ? work(x.orderId, x.k) : '', x.orderId ? client(x.orderId) : '', x.kind === 'expense' ? NG.expenses.catLabel(x.cat) + (x.note ? ' — ' + x.note : '') + ', заплатив: ' + who(x.payer) : '',
         x.kind === 'split' && x.out ? 'з неї знижка на наукову з каси' : ''].filter(Boolean).join(' · ')
     }));
+    // Премії (20.1, етап 5, крок 4): нараховані — чекає виплати, виплачено (закриттям) або знято
+    if (NG.prem) {
+      const PR = NG.prem;
+      const gen = (m) => `${NG.premiums.monthGen(Number(m.slice(5, 7)))} ${m.slice(0, 4)}`;
+      PR.list(data.money).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).forEach((r) => {
+        const by = (r.closings || []).map((cl) => 'закриття ' + gen(cl.month)).join(', ');
+        const note = r.st === 'removed' ? 'знято' : r.st === 'paid' ? 'виплачено: ' + by
+          : r.st === 'partial' ? `виплачено ${U.num(r.paid.marko + r.paid.nazik)} з ${U.num(r.total)}: ${by}; решта чекає виплати` : 'чекає виплати';
+        rows.push({ date: U.dateShort(r.date), kind: 'Премію нараховано: ' + PR.labelOf(r), cur: 'UAH', marko: nz(r.marko), nazik: nz(r.nazik), note });
+      });
+    }
     // Підсумок на момент копії
     const p = K.pots(data);
     const lim = K.limitNow(data.money);
+    if (NG.prem) {
+      const w = NG.prem.waitingTotals(data.money);
+      rows.push({ date: U.dateShort(dump.day || U.today()), kind: 'Зараз: премії чекають виплати', cur: 'UAH', marko: r2(w.marko), nazik: r2(w.nazik), note: 'разом ' + U.num(w.total) });
+    }
     rows.push({});
     ['UAH', 'USD'].forEach((c) => rows.push({ date: U.dateShort(dump.day || U.today()), kind: 'Зараз: каса (ще не поділено)', cur: c, income: r2(p.kasa[c]) }));
     ['UAH', 'USD'].forEach((c) => rows.push({ date: U.dateShort(dump.day || U.today()), kind: 'Зараз: резерв', cur: c, reserve: r2(p.reserve[c]) }));

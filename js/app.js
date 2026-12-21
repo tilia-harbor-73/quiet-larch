@@ -56,7 +56,11 @@
    (js/knowledge/model.js, files.js, js/pages/knowledge*.js) і Налаштування → «Цитати»
    (js/pages/settings-quotes.js) — у перевірці «сторінка з однієї версії»; спільні дані —
    ще й колекція knowledge (записи Бази знань).
-   Оновлено: 18.12.2026 · Етап 5, крок 3
+   Етап 5, крок 4: премії (js/money/premiums.js — NG.prem), блок Головної
+   (js/pages/home-bonus.js), База знань → «Премії» (js/pages/knowledge-premiums.js),
+   Налаштування → «Премії» (js/pages/settings-premiums.js) — у перевірці
+   «сторінка з однієї версії».
+   Оновлено: 19.12.2026 · Етап 5, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -74,9 +78,9 @@ window.NG = window.NG || {};
   // має збігатися з номером у js/pwa.js, і всі частини CRM мають бути на місці.
   const PARTS = ['utils', 'icon', 'logo', 'ui', 'dict', 'fb', 'session', 'store', 'history', 'form', 'look', 'router',
     'clients', 'rollover', 'clientForm', 'work', 'orders', 'orderMoney', 'orderPrice', 'orderDiscount', 'orderBonus', 'problemTerms', 'orderSplit', 'orderWorkForm', 'orderHist', 'orderForm', 'waits', 'urgent',
-    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'discount', 'bonus', 'split', 'startContent', 'rates', 'payments', 'wallets', 'expenses', 'kasa', 'receipts', 'rating', 'ratingAuto', 'referral', 'templates', 'rules', 'fill', 'quotes', 'premiums', 'knowledge', 'kbFiles',
+    'tasks', 'taskForm', 'taskActions', 'reminders', 'calendar', 'home', 'price', 'period', 'pricing', 'discount', 'bonus', 'split', 'startContent', 'rates', 'payments', 'wallets', 'expenses', 'kasa', 'receipts', 'rating', 'ratingAuto', 'referral', 'templates', 'rules', 'fill', 'quotes', 'premiums', 'prem', 'knowledge', 'kbFiles',
     'notify', 'alerts', 'search', 'pwa', 'trash', 'google', 'backupSheet', 'backup', 'restore', 'gate', 'shell',
-    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderPay', 'orderRefund', 'orderCard', 'financeForms', 'expenseForm', 'expensesUi', 'kasaUi', 'financeUi', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings', 'cashSettings', 'ratingSettings', 'ratingUi', 'referralUi', 'templatesSettings', 'rulesSettings', 'tplWindow', 'quotesSettings', 'kb', 'kbUi', 'kbTexts', 'kbPages', 'kbMethods', 'kbManuals'];
+    'copiesPage', 'clientsUi', 'clientCard', 'ordersUi', 'orderWork', 'orderWaits', 'orderTerm', 'splitUi', 'orderPay', 'orderRefund', 'orderCard', 'financeForms', 'expenseForm', 'expensesUi', 'kasaUi', 'financeUi', 'tasksUi', 'taskCard', 'remindersPage', 'calendarUi', 'homeSettings', 'homeUi', 'priceUi', 'priceSettings', 'markupsSettings', 'splitSettings', 'cashSettings', 'ratingSettings', 'ratingUi', 'referralUi', 'templatesSettings', 'rulesSettings', 'tplWindow', 'quotesSettings', 'kb', 'kbUi', 'kbTexts', 'kbPages', 'kbMethods', 'kbManuals', 'kbPremiums', 'homeBonus', 'premiumsSettings'];
   const RELOAD_KEY = 'ng.mixedReload';
 
   function mismatch() {

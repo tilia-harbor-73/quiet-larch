@@ -41,9 +41,20 @@
      (16.7). Скасувати можна лише останнє закриття (deletedAt, як «Передав»).
    Обмін валют (15.4.5) — type 'exchange': date, pot kasa | reserve | blackDay,
      from, amount, to, toAmount, rate, rateSrc, note.
-   Премії в закритті червня (16.7, 20.1) — етап 5.
+   Етап 5, крок 4 — премії в закритті (16.7, 20.1, 15.2; зміни до ТЗ Е5-33,
+   Е5-34, Е5-36; js/money/premiums.js): до закриття місяця m ідуть премії, що
+   чекають, з датою нарахування не пізніше межі (останній день найближчого
+   місяця виплати, не пізнішого за m). Лише в звичайному розподілі: вільні
+   гривні = прийшло − витрати каси (грн); премії — строго від найстарішої,
+   та, що не входить цілою, — частиною (спільна — порівну, цілими гривнями),
+   далі не беремо. Гривні діляться так, ніби витрат було «витрати + премії»
+   (премія — витрата каси, 15.2); режим і ліміт резерву — без премій, і в
+   записі закриття cur.UAH.expense — як і раніше лише звичайні витрати
+   (Е5-34). Нове поле закриття: premiums { list [{ id, marko, nazik, part }],
+   marko, nazik, total } — що взято; закриття без нього — «премій не було».
+   Частка людини й її премії разом стають боргом каси перед нею («Передав»).
    Етап 3, крок 7 (новий файл).
-   Оновлено: 10.12.2026 · Етап 3, крок 7
+   Оновлено: 19.12.2026 · Етап 5, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -334,8 +345,16 @@ window.NG = window.NG || {};
     const mode = value >= lim.value - 0.004 ? 'normal' : 'economy';
     const cs = settings() || {};
     const pct = Object.assign({ marko: 0, nazik: 0, blackDay: 0 }, cs[mode] || {});
+    // Премії (20.1, 5.2 завдання кроку 4): лише гривні; режим і ліміт — без них
+    const freeUah = r2(I.UAH - E.UAH);
+    const prem = NG.prem ? NG.prem.forClosing(m, mode, freeUah, money) : { due: [], dueTotal: 0, take: [], P: 0, marko: 0, nazik: 0, bound: '', free: 0, mode };
     const cur = {};
-    CURS.forEach((c) => { cur[c] = distribute(I[c], E[c], pct, before.reserve[c], before.blackDay[c]); cur[c].over = 0; });
+    CURS.forEach((c) => {
+      const pp = c === 'UAH' ? prem.P : 0;
+      cur[c] = distribute(I[c], r2(E[c] + pp), pct, before.reserve[c], before.blackDay[c]);
+      cur[c].over = 0;
+      if (pp) { cur[c].expense = r2(cur[c].expense - pp); cur[c].premium = pp; }
+    });
     // Резерв понад ліміт → у чорний день, спершу долари (15.4.4, Е3-10)
     const after = { UAH: r2(before.reserve.UAH + cur.UAH.reserve), USD: r2(before.reserve.USD + cur.USD.reserve) };
     let excess = cents(valueUah(after, rate)) - cents(lim.value);
@@ -349,7 +368,7 @@ window.NG = window.NG || {};
     const late = list.filter((x) => String(x.date || '').slice(0, 7) < m).length;
     return {
       month: m, rate, needRate, limit: lim, reserveBefore: before.reserve, blackDayBefore: before.blackDay, reserveValue: value,
-      mode, pct, cur, items, late, list, empty: !list.length
+      mode, pct, cur, items, late, list, empty: !list.length, prem
     };
   }
 
@@ -366,13 +385,25 @@ window.NG = window.NG || {};
 
   // ---------- Записи ----------
   const closeId = (m) => 'close-' + m;
+  /** Поле premiums закриття: що взято з премій (20.1). */
+  function premiumsField(calc) {
+    const p = calc.prem || {};
+    const list = (p.take || []).map((x) => ({ id: x.id, marko: r2(x.marko), nazik: r2(x.nazik), part: !!x.part }));
+    return { list, marko: r2(n0(p.marko)), nazik: r2(n0(p.nazik)), total: r2(n0(p.P)) };
+  }
+  /** Премії, взяті закриттям: { marko, nazik, total, list } (старі закриття — нулі). */
+  const premiumsOf = (cl) => {
+    const p = (cl && cl.premiums) || {};
+    return { marko: n0(p.marko), nazik: n0(p.nazik), total: n0(p.total), list: Array.isArray(p.list) ? p.list : [] };
+  };
   /** Закрити місяць (16.7): записати розподіл. → true, якщо записано; false — партнер щойно закрив цей місяць. */
   async function close(calc, rateSrc) {
     const id = closeId(calc.month);
     const data = {
       type: 'close', month: calc.month, date: U.today(), rate: calc.rate || null, rateSrc: calc.rate ? (rateSrc || 'nbu') : '',
       limit: calc.limit, reserveBefore: calc.reserveBefore, blackDayBefore: calc.blackDayBefore, reserveValue: calc.reserveValue,
-      mode: calc.mode, pct: calc.pct, cur: calc.cur, items: calc.items, late: calc.late
+      mode: calc.mode, pct: calc.pct, cur: calc.cur, items: calc.items, late: calc.late,
+      premiums: premiumsField(calc)
     };
     const hist = { close: { month: calc.month, mode: calc.mode } };
     const was = NG.store.get(COL, id);
@@ -405,13 +436,13 @@ window.NG = window.NG || {};
 
   // ---------- Для показу ----------
   /** Частки Марка й Назіка з закриття — для «Передав». */
-  const payouts = (cl) => ['marko', 'nazik'].map((p) => ({ who: p, sum: { UAH: n0(((cl.cur || {}).UAH || {})[p]), USD: n0(((cl.cur || {}).USD || {})[p]) } }));
+  const payouts = (cl) => ['marko', 'nazik'].map((p) => ({ who: p, sum: { UAH: n0(((cl.cur || {}).UAH || {})[p]), USD: n0(((cl.cur || {}).USD || {})[p]) }, prem: premiumsOf(cl)[p] }));
   const potLabel = (id) => (POTS.find((p) => p.id === id) || {}).label || '';
   const modeLabel = (mode) => (mode === 'economy' ? 'економний' : 'звичайний');
 
   NG.kasa = {
     COL, CURS, POTS, MONTHS, monthWord, settings, ready, closings, exchanges, lastClosing, discountOf, ledger, closedMap, unclosed,
     pots, valueUah, expUah, limitFor, limitNow, rateNow, reserveState, distribute, pendingMonth, canClose, prepare, afterClose,
-    closeId, close, undoClose, exchange, undoExchange, payouts, potLabel, modeLabel
+    closeId, close, undoClose, exchange, undoExchange, payouts, premiumsOf, potLabel, modeLabel
   };
 })(window.NG);
