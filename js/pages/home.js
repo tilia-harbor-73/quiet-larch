@@ -45,7 +45,9 @@
    й на телефоні — під «Налаштувати Головну». Довга — меншим шрифтом; без
    автора — лише «цитата дня»; цитат немає — блоку немає. Змінюється опівночі
    за Києвом (ng:daychange).
-   Оновлено: 18.12.2026 · Етап 5, крок 3
+   Етап 5, крок 4 (4.10): блок «До наступної премії» — js/pages/home-bonus.js
+   (NG.homeBonus.block з цим shell); за замовчуванням — після «Гроші коротко».
+   Оновлено: 19.12.2026 · Етап 5, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -461,7 +463,8 @@ window.NG = window.NG || {};
     });
   }
 
-  const RENDER = { figures: figuresBlock, week: weekBlock, season: seasonBlock, tasks: tasksBlock, waits: waitsBlock, money: moneyBlock };
+  const bonusBlock = (f) => NG.homeBonus.block(f, shell);
+  const RENDER = { figures: figuresBlock, week: weekBlock, season: seasonBlock, tasks: tasksBlock, waits: waitsBlock, money: moneyBlock, bonus: bonusBlock };
 
   // ---------- Цитата дня (22.1, 4.9) ----------
   /** Цитата дня або null (цитат у базі немає). Не кнопка й не посилання; у «Налаштувати Головну» її немає (4.11). */
@@ -537,5 +540,5 @@ window.NG = window.NG || {};
   }
 
   NG.router.register('home', { render });
-  NG.homeUi = { render, openUnpaid, figuresBlock, weekBlock, seasonBlock, tasksBlock, waitsBlock, moneyBlock };
+  NG.homeUi = { render, openUnpaid, shell, figuresBlock, weekBlock, seasonBlock, tasksBlock, waitsBlock, moneyBlock, bonusBlock };
 })(window.NG);

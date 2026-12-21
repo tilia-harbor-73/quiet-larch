@@ -11,12 +11,12 @@
    • «Правила співпраці» — чинна версія: посилання для клієнтів і на прайс,
      «Скопіювати текст» (та сама дія, що в Налаштуваннях), повний текст з
      нікнеймом; «Інші версії» з «Показати текст». Тут нічого не редагується.
-   • «Премії» — milestones і сильний місяць з числами з бази
-     (NG.premiums.current(): база + зміни — крок 4 їх додасть).
+   • «Премії» — з кроку 4 етапу 5 окремим файлом js/pages/knowledge-premiums.js
+     (прогрес, нараховані премії); premiums() тут лише передає туди.
    • «Марта і ролі» — довідка 19.2 з бази (settings/roles): назва й пункти;
      «Редагувати» — вікно «Редагувати довідку»; у history — що було до правки.
    Етап 5, крок 3 (новий файл).
-   Оновлено: 18.12.2026 · Етап 5, крок 3
+   Оновлено: 19.12.2026 · Етап 5, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -29,7 +29,6 @@ window.NG = window.NG || {};
   const KB = () => NG.kb;
   const T = () => NG.templates;
   const R = () => NG.rules;
-  const P = () => NG.premiums;
   const name = (p) => (NG.dict.people[p] || {}).name || '';
 
   /** Вкладка, що перемальовується від змін колекції settings (лише коли змінився її документ). */
@@ -167,36 +166,8 @@ window.NG = window.NG || {};
     });
   }
 
-  // ---------- «Премії» ----------
-  const sum = (v) => U.num(Number(v) || 0, 0);
-  function premiums() {
-    return tab('kb-premiums', () => docSign(P().doc()), () => {
-      if (waiting(P().ready())) return KB().loading();
-      if (!P().ready()) return KB().empty('star', 'Премій ще немає. Вони приходять із файлу стартового вмісту: Налаштування → Копії → «Завантажити стартовий вміст».', null, 'kb-premiums-empty');
-      const c = P().current();
-      const ms = c.milestones || {};
-      const st = c.strong || {};
-      const months = Number(st.avgMonths) || 0;
-      return [
-        h('p', { class: 'rem-intro kb-intro' }, `Премії нараховуються, щойно умову виконано, а виплачуються раз на рік — під час закриття ${P().monthGen(c.payoutMonth)}. Премія — витрата спільної каси.`),
-        h('h3', { class: 'kb-sub' }, 'Milestones'),
-        h('div', { class: 'table-scroll' }, h('table', { class: 'kb-table kb-milestones' },
-          h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Milestone'), h('th', { scope: 'col' }, 'Кому'), h('th', { scope: 'col', class: 'num' }, 'Премія, грн'))),
-          h('tbody', null, P().MILESTONES.filter((k) => ms[k]).map((k) => h('tr', { dataset: { key: k } },
-            h('td', null, P().milestoneLabel(k, Number(ms[k].n) || 0)), h('td', null, P().whom(k)), h('td', { class: 'num mono' }, sum(ms[k].sum))))))),
-        h('p', { class: 'kb-note muted' }, `Відмінна оцінка — ${U.num(c.excellentPct)}% і більше від максимуму.`),
-        h('h3', { class: 'kb-sub' }, 'Сильний місяць'),
-        h('div', { class: 'table-scroll' }, h('table', { class: 'kb-table kb-strong' },
-          h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Рівень місяця'), h('th', { scope: 'col' }, 'Закритих робіт'), h('th', { scope: 'col' }, 'Поріг доходу'), h('th', { scope: 'col', class: 'num' }, 'Премія кожному, грн'))),
-          h('tbody', null, P().LEVELS.filter((l) => st[l.id]).map((l) => {
-            const n = Number(st[l.id].n) || 0;
-            return h('tr', { dataset: { key: l.id } }, h('td', null, l.label), h('td', { class: 'mono' }, n + '+'), h('td', null, n + ' × середній чек'), h('td', { class: 'num mono' }, sum(st[l.id].sum)));
-          })))),
-        h('p', { class: 'kb-note muted' }, `За місяць треба закрити й отримати оплату за N робіт, і дохід має бути не менший за N × середній чек за останні ${months} ${U.plural(months, ['місяць', 'місяці', 'місяців'])}. Нараховується лише найвищий досягнутий рівень.`),
-        h('p', { class: 'kb-note kb-premiums-later muted' }, 'Числа й суми змінюватимуться в Налаштуваннях → «Премії» — з наступного кроку.')
-      ];
-    });
-  }
+  // ---------- «Премії» (з кроку 4 — js/pages/knowledge-premiums.js) ----------
+  const premiums = () => NG.kbPremiums.render();
 
   // ---------- «Марта і ролі» ----------
   const rolesDoc = () => NG.store.get('settings', 'roles');

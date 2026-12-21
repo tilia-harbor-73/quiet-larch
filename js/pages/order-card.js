@@ -48,7 +48,10 @@
    показують); історія — з підписами опитувальника.
    Етап 5, крок 3: картка перемальовується й від змін Бази знань (методика з
    карткою — посилання, js/pages/order-work.js).
-   Оновлено: 18.12.2026 · Етап 5, крок 3
+   Етап 5, крок 4 (Е5-39): перед зміною статусу закритого замовлення, від якого
+   залежить ще не виплачена премія, — вікно «Змінити статус?» з назвою й сумою
+   премії (NG.prem.affected); «Скасувати» нічого не змінює.
+   Оновлено: 19.12.2026 · Етап 5, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -134,6 +137,17 @@ window.NG = window.NG || {};
   async function setStatus(o, to) {
     const same = to === o.status;
     if (same && to !== 'cancelled' && to !== 'failed') return;
+    // Від закритого замовлення залежить невиплачена премія — спершу попередити (Е5-39)
+    if (o.status === 'closed' && to !== 'closed' && NG.prem) {
+      const hit = NG.prem.affected(o, Object.assign({}, o, { status: to }));
+      if (hit.length) {
+        const ok = await NG.ui.confirm({
+          title: 'Змінити статус?', confirmText: 'Змінити статус', cancelText: 'Скасувати',
+          body: h('div', { class: 'prem-warn' }, hit.map((r) => h('p', { dataset: { id: r.id } }, NG.prem.warnLine(r))))
+        });
+        if (!ok) return;
+      }
+    }
     const changes = {};
     const diff = [];
     if (!same) {

@@ -6,15 +6,16 @@
    • «Концепція й правила» — #/knowledge/kontseptsiia (js/pages/knowledge-pages.js);
    • «Методики» — #/knowledge/metodyky (js/pages/knowledge-methods.js);
    • «Методички й вимоги» — #/knowledge/metodychky (js/pages/knowledge-manuals.js);
-   • «Шаблони», «Правила співпраці», «Премії», «Марта і ролі» —
-     #/knowledge/shablony, /pravyla, /premii, /roli (js/pages/knowledge-texts.js).
+   • «Шаблони», «Правила співпраці», «Марта і ролі» — #/knowledge/shablony,
+     /pravyla, /roli (js/pages/knowledge-texts.js); «Премії» — /premii
+     (з кроку 4 — js/pages/knowledge-premiums.js).
    #/knowledge без вкладки відкриває першу; вкладку CRM не запам’ятовує.
    Тут же — спільне для вкладок (NG.kb): «додав … · змінив …» під записом,
    «Відкрити» / «Скопіювати посилання», перевірка посилань у формах, порожній стан.
    Усі посилання назовні — у новій вкладці. Ctrl K Базу знань не шукає
    («Вирішив будівник» з) — у «Методиках» і «Методичках» свій пошук.
    Етап 5, крок 3 (новий файл).
-   Оновлено: 18.12.2026 · Етап 5, крок 3
+   Оновлено: 19.12.2026 · Етап 5, крок 4 (вкладка «Премії» — NG.kbPremiums)
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -30,7 +31,7 @@ window.NG = window.NG || {};
     { id: 'metodychky', label: 'Методички й вимоги', render: (route) => NG.kbManuals.render(route) },
     { id: 'shablony', label: 'Шаблони', render: () => NG.kbTexts.templates() },
     { id: 'pravyla', label: 'Правила співпраці', render: () => NG.kbTexts.rules() },
-    { id: 'premii', label: 'Премії', render: () => NG.kbTexts.premiums() },
+    { id: 'premii', label: 'Премії', render: () => NG.kbPremiums.render() },
     { id: 'roli', label: 'Марта і ролі', render: () => NG.kbTexts.roles() }
   ];
 

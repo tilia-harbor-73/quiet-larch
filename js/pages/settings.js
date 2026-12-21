@@ -22,7 +22,9 @@
    (#/settings/pravyla?v=… відкриває текст версії правил).
    Етап 5, крок 3: вкладка «Цитати» (25, 22.2 — js/pages/settings-quotes.js) —
    після «Правил», перед «Нагадуваннями»; адреса #/settings/tsytaty.
-   Оновлено: 18.12.2026 · Етап 5, крок 3
+   Етап 5, крок 4: вкладка «Премії» (25, 20 — js/pages/settings-premiums.js) —
+   після «Рейтингу», перед «Шаблонами»; адреса #/settings/premii.
+   Оновлено: 19.12.2026 · Етап 5, крок 4
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -40,6 +42,7 @@ window.NG = window.NG || {};
     { id: 'podil', label: 'Поділ', render: () => NG.splitSettings.render() },
     { id: 'kasa', label: 'Каса', render: () => NG.cashSettings.render() },
     { id: 'reitynh', label: 'Рейтинг', render: () => NG.ratingSettings.render() },
+    { id: 'premii', label: 'Премії', render: () => NG.premiumsSettings.render() },
     { id: 'shablony', label: 'Шаблони', render: () => NG.templatesSettings.render() },
     { id: 'pravyla', label: 'Правила', render: (route) => NG.rulesSettings.render(route) },
     { id: 'tsytaty', label: 'Цитати', render: () => NG.quotesSettings.render() },
