@@ -34,7 +34,11 @@
    методик, методички, разом із кошиком); файли методичок на Google Диску
    відновлення не чіпає. У копіях, зроблених раніше, Бази знань немає — тоді
    вона лишається як є (CRM каже про це у вікні підтвердження).
-   Оновлено: 18.12.2026 · Етап 5, крок 3
+   Етап 5, крок 6: на час запису — позначка meta/sync.restoringAt: поки дані
+   відновлено лише наполовину (замовлення вже з копії, а премії ще ні), жоден
+   відкритий пристрій не звіряє премій і не пише сповіщень (js/alerts.js).
+   Без неї повільне відновлення могло дати зайве «Премію нараховано».
+   Оновлено: 22.12.2026 · Етап 5, крок 6
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -127,6 +131,7 @@ window.NG = window.NG || {};
     if (!(await BK().ensureAccess())) return false;
     busy = true;
     let wait = null;
+    let marked = false; // позначку «триває відновлення» поставлено
     try {
       const dump = await download(copy);
       const ok = await NG.ui.confirm({
@@ -146,12 +151,15 @@ window.NG = window.NG || {};
       const before = await BK().makeCopy('before-restore');
       const resetId = U.uid();
       BK().hold(true);
+      marked = true;
+      await BK().saveMeta('sync', { restoringAt: new Date().toISOString() });
       await apply(dump);
       await BK().saveMeta('sync', {
         resetId, resetAt: new Date().toISOString(), by: NG.session.state.person,
         fromDay: dump.day || '', fromAt: dump.madeAt || '', fromKind: dump.kind || '', undo: o.undo || false,
-        undoJsonId: before.jsonId, undoAt: before.madeAt
+        undoJsonId: before.jsonId, undoAt: before.madeAt, restoringAt: null
       });
+      marked = false;
       BK().hold(false, resetId);
       NG.store.resync();
       wait.close();
@@ -165,6 +173,7 @@ window.NG = window.NG || {};
       return false;
     } finally {
       busy = false;
+      if (marked) BK().saveMeta('sync', { restoringAt: null }).catch(() => {});
       BK().hold(false);
       if (wait) wait.close();
     }

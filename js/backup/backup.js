@@ -37,7 +37,12 @@
      сторінки, картки методик, методички — разом із тими, що в кошику); у
      Таблиці вкладки для неї немає (вкладки — за 24.2). Файли методичок —
      окремо, у «NewGen CRM» → «Методички» (subFolder, js/knowledge/files.js).
-   Оновлено: 18.12.2026 · Етап 5, крок 3
+   • Етап 5, крок 6: meta/sync.restoringAt — відновлення з копії ще триває
+     (його ставить і знімає js/backup/restore.js). Доки воно є (не довше
+     10 хвилин — на випадок, якщо пристрій вимкнули посеред відновлення),
+     restoring() = true на всіх пристроях, і js/alerts.js не звіряє премій і
+     не пише сповіщень за наполовину відновленими даними.
+   Оновлено: 22.12.2026 · Етап 5, крок 6
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -420,6 +425,12 @@ window.NG = window.NG || {};
     holdSync = !!on;
   }
 
+  /** Відновлення з копії триває — тут (hold) чи на іншому пристрої (meta/sync.restoringAt, не старіше 10 хвилин). */
+  function restoring() {
+    const from = Date.parse((meta.sync || {}).restoringAt || '') || 0;
+    return holdSync || (from > 0 && Date.now() - from < RUNNING_MS);
+  }
+
   // ---------- Запуск ----------
   function start() {
     if (started) return;
@@ -443,7 +454,7 @@ window.NG = window.NG || {};
   NG.backup = {
     APP, FORMAT, KEEP, COLLECTIONS, EXTRA, ROOT_NAME, FOLDER_NAME,
     start, status, connectedHere, doneToday, connect, ensureAccess, copyNow, disconnectHere, run, makeCopy,
-    listCopies, ensureFolders, subFolder, countsOf, buildDump, saveMeta, hold, mountBanner, tick,
+    listCopies, ensureFolders, subFolder, countsOf, buildDump, saveMeta, hold, restoring, mountBanner, tick,
     get meta() { return meta; }, get running() { return !!running; }, get lastError() { return lastError; }, get ready() { return metaReady; }
   };
 })(window.NG);

@@ -21,7 +21,10 @@
    marko | nazik | auto), type, title, text, orderId або href, at, readAt, shared }.
    Для сповіщення «обом» пишеться по одному запису кожному, щоб у кожного
    була своя позначка «прочитано».
-   Оновлено: 05.12.2026 · Етап 2, крок 2
+   Етап 5, крок 6: «прочитано» для всіх нових сповіщень — одним пакетом
+   (NG.store.updateMany), а не окремим записом на кожне: коли нових було
+   багато, сторінка після закриття списку могла на мить «завмерти».
+   Оновлено: 22.12.2026 · Етап 5, крок 6
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -66,10 +69,7 @@ window.NG = window.NG || {};
 
   function markRead(ids) {
     const at = new Date().toISOString();
-    ids.forEach((id) => {
-      const n = NG.store.get('notifications', id);
-      if (n && !n.readAt) NG.store.update('notifications', id, { readAt: at });
-    });
+    NG.store.updateMany('notifications', ids.filter((id) => { const n = NG.store.get('notifications', id); return n && !n.readAt; }).map((id) => ({ id, changes: { readAt: at } })));
   }
 
   function item(n, close) {

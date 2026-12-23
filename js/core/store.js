@@ -47,7 +47,9 @@
    остаточно видалило відновлення з копії на іншому пристрої), повідомлення
    «Не вдалося зберегти…» не показується — запис перечитується, а наступна
    звірка все зробить заново.
-   Оновлено: 20.12.2026 · Етап 5, крок 4
+   Етап 5, крок 6: updateMany() — ті самі поля в кількох записах одним пакетом
+   (сповіщення «прочитано»: раніше — окремий запис і перемальовування на кожне).
+   Оновлено: 22.12.2026 · Етап 5, крок 6
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -333,6 +335,29 @@ window.NG = window.NG || {};
     return p;
   }
 
+  /**
+   * Змінити поля кількох записів одним пакетом, без історії змін: list — [{ id, changes }]. Записів у базу стільки ж,
+   * скільки змінено, але відправлення й перемальовування — одне. Пакет не пройшов (напр., один із записів остаточно
+   * видалено) — кожен окремо, без повідомлення про помилку.
+   */
+  function updateMany(name, list) {
+    const st = state(name);
+    const items = list.filter((x) => st.map.has(x.id)).slice(0, BATCH);
+    if (!items.length) return Promise.resolve();
+    const me = NG.session.state.person;
+    const now = new Date().toISOString();
+    const col = NG.fb.api.db.collection(name);
+    const b = NG.fb.batch();
+    items.forEach((x) => b.update(col.doc(x.id), Object.assign(toDb(x.changes), { updatedAt: NG.fb.serverTime(), updatedBy: me })));
+    const p = b.commit();
+    items.forEach((x) => st.map.set(x.id, Object.assign({}, st.map.get(x.id), x.changes, { updatedAt: now, updatedBy: me })));
+    emit(st);
+    return p.catch((e) => {
+      console.warn('NewGen: пакет змін не пройшов — записую по одному', e && (e.code || e.message));
+      items.forEach((x) => update(name, x.id, x.changes, null, { quiet: true }).catch(() => {}));
+    });
+  }
+
   // ---------- Копії й кошик (крок 5) ----------
   /** Остаточно видалити записи (кошик через 30 днів, відновлення з копії) — пакетами. */
   async function removeHard(name, ids) {
@@ -389,5 +414,5 @@ window.NG = window.NG || {};
     names.forEach((n) => open(n).catch((e) => console.error(n, e)));
   }
 
-  NG.store = { open, stopAll, list, get, on, loaded, synced, error, entry, create, createMissing, update, plain, getPath, setPath, removeHard, putAll, resync, BATCH };
+  NG.store = { open, stopAll, list, get, on, loaded, synced, error, entry, create, createMissing, update, updateMany, plain, getPath, setPath, removeHard, putAll, resync, BATCH };
 })(window.NG);

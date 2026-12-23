@@ -1,6 +1,6 @@
 /* ==========================================================================
    js/analytics/model.js — «Аналітика» (ТЗ 18.1, 18.2, 17.3; рішення Е5-8,
-   Е5-26, Е5-42…Е5-44; завдання кроку 5 етапу 5): період і всі розрахунки
+   Е5-26, Е5-42…Е5-48; завдання кроку 5 етапу 5): період і всі розрахунки
    розділу, без екранів (екрани — js/pages/analytics*.js).
 
    Період (18.1, завдання 3.2) — { kind: m | s | y, from, to, months, d, title,
@@ -30,6 +30,12 @@
      (у повних пакетах — обидві частини), не скасоване, день повної оплати
      (NG.split.paidDay) у періоді. Сплачено за роботу — усі оплати мінус усі
      повернення у валюті ціни.
+   • Без запису оплати (Е5-46 — Б) — оплачена в періоді робота (не
+     опитувальник), у якої до сплати більше нуля, а записів оплат немає
+     (NG.orders.paidNoRecord): не входить у середній чек (і в смузі вгорі),
+     націнки й знижки — ці секції кажуть, скільки таких робіт (noPay), а
+     «Середній чек» ще й називає замовлення (Е5-48 — Б). У лічильниках
+     «Оплачено» вона лишається.
    • Повторна робота — splitCalc.repeat, без знімка — як NG.split.isRepeat
      (26.6); опитувальник повторним не буває.
    • Націнки (6.3) — зі знімка ціни calc: за запис base × recPct ÷ 100 (у
@@ -45,7 +51,7 @@
    • Каса (8.2) — закриття місяців періоду (NG.kasa.closings), ще не поділене
      (NG.kasa.unclosed), стан резерву й чорного дня на кінець періоду.
    Етап 5, крок 5 (новий файл).
-   Оновлено: 21.12.2026 · Етап 5, крок 5
+   Оновлено: 22.12.2026 · Етап 5, крок 6 (Е5-46, Е5-48)
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -308,7 +314,7 @@ window.NG = window.NG || {};
       return {
         o, id: o.id, kind: o.kind, group: t.group, type: t.type, cur, personal, clientId: o.clientId || '',
         rec: o.recordDate || '', counted: NG.clients.counted(o), failed: o.status === 'failed', reason: o.failReason || '', note: o.failNote || '',
-        paid, pays, refs, net: r2(pays.reduce((a, p) => a + p.eq, 0) - refs.reduce((a, r) => a + r.eq, 0)), repeat, src,
+        paid, noPay: !!paid && o.kind !== 'survey' && O().paidNoRecord(o), pays, refs, net: r2(pays.reduce((a, p) => a + p.eq, 0) - refs.reduce((a, r) => a + r.eq, 0)), repeat, src,
         mk: markupsOf(o, personal), disc: discountsOf(o)
       };
     });
@@ -380,7 +386,10 @@ window.NG = window.NG || {};
       });
       return out;
     };
-    const paidWorks = paid.filter((f) => f.kind !== 'survey');
+    // «Оплачено» без жодного запису оплати (Е5-46): у середній чек, націнки й знижки не входить
+    const noPayList = paid.filter((f) => f.noPay).sort((a, b) => b.paid.localeCompare(a.paid) || String(b.o.createdAt || '').localeCompare(String(a.o.createdAt || '')));
+    const noPay = { n: noPayList.length, course: noPayList.filter((f) => f.kind === 'course').length, orders: noPayList.map((f) => f.o) };
+    const paidWorks = paid.filter((f) => f.kind !== 'survey' && !f.noPay);
     const avg = { all: avgOf(paidWorks), course: avgOf(paidWorks.filter((f) => f.kind === 'course')), science: avgOf(paidWorks.filter((f) => f.kind === 'science')) };
 
     // Місяці для «Доходу по місяцях» і «Найсильніших місяців» (5.2, 5.3)
@@ -434,10 +443,12 @@ window.NG = window.NG || {};
       .sort((a, b) => b.rec.localeCompare(a.rec) || String(b.o.createdAt || '').localeCompare(String(a.o.createdAt || ''))).slice(0, 10).map((f) => String(f.note).trim());
     const req = { all: requests.length, failed: failed.length, pct: pctOf(failed.length, requests.length), reasons, notes };
 
-    // Націнки (6.3): курсові й дипломи, оплачені в періоді
-    const mkList = paid.filter((f) => f.kind === 'course' && f.mk && !f.mk.skip);
+    // Націнки (6.3): курсові й дипломи, оплачені в періоді. Без запису оплати (Е5-46) — перевіряється першою:
+    // «N з M» + без запису + вручну + особисті = усі курсові й дипломи, оплачені в періоді
+    const mkPaid = paid.filter((f) => f.kind === 'course' && f.mk && !f.noPay);
+    const mkList = mkPaid.filter((f) => !f.mk.skip);
     const mkCalc = mkList.filter((f) => !f.mk.manual);
-    const mkPersonal = paid.filter((f) => f.kind === 'course' && f.mk && f.mk.skip).length; // Е5-44 — А
+    const mkPersonal = mkPaid.filter((f) => f.mk.skip).length; // Е5-44 — А
     const recRows = new Map();
     const termRows = new Map();
     let roundSum = 0;
@@ -479,7 +490,7 @@ window.NG = window.NG || {};
       works: mkCalc.length, manual: mkList.length - mkCalc.length, personal: mkPersonal
     };
 
-    // Знижки й бонуси (6.4): усі роботи, оплачені в періоді
+    // Знижки й бонуси (6.4): усі роботи, оплачені в періоді (крім «без запису оплати», Е5-46)
     const dRows = new Map(DISC.map((x) => [x.id, { id: x.id, label: x.label, n: 0, s: zero() }]));
     const gRows = new Map(GIFTS.map((x) => [x.id, { id: x.id, label: x.label, n: 0, s: zero() }]));
     const dTotal = { n: 0, s: zero() };
@@ -488,7 +499,7 @@ window.NG = window.NG || {};
     const sciDisc = zero();
     paid.forEach((f) => {
       const d = f.disc;
-      if (!d) return;
+      if (!d || f.noPay) return;
       const seen = new Set();
       d.items.forEach((x) => { const r = dRows.get(x.k); add(r.s, d.cur, x.v); add(dTotal.s, d.cur, x.v); add(allTotal.s, d.cur, x.v); if (!seen.has(x.k)) { r.n++; seen.add(x.k); } });
       if (f.kind === 'science') d.items.forEach((x) => add(sciDisc, d.cur, x.v));
@@ -529,7 +540,7 @@ window.NG = window.NG || {};
     const empty = !requests.length && !anyPay && !anyExp && !closings.length;
 
     return {
-      p, ly, income, incomeLy, recorded: recorded.length, requests: requests.length, failed: failed.length, paid: paid.length, avg,
+      p, ly, income, incomeLy, recorded: recorded.length, requests: requests.length, failed: failed.length, paid: paid.length, avg, noPay,
       months, works, worksTotal, otherCur: allPI.other, sources, srcTotal, repeat, req, markups, discounts, people, kasa,
       premiums: r2(closings.reduce((a, cl) => a + NG.kasa.premiumsOf(cl).total, 0)), empty
     };

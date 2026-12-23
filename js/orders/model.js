@@ -34,7 +34,9 @@
    («Тема роботи клієнта»), hypotheses («Гіпотези»), methods, formUrl; ціна —
    з «Прайсу», у гривнях; знижок, пакета, етапів немає. «Повторити замовлення» —
    тип, хто виконує і хто привів.
-   Оновлено: 17.12.2026 · Етап 5, крок 2а
+   Етап 5, крок 6: paidNoRecord(o) — «оплачено» без жодного запису оплати
+   (Е5-46, Е5-47): для «Аналітики» і середнього чека сильного місяця.
+   Оновлено: 22.12.2026 · Етап 5, крок 6
    ========================================================================== */
 window.NG = window.NG || {};
 
@@ -161,6 +163,12 @@ window.NG = window.NG || {};
     if (a.every((x) => x === 'unpaid')) return 'unpaid';
     return 'partial';
   }
+
+  /**
+   * «Оплачено» без запису оплати (Е5-46, Е5-47): статус оплати «оплачено» (у повних пакетах — обидві частини), до сплати
+   * більше нуля, а жодного запису оплати немає. Оплату записали й потім усю повернули — сюди не належить (запис є).
+   */
+  const paidNoRecord = (o) => payStatusOf(o) === 'paid' && toPay(o) > 0 && !(o.payments || []).some((p) => p && Number(p.amount) > 0);
 
   /** Оплачено: { USD, UAH }; part — лише оплати цієї частини. */
   function paidSum(o, part) {
@@ -310,7 +318,7 @@ window.NG = window.NG || {};
   NG.orders = {
     KINDS, FLOW, SIDE, STATUSES, FAIL_REASONS, PAY, CURRENCIES, DEFAULT_CURRENCY, TO_SUBMIT, DONE, ARCHIVE,
     label, kindLabel, kindShort, ruleLabel, statusText, clientOf, isPersonal, clientName, title,
-    round2, parseAmount, toPay, toPayOne, priceOf, payStatusOf, paidSum, splitSum, hasSplit, gradePct, deadlineHot, hot, submittedDay, nextDeadline, tabOf, groupOf,
+    round2, parseAmount, toPay, toPayOne, priceOf, payStatusOf, paidNoRecord, paidSum, splitSum, hasSplit, gradePct, deadlineHot, hot, submittedDay, nextDeadline, tabOf, groupOf,
     byDeadline, byRecordDesc, byStatusAtDesc, byDone, inWork, inWorkCount, ofClient, lastOrder, repeatDraft, matches
   };
 })(window.NG);
