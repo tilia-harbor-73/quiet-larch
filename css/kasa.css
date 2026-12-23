@@ -9,7 +9,8 @@
    — у .table-scroll: гортаються вбік самі, сторінка не ширшає (інакше
    телефон зменшує всю сторінку — правка за переглядом кроку 7).
    Етап 3, крок 7 (новий файл).
-   Оновлено: 10.12.2026 · Етап 3, крок 7 (правка за переглядом: таблиці на телефоні)
+   Етап 5, крок 6: між «Закриття листопада» і номером пункту — відступ.
+   Оновлено: 22.12.2026 · Етап 5, крок 6
    ========================================================================== */
 
 /* ---------- Каса, резерв, чорний день ---------- */
@@ -39,6 +40,7 @@
 .kasa-close.is-preview { border-style: dashed; }
 .kasa-close-head { display: grid; gap: 2px; }
 .kasa-close-head .exp-h3 { margin: 0; font-size: 16px; }
+.kasa-close-head .exp-h3 .csec-note { margin-left: 8px; }
 .kasa-close-head .muted { font-size: 13.5px; }
 .kasa-rate { flex-wrap: wrap; font-size: 14px; }
 .kasa-rate .input { width: 110px; }

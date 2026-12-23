@@ -11,7 +11,8 @@
    «Що підставити», текст із підставленим (ледь помітно) і порожніми дужками
    (помітніше), «Скопіювати»; «Нагадати» на Головній, «Шаблон 10» у списку
    клієнтів, посилання на шаблон 15а у «Змінити строк»; позначка «дужки змінено».
-   Оновлено: 17.12.2026 · Етап 5, крок 2
+   Етап 5, крок 6: посилання «Змінити текст шаблону…» — під палець.
+   Оновлено: 22.12.2026 · Етап 5, крок 6
    ========================================================================== */
 
 /* ---------- «Шаблони» ---------- */
@@ -115,8 +116,8 @@
 .tw-sec-title { font-size: 13px; font-weight: 600; color: var(--text-2); margin: 0; text-transform: none; }
 .tw-fields { gap: 12px 16px; }
 .tw-field .input { width: 100%; }
-.tw-money { display: flex; align-items: center; gap: 8px; }
-.tw-money .input { flex: 1; min-width: 0; }
+.tw-money:not(.field) { display: flex; align-items: center; gap: 8px; } /* рядок «сума $»; саме поле (.field.tw-money) — звичайне, підпис ліворуч */
+.tw-money:not(.field) .input { flex: 1; min-width: 0; }
 .tw-cur { font-size: 13px; }
 .tw-parts-row { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .tw-msgs { display: flex; flex-direction: column; gap: 14px; }
@@ -214,4 +215,9 @@
   .client-row .btn-tpl10 { grid-area: tpl; justify-self: start; margin-top: 4px; }
   .tw-who { width: 100%; }
   .tw-who button { flex: 1; }
+}
+
+@media (pointer: coarse) {
+  .tw-edit-link { padding: 6px 0; }
+  .tpl-hist > summary, .tpl-hist summary { padding: 6px 0; }
 }

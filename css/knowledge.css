@@ -7,7 +7,10 @@
    таблиці премій (у .table-scroll — на телефоні сторінка не ширшає);
    «Марта і ролі»; список цитат. Телефон — без прокрутки вбік (2.10).
    Етап 5, крок 3 (новий файл).
-   Оновлено: 18.12.2026 · Етап 5, крок 3
+   Етап 5, крок 6 (телефон): довгі теги методичок — у кілька рядків, а не
+   обрізані краєм; фільтри «Університет» і «Факультет» — на всю ширину, довге
+   значення — з «…».
+   Оновлено: 22.12.2026 · Етап 5, крок 6
    ========================================================================== */
 
 /* ---------- Каркас ---------- */
@@ -82,13 +85,13 @@
 .kb-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin: 0 0 14px; }
 .kb-filter { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 0 1 190px; }
 .kb-filter-label { font-size: 12.5px; color: var(--text-2); }
-.kb-filter .select { width: 100%; }
+.kb-filter .select { width: 100%; text-overflow: ellipsis; }
 .kb-manual-list { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
 .kb-manual-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 18px; padding: 14px 4px; border-bottom: 1px solid var(--line); }
 .kb-manual-main { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .kb-manual-title { font-weight: 500; font-size: 14.5px; overflow-wrap: anywhere; }
 .kb-manual-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.kb-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kb-tag { max-width: 100%; height: auto; min-height: 24px; padding-top: 2px; padding-bottom: 2px; border-radius: 12px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
 .kb-newer { height: 24px; padding: 0 10px; font-size: 12.5px; background: var(--hot-soft); color: var(--hot-text); border: 1px solid transparent; }
 .kb-manual-src { font-size: 13px; overflow-wrap: anywhere; }
 .kb-manual-actions { margin-top: 0; }
@@ -159,14 +162,19 @@
   .kb-method-row { flex-wrap: wrap; }
   .kb-method-count { flex: 1 0 100%; text-align: left; }
   .kb-filter { flex: 1 1 calc(50% - 6px); }
+  .kb-filter[data-filter="univ"], .kb-filter[data-filter="fac"] { flex-basis: 100%; }
   .kb-manual-actions { flex: 1 0 100%; }
   .kb-search, .quote-search { max-width: none; }
   .quote-row { grid-template-columns: minmax(0, 1fr); }
   .quote-actions { justify-content: flex-start; }
   .kb-card { padding: 14px; }
+  .kb-table th, .kb-table td { padding: 8px; }
+  .kb-table th:first-child, .kb-table td:first-child { padding-left: 0; }
+  .kbp-wait td:nth-child(2), .kbp-paid-table td:nth-child(2), .kasa-prem-table td:nth-child(2) { min-width: 134px; }
 }
 @media (pointer: coarse) {
   .kb-page-link { min-height: 44px; }
   .kb-method-links a, .kb-to-settings { padding: 8px 0; }
   .tag-method { min-height: 32px; }
+  .kv-v a.tag-method { padding: 3px 10px; text-decoration: none; }
 }

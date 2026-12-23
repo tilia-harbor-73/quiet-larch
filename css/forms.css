@@ -3,7 +3,9 @@
    галочки, сегменти, мітки (теги), вибір запису з пошуком, фільтри.
    Крок 6 (телефон): шторка з формою не заходить під «острівець» iPhone і
    заокруглені краї; сегменти й «×» більші під палець.
-   Оновлено: 28.11.2026 · Етап 1, крок 6
+   Етап 5, крок 6: довга мітка (напр., повна назва методики) переноситься на
+   кілька рядків, а не розсуває сторінку телефона.
+   Оновлено: 22.12.2026 · Етап 5, крок 6
    ========================================================================== */
 
 .form { display: flex; flex-direction: column; gap: 24px; margin-top: 6px; }
@@ -84,7 +86,7 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
 .segmented-form { flex-wrap: wrap; }
 .segmented-form button { height: 32px; padding: 0 13px; font-size: 13.5px; }
 
-/* Мітки */
+/* Мітки. Довга назва (методика на 100 знаків) — у кілька рядків: у межах рядка міток, а не ширше за екран */
 .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; height: auto; min-height: 40px; padding: 5px 8px; cursor: text; }
 .tags-chips { display: contents; }
 .tags-input { flex: 1; min-width: 140px; height: 28px; border: 0; background: none; color: var(--text); font-size: 14.5px; }
@@ -101,6 +103,8 @@ input[type="date"].input::-webkit-calendar-picker-indicator { opacity: .6; curso
   font-size: 13px;
   white-space: nowrap;
 }
+.tags .tag, .tag-list .tag { max-width: 100%; height: auto; min-height: 26px; border-radius: 13px; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+.tags .tag-x { flex-shrink: 0; }
 .tag-plain { padding: 0 10px; background: none; border: 1px solid var(--line-strong); color: var(--text-2); height: 24px; font-size: 12.5px; }
 .tag-x { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: var(--text-3); }
 .tag-x:hover { color: var(--text); background: color-mix(in srgb, var(--text) 10%, transparent); }

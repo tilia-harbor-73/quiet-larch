@@ -8,7 +8,8 @@
    таблиці — у .table-scroll, сторінка вбік не гортається.
    Етап 5, крок 4 (новий файл). Правка Е5-40: акцентним виділено лише
    найвищий досягнутий рівень (.is-top), нижчі досягнуті — як звичайні.
-   Оновлено: 21.12.2026 · Етап 5, крок 4 (Е5-40)
+   Етап 5, крок 6: «Показати премії», «Список» і «Обмін валют» — під палець.
+   Оновлено: 22.12.2026 · Етап 5, крок 6
    ========================================================================== */
 
 /* ---------- Головна: «До наступної премії» ---------- */
@@ -54,6 +55,11 @@ a.hbn-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
   .hbn-cells { gap: 3px; }
   .hbn-cell { height: 14px; }
   .hbn-row { font-size: 14px; min-height: 28px; }
+}
+/* Найвужчі телефони (360): заголовок, сума премії й стрілка — в одному рядку */
+@media (max-width: 379px) {
+  .hb-bonus .hb-head { gap: 6px; }
+  .hb-bonus .hb-title { font-size: 16px; }
 }
 
 /* ---------- База знань → «Премії» ---------- */
@@ -121,3 +127,9 @@ a.hbn-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
 .kasa-prem-list .kb-table { margin-top: 6px; }
 .kasa-prem-list .is-wait td { color: var(--text-3); }
 .kasa-prem, .kasa-prem-list { min-width: 0; }
+
+@media (pointer: coarse) {
+  a.hbn-row { min-height: 32px; align-items: center; }
+  .kasa-prem-list > summary, .kbp-paid > summary, .prs-hist > summary { padding: 5px 0; }
+  .kbp-link, .kasa-prem-wait a, .kasa-prem-line a { padding: 7px 0; } /* у рядку, не блоком: рядки не розсуваються, лапки — при слові */
+}
